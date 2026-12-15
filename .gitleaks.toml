@@ -131,6 +131,7 @@ paths = [
   '''\.playwright-mcp/''',
   '''package-lock\.json$''',
   '''\.gitleaks\.toml$''',
+  '''\.gitleaksignore$''',
   '''__snapshots__/''',
   '''tests/''',
   '''demo-data/''',
