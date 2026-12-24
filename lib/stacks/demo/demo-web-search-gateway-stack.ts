@@ -240,5 +240,23 @@ export class DemoWebSearchGatewayStack extends cdk.Stack {
         ],
       },
     ]);
+
+    // aws-cdk-lib 2.279.0 creates the AwsCustomResource singleton function (logical ID
+    // AWS679f53fac002430cb0da5b7982bd2287) on nodejs24.x, while its Runtime.ALL contains
+    // nodejs26.x, so AwsSolutions-L1 reports it. AwsCustomResource has no runtime property,
+    // so the function's runtime cannot be set from this code. Scoped to that one function.
+    // Upstream: aws/aws-cdk#40195 (NODEJS_LATEST should be nodejs26.x), open at 2026-12-24.
+    // Re-check and remove this suppression when aws-cdk-lib's custom resource function
+    // moves to nodejs26.x (look at each aws-cdk-lib bump).
+    NagSuppressions.addResourceSuppressionsByPath(
+      this,
+      `${this.stackName}/AWS679f53fac002430cb0da5b7982bd2287/Resource`,
+      [
+        {
+          id: 'AwsSolutions-L1',
+          reason: 'AwsCustomResource provider function is created by aws-cdk-lib on nodejs24.x and its runtime cannot be set by user code. aws-cdk-lib 2.279.0 knows nodejs26.x, so the rule fires. Remove when aws-cdk-lib moves the provider to nodejs26.x (aws/aws-cdk#40195).',
+        },
+      ],
+    );
   }
 }
