@@ -2,7 +2,12 @@
 # main, with the reusable `sbom-generate` workflow of the Hub repository. The artifact is
 # `sbom-<commit-sha>`; the Hub's Aggregator reads it together with the Dependabot alerts.
 #
-# No inputs are passed.
+# Inputs:
+#   * include-dev-deps: true. Every advisory that failed this repository's dependency gate in
+#     2026-12 (ws, parse5, cross-spawn, vite) was a development dependency, and Trivy leaves those
+#     out of the SBOM by default, so layer B could not back up the Dependabot layer for them.
+#
+# Not passed:
 #   * skip-paths: empty. Every lockfile in this repository (root, docker/nextjs, lambda/agent-core-ad-sync)
 #     is installed or shipped, and the one test fixture directory (scripts/tests/fixtures) holds no
 #     dependency manifest, so there is nothing to leave out. A wrong exclusion would drop a real
@@ -12,7 +17,7 @@
 #   * retention-days: the default of 90, the public-repository ceiling.
 #
 # The reference is a full commit SHA of the Hub's main branch. The tag supply-chain-preset-v1.0.0 predates the
-# `skip-paths` input, so its artifact has no `skipped_paths` and the Aggregator records a warning for it.
+# `skip-paths` and `include-dev-deps` inputs, so its artifact has no `skipped_paths` and the Aggregator records a warning for it.
 name: sbom
 on:
   push:
@@ -23,4 +28,6 @@ jobs:
   sbom:
     permissions:
       contents: read
-    uses: Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/.github/workflows/sbom-generate.yml@f2cf87158ab2cb22f81bedaa6674e93cdd911279 # Hub main, PR 323 (has the skip-paths input)
+    uses: Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/.github/workflows/sbom-generate.yml@25c881c895967c8f6ed90b0cdeb4d0f19c52d38a # Hub main, PR 564 (adds include-dev-deps)
+    with:
+      include-dev-deps: true
