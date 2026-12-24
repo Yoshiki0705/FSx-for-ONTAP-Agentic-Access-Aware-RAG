@@ -17,7 +17,7 @@
 #   * retention-days: the default of 90, the public-repository ceiling.
 #
 # The reference is a full commit SHA of the Hub's main branch. The tag supply-chain-preset-v1.0.0 predates the
-# `skip-paths` input, so its artifact has no `skipped_paths` and the Aggregator records a warning for it.
+# `skip-paths` and `include-dev-deps` inputs, so its artifact has no `skipped_paths` and the Aggregator records a warning for it.
 name: sbom
 on:
   push:
@@ -28,7 +28,6 @@ jobs:
   sbom:
     permissions:
       contents: read
-    # DRAFT: pinned to the head of Hub PR 564. Re-pin to its merge commit before merging.
-    uses: Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/.github/workflows/sbom-generate.yml@22575ad878db897fe8d1e95fd00dd83d92bc7565 # Hub PR 564 head (adds include-dev-deps)
+    uses: Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/.github/workflows/sbom-generate.yml@25c881c895967c8f6ed90b0cdeb4d0f19c52d38a # Hub main, PR 564 (adds include-dev-deps)
     with:
       include-dev-deps: true
