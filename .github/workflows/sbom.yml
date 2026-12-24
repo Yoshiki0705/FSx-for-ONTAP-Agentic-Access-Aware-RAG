@@ -11,7 +11,8 @@
 #     here; the SBOM covers the lockfiles of the working tree.
 #   * retention-days: the default of 90, the public-repository ceiling.
 #
-# The reference is the full commit SHA of the Hub tag supply-chain-preset-v1.0.0.
+# The reference is a full commit SHA of the Hub's main branch. The tag supply-chain-preset-v1.0.0 predates the
+# `skip-paths` input, so its artifact has no `skipped_paths` and the Aggregator records a warning for it.
 name: sbom
 on:
   push:
@@ -22,4 +23,4 @@ jobs:
   sbom:
     permissions:
       contents: read
-    uses: Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/.github/workflows/sbom-generate.yml@8dfe0318f82ef3d086b96e24760447e0be85a30a # supply-chain-preset-v1.0.0
+    uses: Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/.github/workflows/sbom-generate.yml@f2cf87158ab2cb22f81bedaa6674e93cdd911279 # Hub main, PR 323 (has the skip-paths input)
