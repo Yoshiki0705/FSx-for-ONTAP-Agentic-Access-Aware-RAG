@@ -95,6 +95,12 @@
   },
   "overrides": {
     "postcss": "$postcss",
-    "@swc/helpers": "0.5.15"
+    "@swc/helpers": "0.5.15",
+    "jest-environment-jsdom": {
+      "jsdom": "$jsdom"
+    },
+    "@types/jsdom": {
+      "parse5": "8.1.1"
+    }
   }
 }
