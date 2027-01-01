@@ -109,27 +109,23 @@
 | `demo-data/scripts/setup-mode-c-oidc-ldap.sh` | Modus C (OIDC+LDAP) One-Shot-Einrichtung (alle Phasen automatisch ausgeführt) |
 
 ## Empfohlene Lesereihenfolge
-
+Nach Zweck sortiert in drei Stufen: Ersteinrichtung, Verifizierung und Bewertung, Produktionsdesign.
 ### Phase 1: Ersteinrichtung
-
-1. **README.md** — Systemübersicht und Bereitstellungsschritte
-2. **auth-and-user-management.md** — Authentifizierungsmodus-Auswahl und Benutzerverwaltung
-3. **implementation-overview.md** — Detaillierte Implementierung über 22 Aspekte
-4. **SID-Filtering-Architecture.md** — Technische Details der Kernfunktion
-5. **safe-experimentation-guide.md** — Leitfaden für sicheres Experimentieren (Pflichtlektüre vor PoC-Start)
-
+1. **README.md** (Systemübersicht, Landingpage)
+2. **deployment-guide.ja.md** (Bereitstellungsschritte, Feature Flags, WAF/Geo, Konfiguration des Authentifizierungsmodus)
+3. **auth-and-user-management.md** (Authentifizierungsmodus-Auswahl und Benutzerverwaltung)
+4. **implementation-overview.md** (Detaillierte Implementierung über 22 Aspekte)
+5. **SID-Filtering-Architecture.md** (Technische Details der Kernfunktion)
+6. **safe-experimentation-guide.md** (Leitfaden für sicheres Experimentieren, Pflichtlektüre vor PoC-Start)
 ### Phase 2: Verifizierung und Bewertung
-
-6. **demo-recording-guide.md** — Leitfaden zur Demo-Videoaufzeichnung
-7. **ontap-setup-guide.md** — FSx for ONTAP AD-Integration, CIFS-Freigabe-Einrichtung
-8. **demo-environment-guide.md** — Einrichtung der Verifizierungsumgebung
-9. **demo-scenario.md** — Verifizierungsszenarien ausführen
-10. **evaluation.md** — PoC-Bewertungsvorlage
-
+7. **demo-recording-guide.md** (Leitfaden zur Demo-Videoaufzeichnung)
+8. **ontap-setup-guide.md** (FSx for ONTAP AD-Integration, CIFS-Freigabe-Einrichtung)
+9. **demo-environment-guide.md** (Einrichtung der Verifizierungsumgebung)
+10. **demo-scenario.md** (Verifizierungsszenarien ausführen)
+11. **evaluation.md** (PoC-Bewertungsvorlage)
 ### Phase 3: Produktion und Enterprise-Design
-
-11. **production-readiness-checklist.md** — Produktionsbereitschafts-Checkliste
-12. **permission-consistency.md** — Konsistenzmodell für Berechtigungsmetadaten
-13. **fsxn-sizing-and-performance.md** — FSx for ONTAP Dimensionierung und Leistung
-14. **governance-and-audit.md** — Governance- und Audit-Design
-15. **partner-deployment-patterns.md** — Multi-Tenant-Bereitstellungsmuster
+12. **production-readiness-checklist.md** (Produktionsbereitschafts-Checkliste)
+13. **permission-consistency.md** (Konsistenzmodell für Berechtigungsmetadaten)
+14. **fsxn-sizing-and-performance.md** (FSx for ONTAP Dimensionierung und Leistung)
+15. **governance-and-audit.md** (Governance- und Audit-Design)
+16. **partner-deployment-patterns.md** (Multi-Tenant-Bereitstellungsmuster)

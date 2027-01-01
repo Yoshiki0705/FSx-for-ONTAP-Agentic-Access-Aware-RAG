@@ -287,3 +287,21 @@ aws logs filter-log-events \
 - [Production Readiness Checklist](../production-readiness-checklist.md) — 운용 전 요건
 - [Cost Estimation Worksheet](../cost-estimation-worksheet.md) — 월간 비용 견적
 - [metadata-json-schema](../metadata-json-schema.md) — .metadata.json 정식 사양
+
+## 11. Web 앱 토큰 키 갱신
+
+Web 앱의 세션(JWT)과 CSRF 토큰은 WebApp 스택이 만드는 Secrets Manager 시크릿 `${PREFIX}-webapp-jwt-key`와 `${PREFIX}-webapp-csrf-key`의 값으로 서명합니다. 값은 배포할 때마다 생성되며, Lambda 환경 변수에는 CloudFormation 동적 참조로 전달됩니다. 키가 설정되지 않은 프로덕션 환경에서는 Web 앱이 토큰을 발급하지도 검증하지도 않습니다.
+
+키를 갱신하면 기존 세션은 모두 무효가 되며, 사용자는 다시 로그인해야 합니다.
+
+```bash
+# 1. 새 값을 생성하여 기록한다 (JWT와 CSRF 각각)
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-jwt-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-csrf-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+
+# 2. tokenKeysEpoch를 이전과 다른 값으로 하여 WebApp 스택을 다시 배포한다.
+#    CloudFormation은 함수가 변경되었을 때만 동적 참조를 다시 읽으므로, 값을 바꿔 함수를 갱신시킨다.
+npx cdk deploy perm-rag-demo-demo-WebApp --require-approval never -c tokenKeysEpoch=$(date -u +%Y%m%d%H%M)
+```

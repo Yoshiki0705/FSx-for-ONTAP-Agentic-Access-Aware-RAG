@@ -3,7 +3,7 @@
 **🌐 Language:** [日本語](../auth-and-user-management.md) | [English](../en/auth-and-user-management.md) | [한국어](../ko/auth-and-user-management.md) | **简体中文** | [繁體中文](../zh-TW/auth-and-user-management.md) | [Français](../fr/auth-and-user-management.md) | [Deutsch](../de/auth-and-user-management.md) | [Español](../es/auth-and-user-management.md)
 
 <!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../auth-and-user-management.md)。
+> **⚠ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../auth-and-user-management.md)。
 
 **创建日期**: 2026-04-02
 **版本**: 3.4.0
@@ -313,6 +313,23 @@ OIDC 用户登录时，以下操作将全部自动完成：
 > - CDK 部署后，Cognito 重新解析 OIDC 端点期间，OIDC 登录可能会暂时失败（1~2 分钟）。
 > - `AdminGetUser` 权限使用通配符 ARN 以避免循环依赖。
 
+---
+## 管理员角色的授予
+全体用户共享内容的变更，只有拥有管理员角色（`administrator`）的用户才能执行。对象包括：Agent 的创建、更新、删除与知识库关联，团队，模板，计划，策略，共享设置的上传与导入，以及向 Agent Registry 的发布与导入。审计日志的查看也仅限管理员。非管理员调用时 API 返回 403，界面上也不显示该操作的按钮。Agent 的使用、聊天、设置的 JSON 下载，所有用户均可执行。
+角色在登录时根据只有管理员才能设置的组来确定。
+| 用户类型 | 参照的组 |
+|---|---|
+| 邮箱/密码（Cognito） | 用户池的组（ID 令牌中的 `cognito:groups`） |
+| SAML / OIDC 联合 | 除上述之外，还包括 IdP 发送的组（`custom:ad_groups`、`custom:oidc_groups`）。这些值会在每次联合登录时由 Cognito 重写，因此仅对联合用户读取 |
+组名与 CDK context 的 `adminGroupNames`（逗号分隔，默认 `admins`）中的任意一个一致时，即为管理员（不区分大小写）。部分匹配不会成为管理员，邮箱地址的形式也无关。第一个名称由 CDK 作为用户池的组创建。第二个及之后的名称用于仅由 IdP 发送的组名（例如包含空格的 AD 组）。
+```bash
+# 将邮箱/密码用户设为管理员（post-deploy-setup.sh 对 admin@example.com 执行此操作）
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# 将 AD 的 Domain Admins 也视为管理员
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+角色保存在会话令牌中，因此组的变更从下一次登录起生效。
 ---
 
 ## 与权限过滤的集成

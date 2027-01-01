@@ -109,27 +109,30 @@
 | `demo-data/scripts/setup-mode-c-oidc-ldap.sh` | 模式 C（OIDC+LDAP）一鍵設定（全階段自動執行） |
 
 ## 建議閱讀順序
+依目的分為初始設定、驗證與評估、正式環境設計三個階段，說明閱讀順序。
+
 
 ### 第一階段：初始設定
 
 1. **README.md** — 系統概述和部署步驟
-2. **auth-and-user-management.md** — 認證模式選擇與使用者管理
-3. **implementation-overview.md** — 22個面向的詳細實作
-4. **SID-Filtering-Architecture.md** — 核心功能技術詳情
-5. **safe-experimentation-guide.md** — 安全實驗指南（PoC 開始前必讀）
+2. **deployment-guide.ja.md** — 部署步驟、功能旗標、WAF/Geo、認證模式設定
+3. **auth-and-user-management.md** — 認證模式選擇與使用者管理
+4. **implementation-overview.md** — 22個面向的詳細實作
+5. **SID-Filtering-Architecture.md** — 核心功能技術詳情
+6. **safe-experimentation-guide.md** — 安全實驗指南（PoC 開始前必讀）
 
 ### 第二階段：驗證與評估
 
-6. **demo-recording-guide.md** — 示範影片錄製指南
-7. **ontap-setup-guide.md** — FSx for ONTAP AD 整合、CIFS 共用設定
-8. **demo-environment-guide.md** — 驗證環境設定
-9. **demo-scenario.md** — 執行驗證情境
-10. **evaluation.md** — PoC 評估範本
+7. **demo-recording-guide.md** — 示範影片錄製指南
+8. **ontap-setup-guide.md** — FSx for ONTAP AD 整合、CIFS 共用設定
+9. **demo-environment-guide.md** — 驗證環境設定
+10. **demo-scenario.md** — 執行驗證情境
+11. **evaluation.md** — PoC 評估範本
 
 ### 第三階段：正式環境與企業設計
 
-11. **production-readiness-checklist.md** — 正式環境準備檢查清單
-12. **permission-consistency.md** — 權限中繼資料變更一致性模型
-13. **fsxn-sizing-and-performance.md** — FSx for ONTAP 效能與容量設計
-14. **governance-and-audit.md** — 治理與稽核設計
-15. **partner-deployment-patterns.md** — 多租戶部署模式
+12. **production-readiness-checklist.md** — 正式環境準備檢查清單
+13. **permission-consistency.md** — 權限中繼資料變更一致性模型
+14. **fsxn-sizing-and-performance.md** — FSx for ONTAP 效能與容量設計
+15. **governance-and-audit.md** — 治理與稽核設計
+16. **partner-deployment-patterns.md** — 多租戶部署模式

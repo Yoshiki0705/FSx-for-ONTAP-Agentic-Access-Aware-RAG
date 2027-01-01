@@ -88,7 +88,7 @@ AD User -> CloudFront UI -> "AD Sign-in" button
   -> OAuth Callback -> Session Cookie -> Chat UI
 ```
 
-Cuando un usuario de AD inicia sesión a través de SAML, las siguientes operaciones se realizan automáticamente:
+Cuando un usuario de AD inicia sesión a través de SAML, las tres operaciones siguientes se realizan automáticamente.
 
 1. **Creación automática de usuario en Cognito** — Se genera automáticamente un usuario de Cognito a partir del atributo de correo electrónico en la aserción SAML
 2. **Obtención automática de SID** — AD Sync Lambda obtiene el SID del usuario + SIDs de grupo desde AD
@@ -177,7 +177,7 @@ OIDC User -> CloudFront UI -> "Sign in with OIDC" button
   -> OAuth Callback -> Session Cookie -> Chat UI
 ```
 
-Cuando un usuario OIDC inicia sesión, las siguientes operaciones se realizan automáticamente:
+Cuando un usuario OIDC inicia sesión, las tres operaciones siguientes se realizan automáticamente.
 
 1. **Creación automática de usuario en Cognito** — Se genera automáticamente un usuario de Cognito a partir del atributo email en la aserción OIDC
 2. **Obtención automática de permisos** — Identity Sync Lambda obtiene información de SID/UID/GID/grupos desde el servidor LDAP o los claims OIDC
@@ -405,6 +405,22 @@ bash demo-data/scripts/setup-ontap-namemapping.sh
 bash demo-data/scripts/verify-ontap-namemapping.sh
 ```
 
+## Asignación del rol de administrador
+Solo los usuarios con el rol de administrador (`administrator`) pueden cambiar lo que comparten todos los usuarios. Esto abarca la creación, actualización y eliminación de Agents y la asociación de bases de conocimiento, los equipos, las plantillas, las programaciones, las políticas, la carga e importación de la configuración compartida, y la publicación e importación en Agent Registry. La consulta del registro de auditoría también es exclusiva de los administradores. Cuando un usuario sin ese rol llama a la API, esta devuelve 403 y la pantalla no muestra los botones de esas operaciones. El uso de Agents, el chat y la descarga de la configuración en JSON están abiertos a todos los usuarios.
+El rol se determina al iniciar sesión, a partir de grupos que solo un administrador puede configurar.
+| Tipo de usuario | Grupos que se consultan |
+|---|---|
+| Correo/contraseña (Cognito) | Grupos del grupo de usuarios (`cognito:groups` en el token de ID) |
+| Federación SAML / OIDC | Los anteriores, más los grupos que envía el IdP (`custom:ad_groups`, `custom:oidc_groups`). Cognito reescribe estos valores en cada inicio de sesión federado, por lo que solo se leen para los usuarios federados |
+Un usuario es administrador si el nombre de un grupo coincide con alguno de los valores de `adminGroupNames` en el CDK context (separados por comas, valor predeterminado `admins`). La comparación no distingue mayúsculas de minúsculas. Una coincidencia parcial no concede el rol, y la forma de la dirección de correo tampoco influye. CDK crea el primer nombre como grupo del grupo de usuarios. Los nombres posteriores sirven para grupos que solo envía el IdP (por ejemplo, grupos de AD con espacios).
+```bash
+# Convertir en administrador a un usuario de correo/contraseña (post-deploy-setup.sh lo ejecuta para admin@example.com)
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# Tratar también a Domain Admins de AD como administradores
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+El rol va dentro del token de la sesión, por lo que un cambio de grupos se aplica a partir del siguiente inicio de sesión.
 ## Resultados de verificación
 
 ### Verificación CDK Synth + Despliegue (v3.4.0)

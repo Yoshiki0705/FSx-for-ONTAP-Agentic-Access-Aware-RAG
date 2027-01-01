@@ -7,7 +7,7 @@
 
 **Date de création** : 2026-05-21  
 **Statut** : Brouillon  
-**Public cible** : Architectes solutions, ingénieurs partenaires, équipes cloud clients
+**Public cible** : Architectes solutions, ingénieurs partenaires, équipes cloud des utilisateurs
 
 ---
 

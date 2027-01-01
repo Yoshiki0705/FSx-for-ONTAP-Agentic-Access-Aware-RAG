@@ -1,4 +1,4 @@
-# 威脅模型 — Access-Aware Agentic RAG
+# 威脅模型: Access-Aware Agentic RAG
 
 **🌐 Language:** [日本語](../threat-model.md) | [English](../en/threat-model.md) | [한국어](../ko/threat-model.md) | [简体中文](../zh-CN/threat-model.md) | **繁體中文** | [Français](../fr/threat-model.md) | [Deutsch](../de/threat-model.md) | [Español](../es/threat-model.md)
 
@@ -36,6 +36,9 @@
 ---
 
 ## 威脅目錄
+
+針對主要的 10 項威脅（T1〜T10），整理威脅、攻擊路徑、影響、現有緩解措施、追加建議與殘餘風險。
+
 
 ### T1: Prompt Injection
 
@@ -211,6 +214,9 @@
 
 ## 建議追加對策（依優先順序）
 
+依優先順序分為立即應對（P1）、短期應對（P2）、中期應對（P3）三個階段。
+
+
 ### 即時應對（P1）
 
 1. **啟用 Guardrails Prompt Attack 過濾** — T1 對策
@@ -228,8 +234,8 @@
 
 ### 中期應對（P3）
 
-9. **快取命中率異常偵測** — T5 對策
-10. **向量儲存中繼資料加密** — T9 對策
+10. **快取命中率異常偵測** — T5 對策
+11. **向量儲存中繼資料加密** — T9 對策
 
 ---
 

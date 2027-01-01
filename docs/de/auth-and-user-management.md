@@ -313,6 +313,31 @@ Der Anmeldebildschirm zeigt dynamisch Schaltflächen basierend auf den aktiviert
 
 ---
 
+## Vergabe der Administratorrolle
+
+Änderungen an Objekten, die alle Benutzer gemeinsam nutzen, darf nur ein Benutzer mit der Administratorrolle (`administrator`) vornehmen. Dazu gehören: Erstellen, Aktualisieren und Löschen von Agents sowie das Verknüpfen von Knowledge Bases, Teams, Vorlagen, Zeitpläne, Richtlinien, Hochladen und Importieren von Freigabeeinstellungen sowie Veröffentlichen in und Importieren aus der Agent Registry. Auch die Einsicht in die Audit-Protokolle ist Administratoren vorbehalten. Ruft ein Nicht-Administrator diese Funktionen auf, antwortet die API mit 403, und die Oberfläche blendet die Schaltflächen für diese Aktionen aus. Agents nutzen, chatten und Einstellungen als JSON herunterladen dürfen alle Benutzer.
+
+Die Rolle wird bei der Anmeldung aus Gruppen bestimmt, die nur Administratoren setzen können.
+
+| Benutzerart | Ausgewertete Gruppen |
+|---|---|
+| E-Mail/Passwort (Cognito) | Gruppen des User Pools (`cognito:groups` im ID-Token) |
+| SAML-/OIDC-Federation | Zusätzlich die vom IdP gesendeten Gruppen (`custom:ad_groups`, `custom:oidc_groups`). Cognito überschreibt diese Werte bei jeder Federation-Anmeldung, daher werden sie nur für Federation-Benutzer gelesen |
+
+Stimmt ein Gruppenname mit einem Eintrag in `adminGroupNames` (CDK-Context, kommagetrennt, Standard `admins`) überein, gilt der Benutzer als Administrator. Groß- und Kleinschreibung wird nicht unterschieden; eine Teilübereinstimmung genügt nicht. Auch die Form der E-Mail-Adresse spielt keine Rolle. Den ersten Namen legt CDK als Gruppe im User Pool an. Die weiteren Namen dienen für Gruppen, die nur der IdP sendet (z. B. AD-Gruppen mit Leerzeichen).
+
+```bash
+# E-Mail/Passwort-Benutzer zum Administrator machen (post-deploy-setup.sh führt dies für admin@example.com aus)
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# AD-Gruppe Domain Admins ebenfalls als Administratoren behandeln
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+
+Die Rolle steckt im Token der Sitzung. Gruppenänderungen wirken daher erst ab der nächsten Anmeldung.
+
+---
+
 ## Integration mit Berechtigungsfilterung
 
 Unabhängig vom Authentifizierungsmodus funktioniert der Berechtigungsfilterungsmechanismus auf die gleiche Weise. Der Permission Resolver wählt automatisch die geeignete Filterungsstrategie basierend auf der Authentifizierungsquelle aus.

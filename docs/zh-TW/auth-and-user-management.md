@@ -313,6 +313,31 @@ OIDC 使用者登入時，以下操作將全部自動完成：
 
 ---
 
+## 授予管理員角色
+
+變更所有使用者共用的項目，只有具備管理員角色（`administrator`）的使用者才能執行。範圍包括：Agent 的建立、更新、刪除與知識庫關聯，團隊、範本、排程、政策，共用設定的上傳與匯入，以及發佈到 Agent Registry 與從中匯入。稽核日誌也只有管理員能檢視。非管理員呼叫時 API 回傳 403，畫面上也不顯示該操作的按鈕。Agent 的使用、聊天、設定的 JSON 下載則所有使用者皆可執行。
+
+角色在登入時，依據只有管理員能設定的群組決定。
+
+| 使用者類型 | 參照的群組 |
+|---|---|
+| 電子郵件/密碼（Cognito） | User Pool 的群組（ID 權杖的 `cognito:groups`） |
+| SAML / OIDC Federation | 除上述之外，還包括 IdP 傳來的群組（`custom:ad_groups`、`custom:oidc_groups`）。此值會在每次 Federation 登入時由 Cognito 覆寫，因此僅針對 Federation 使用者讀取 |
+
+群組名稱與 CDK context `adminGroupNames`（以逗號分隔，預設 `admins`）中任一項相符，即為管理員（不區分大小寫）。部分相符不會成為管理員，電子郵件地址的格式也無關。第一個名稱由 CDK 建立為 User Pool 群組；第二個之後用於僅由 IdP 傳來的群組名稱（例如含空白的 AD 群組）。
+
+```bash
+# 將電子郵件/密碼使用者設為管理員（post-deploy-setup.sh 會對 admin@example.com 執行）
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# 將 AD 的 Domain Admins 也視為管理員
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+
+角色包含在工作階段權杖中，因此群組變更會從下次登入起生效。
+
+---
+
 ## 與權限過濾的整合
 
 無論認證模式為何，權限過濾機制都是相同的。Permission Resolver 根據認證來源自動選擇適當的過濾策略。

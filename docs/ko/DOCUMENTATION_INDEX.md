@@ -110,26 +110,29 @@
 
 ## 권장 읽기 순서
 
+목적별로 초기 설정, 검증·평가, 프로덕션 설계의 3단계로 나누어 읽는 순서를 나타냅니다.
+
 ### 1단계: 초기 설정
 
-1. **README.md** — 시스템 개요 및 배포 단계
-2. **auth-and-user-management.md** — 인증 모드 선택 및 사용자 관리
-3. **implementation-overview.md** — 22가지 측면의 상세 구현
-4. **SID-Filtering-Architecture.md** — 핵심 기능 기술 상세
-5. **safe-experimentation-guide.md** — 안전한 실험 가이드 (PoC 시작 전 필독)
+1. **README.md** (시스템 개요, 랜딩 페이지)
+2. **deployment-guide.ja.md** (배포 절차, 기능 플래그, WAF/Geo, 인증 모드 설정)
+3. **auth-and-user-management.md** (인증 모드 선택 및 사용자 관리)
+4. **implementation-overview.md** (22가지 측면의 상세 구현)
+5. **SID-Filtering-Architecture.md** (핵심 기능 기술 상세)
+6. **safe-experimentation-guide.md** (안전한 실험 가이드, PoC 시작 전 필독)
 
 ### 2단계: 검증 및 평가
 
-6. **demo-recording-guide.md** — 데모 영상 녹화 가이드
-7. **ontap-setup-guide.md** — FSx for ONTAP AD 통합, CIFS 공유 설정
-8. **demo-environment-guide.md** — 검증 환경 설정
-9. **demo-scenario.md** — 검증 시나리오 실행
-10. **evaluation.md** — PoC 평가 템플릿
+7. **demo-recording-guide.md** (데모 영상 녹화 가이드)
+8. **ontap-setup-guide.md** (FSx for ONTAP AD 통합, CIFS 공유 설정)
+9. **demo-environment-guide.md** (검증 환경 설정)
+10. **demo-scenario.md** (검증 시나리오 실행)
+11. **evaluation.md** (PoC 평가 템플릿)
 
 ### 3단계: 프로덕션 및 엔터프라이즈 설계
 
-11. **production-readiness-checklist.md** — 프로덕션 준비 체크리스트
-12. **permission-consistency.md** — 권한 메타데이터 변경 일관성 모델
-13. **fsxn-sizing-and-performance.md** — FSx for ONTAP 성능 및 용량 설계
-14. **governance-and-audit.md** — 거버넌스 및 감사 설계
-15. **partner-deployment-patterns.md** — 멀티테넌트 배포 패턴
+12. **production-readiness-checklist.md** (프로덕션 준비 체크리스트)
+13. **permission-consistency.md** (권한 메타데이터 변경 일관성 모델)
+14. **fsxn-sizing-and-performance.md** (FSx for ONTAP 성능 및 용량 설계)
+15. **governance-and-audit.md** (거버넌스 및 감사 설계)
+16. **partner-deployment-patterns.md** (멀티테넌트 배포 패턴)

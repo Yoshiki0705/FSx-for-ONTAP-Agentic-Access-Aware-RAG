@@ -37,6 +37,7 @@ Este documento es un modelo de amenazas que organiza las principales amenazas, v
 ---
 
 ## Catálogo de amenazas
+Se describen las 10 amenazas principales (T1 a T10): amenaza, vector de ataque, impacto, medidas de mitigación existentes, recomendaciones adicionales y riesgo residual.
 
 ### T1: Prompt Injection
 
@@ -211,6 +212,7 @@ Este documento es un modelo de amenazas que organiza las principales amenazas, v
 ---
 
 ## Contramedidas adicionales recomendadas (por prioridad)
+Las contramedidas adicionales se presentan en tres niveles de prioridad: respuesta inmediata (P1), a corto plazo (P2) y a medio plazo (P3).
 
 ### Respuesta inmediata (P1)
 
@@ -229,8 +231,8 @@ Este documento es un modelo de amenazas que organiza las principales amenazas, v
 
 ### Respuesta a medio plazo (P3)
 
-9. **Detección de anomalías en la tasa de aciertos de caché** — Contramedida para T5
-10. **Cifrado de metadatos del vector store** — Contramedida para T9
+10. **Detección de anomalías en la tasa de aciertos de caché** — Contramedida para T5
+11. **Cifrado de metadatos del vector store** — Contramedida para T9
 
 ---
 

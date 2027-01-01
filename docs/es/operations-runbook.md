@@ -287,3 +287,17 @@ aws logs filter-log-events \
 - [Production Readiness Checklist](../production-readiness-checklist.md) — Requisitos previos a producción
 - [Cost Estimation Worksheet](../cost-estimation-worksheet.md) — Estimaciones de costos mensuales
 - [metadata-json-schema](../metadata-json-schema.md) — Especificación formal de .metadata.json
+## 11. Actualización de las claves de token de la aplicación web
+La sesión (JWT) y el token CSRF de la aplicación web se firman con los valores de los secretos de Secrets Manager `${PREFIX}-webapp-jwt-key` y `${PREFIX}-webapp-csrf-key`, que crea el stack WebApp. Los valores se generan en cada despliegue y llegan a las variables de entorno de la Lambda mediante referencias dinámicas de CloudFormation. En un entorno de producción sin claves configuradas, la aplicación web no emite ni valida tokens.
+Al actualizar las claves, todas las sesiones existentes dejan de ser válidas y los usuarios deben iniciar sesión de nuevo.
+```bash
+# 1. Generar y escribir nuevos valores (uno para JWT y otro para CSRF)
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-jwt-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-csrf-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+
+# 2. Volver a desplegar el stack WebApp con un valor de tokenKeysEpoch distinto del anterior.
+#    CloudFormation solo relee las referencias dinámicas cuando cambia la función, así que se cambia el valor para forzar su actualización.
+npx cdk deploy perm-rag-demo-demo-WebApp --require-approval never -c tokenKeysEpoch=$(date -u +%Y%m%d%H%M)
+```
