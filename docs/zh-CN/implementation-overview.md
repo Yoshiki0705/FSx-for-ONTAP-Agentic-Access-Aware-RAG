@@ -1314,7 +1314,7 @@ Step Functions 连接器（`connectorId: "states"`），可以在 Gateway 一侧
 
 **[documented]** 连接器可以公开 10 个操作，`StartExecution` / `StartSyncExecution` /
 `ListExecutions` / `DescribeStateMachine` 在创建时固定状态机（固定的 ARN 不会出现在
-工具 schema 中，也无法替换）。出处：
+工具 schema 中，也无法替换）。Source:
 https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-step-functions.html
 
 #### 设计方针（本仓库）
@@ -1355,7 +1355,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 | `DescribeStateMachine` 的 tool call | **[verified 2026-10-31 / ap-northeast-1]** `isError: False`，获取了所固定的 STANDARD 状态机的元数据 |
 | 写入（`StartExecution`）的实际行为 | **[hypothesis]** 实际工作流有副作用，因此**未验证** |
 | Cedar `ENFORCE` 的拒绝路径 | **[hypothesis]** 与写入验证是一组，因此**未验证** |
-| 日语输入的乱码 | **[field-observation]** 在其他报告中观察到。只读操作中没有日语输入路径，**未确认能否复现** |
+| 日语输入的乱码 | **[field-observation]** 在其他报告中观察到。只读操作中没有日语输入路径，**未确认可复现** |
 
 #### 示例 Agent
 

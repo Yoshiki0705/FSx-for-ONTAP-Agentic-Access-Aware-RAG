@@ -358,7 +358,7 @@ User            Next.js API         DynamoDB        Bedrock KB      Converse API
 ### 查詢分解（選用）
 以 `-c enableQueryDecomposition=true`（預設停用），可讓文字模型將包含多個主題的問題拆成最多 4 個檢索用問題後再進行 Retrieve。若把多個主題放在同一個問題中，其 embedding 會混合各主題，部分主題的區塊可能不會被回傳，因此需要拆分。
 - **處理**: 以原始問題與拆分後的各問題分別進行 Retrieve（平行，最多 5 次）→ 從各結果依序各取 1 筆合併（同一文件的相同內文視為 1 筆）→ 對合併後的整體，依序套用與以往相同的 SID 過濾 → 區塊安全性檢查 →（啟用時）重新排序。SID 過濾只會在合併之後執行 1 次，因此權限判定與問題被拆成幾個無關，結果相同。合併的筆數在重新排序停用時最多 15 筆，啟用時最多 `rerankCandidates` 筆
-- **不使用 Bedrock 標準分解的理由**: `QUERY_DECOMPOSITION`（`orchestrationConfiguration.queryTransformationConfiguration`）是 RetrieveAndGenerate 的設定，會在 SID 過濾之前就產生回答。`AgenticRetrieveStream` 屬於 Managed Knowledge Base，各階段的 ACL 是否生效尚未確認（[Managed KB 遷移評估](managed-kb-migration-evaluation.md) 的 V5），因此不使用。出處: [Bedrock Knowledge Bases 的查詢重構](https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-knowledge-bases-now-supports-advanced-parsing-chunking-and-query-reformulation-giving-greater-control-of-accuracy-in-rag-based-applications/)、[Retrieve 的 API 一覽](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html)
+- **不使用 Bedrock 標準分解的理由**: `QUERY_DECOMPOSITION`（`orchestrationConfiguration.queryTransformationConfiguration`）是 RetrieveAndGenerate 的設定，會在 SID 過濾之前就產生回答。`AgenticRetrieveStream` 屬於 Managed Knowledge Base，各階段的 ACL 是否生效尚未確認（[Managed KB 遷移評估](managed-kb-migration-evaluation.md) 的 V5），因此不使用。Source: [Bedrock Knowledge Bases 的查詢重構](https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-knowledge-bases-now-supports-advanced-parsing-chunking-and-query-reformulation-giving-greater-control-of-accuracy-in-rag-based-applications/)、[Retrieve 的 API 一覽](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html)
 - **傳給模型的內容**: 僅有使用者的問題（以 `<input>` 包住，並在 system 中寫明不要遵從其中的指示）。不會傳入檢索到的文件，因此文件中寫的指示無法改變拆分方式。拆分後的問題只用作 Retrieve 的檢索詞，無論產生什麼問題，回傳的區塊都一定會通過 SID 過濾
 - **失敗時**: 發生模型錯誤、5 秒逾時或回應無法解析時，僅以原始問題檢索（Fail-Open。只影響相關性，不影響權限）。拆分後問題的 Retrieve 失敗時，只是該問題的結果消失。原始問題的 Retrieve 失敗時，與以往一樣視為錯誤
 - **不使用的情況**: 不足 20 字元的問題，以及分析過圖片的問題（因為檢索用問題會混入圖片分析結果），不會進行拆分
@@ -970,7 +970,7 @@ Step Functions 連接器（`connectorId: "states"`），可在 Gateway 端統一
 工作流程端。
 **[documented]** 連接器可公開 10 個操作，`StartExecution` / `StartSyncExecution` /
 `ListExecutions` / `DescribeStateMachine` 會在建立時固定狀態機（固定的 ARN 不會出現在
-工具結構描述中，也無法替換）。出處:
+工具結構描述中，也無法替換）。Source:
 https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-step-functions.html
 #### 設計方針（本儲存庫）
 DR 容錯移轉是不可逆的切換，因此將防護分為 3 層。
@@ -1002,7 +1002,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 | `DescribeStateMachine` 的 tool call | **[verified 2026-10-31 / ap-northeast-1]** `isError: False`，取得所固定 STANDARD 狀態機的中繼資料 |
 | 寫入（`StartExecution`）的實際運作 | **[hypothesis]** 實際工作流程有副作用，因此**尚未驗證** |
 | Cedar `ENFORCE` 的拒絕路徑 | **[hypothesis]** 與寫入驗證為一組，因此**尚未驗證** |
-| 日文輸入的亂碼 | **[field-observation]** 由其他回報觀察到。讀取沒有日文輸入路徑，**尚未確認能重現** |
+| 日文輸入的亂碼 | **[field-observation]** 由其他回報觀察到。讀取沒有日文輸入路徑，**未確認可重現** |
 #### 範例 Agent
 Agent 端的呼叫範例請見 [`examples/sfn-agentcore-gateway/`](../../examples/sfn-agentcore-gateway/README.md)
 （Strands Agents，獨立執行）。示範如何在系統提示中提供輸入結構描述，並將工具
