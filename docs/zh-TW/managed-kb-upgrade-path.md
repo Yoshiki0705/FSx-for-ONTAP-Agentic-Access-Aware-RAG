@@ -253,6 +253,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+上面的範例透過 ONTAP REST API 建立複製。自 2026-11-23 起，也可以透過 Amazon FSx API 建立複製，方法是在 `CreateVolume` 的 `OntapConfiguration` 中指定 `CloneConfiguration`（`ParentVolumeId`，以及選用的 `SnapshotId`）。這種方式不需要 ONTAP 憑證，也不需要在 VPC 內執行。在另一個儲存庫的實測中（2026-12-20，`ap-northeast-1`，6 次），透過 API 建立的複製在請求後 1.4 秒內出現在 `describe-volumes` 中。透過 ONTAP REST API 建立的複製，在該儲存庫的 1 次觀測中耗時 1,177 秒，另一次執行在 1,258 秒後仍未出現。本儲存庫沒有用 API 試過這個步驟（原因：超出範圍）。詳情請見[建立途徑的比較](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md)（日文）。
+
 > 準確的 ONTAP REST API 參數請參閱 [維運 Runbook](operations-runbook.md) 的 ONTAP 操作章節。SSH 金鑰·管理端點資訊遵循生產步驟。
 
 ### 4.3 驗證環境的隔離原則
