@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../production-readiness-checklist.md) | [English](../en/production-readiness-checklist.md) | [한국어](../ko/production-readiness-checklist.md) | [简体中文](../zh-CN/production-readiness-checklist.md) | [繁體中文](../zh-TW/production-readiness-checklist.md) | [Français](../fr/production-readiness-checklist.md) | [Deutsch](../de/production-readiness-checklist.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../production-readiness-checklist.md) para el contenido completo.
-
 **Creado**: 2026-05-21  
 **Estado**: Borrador  
 **Audiencia**: Equipos que consideran la migración de PoC → Producción
@@ -152,6 +149,34 @@ Este documento proporciona una lista de verificación de elementos a confirmar a
 - [ ] Pruebas de seguridad (pruebas de penetración)
 - [ ] Pruebas de DR (conmutación por error / conmutación por recuperación)
 - [ ] Pruebas de propagación de cambios de permisos (cambio de ACL → reflejo en resultados de búsqueda)
+- [ ] Revisión del modelo de amenazas (confirmar las medidas frente a las 10 categorías de amenazas de [threat-model.md](threat-model.md))
+
+### 9. Gestión del ciclo de vida de los modelos
+
+- [ ] Conocer las fechas de EOL (End of Life) de los modelos en uso (suscribirse a AWS Health Dashboard)
+- [ ] Definir el proceso de control de calidad al actualizar un modelo:
+  - Prueba de regresión de los 31 escenarios de la matriz de permisos (se exige 100 % de aciertos)
+  - Evaluación RAGAS (Faithfulness ≥ 0.85, Answer Relevancy ≥ 0.80, Context Precision ≥ 0.75)
+  - Comparación con la línea base (sin una caída de calidad del 5 % o más)
+- [ ] Decidir los niveles de modelo (`modelFamily*`) y la forma de elegir el perfil de inferencia (`modelProfilePreference`). No escribir ID de modelo. La publicación y la retirada de modelos se reflejan en tiempo de ejecución (`docker/nextjs/src/lib/model-catalog`)
+- [ ] Que `make model-ids` pase en CI (comprobación de que no hay ID de modelo escritos directamente en el código de la aplicación)
+- [ ] Inventario mensual de modelos: comprobar la disponibilidad, el costo y el rendimiento de los modelos en uso
+- [ ] Con Prompt Caching habilitado: confirmar que la caché se invalida automáticamente tras cambiar de modelo
+- [ ] Confirmar que el modelo de cada nivel de Smart Routing está disponible en la región prevista (ap-northeast-1)
+- [ ] Elaborar un procedimiento de cambio de emergencia de modelo (cambio al modelo de respaldo ante un fallo de la API)
+
+### 10. Operación de AgentCore Gateway (con `enableAgentCoreGateway=true`)
+
+- [ ] Configurar la monitorización de la latencia de la Lambda Interceptor del Gateway (alarma P99 < 200 ms)
+- [ ] Configurar una alarma por umbral de la tasa de denegación de permisos (notificar una anomalía con una tasa de DENY > 30 %, para detectar un gran número de intentos de acceso no autorizado)
+- [ ] Alarma de activación del Fail-safe del Interceptor (DENY total por un error de DynamoDB; requiere atención inmediata)
+- [ ] Definir los patrones de consulta de CloudWatch Logs del Gateway:
+  - `fields @timestamp, toolName, userId, decision | filter decision = "DENY"`: lista de solicitudes denegadas
+  - `stats count(*) by toolName, decision | sort count desc`: estadísticas de uso por herramienta
+- [ ] Configurar un límite de ejecuciones concurrentes de la Lambda Interceptor (evitar la sobrecarga de DynamoDB)
+- [ ] Revisar periódicamente `TOOL_PERMISSION_RULES` (evitar olvidar actualizar las reglas al añadir una herramienta nueva)
+- [ ] Solución alternativa ante un fallo del Gateway: procedimiento para omitir el Gateway (solo en emergencias, con registro de auditoría obligatorio)
+- [ ] Configurar una dead-letter queue para la Lambda Interceptor (registrar los eventos en caso de timeout)
 
 ---
 

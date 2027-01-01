@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../auth-and-user-management.md) | **English** | [한국어](../ko/auth-and-user-management.md) | [简体中文](../zh-CN/auth-and-user-management.md) | [繁體中文](../zh-TW/auth-and-user-management.md) | [Français](../fr/auth-and-user-management.md) | [Deutsch](../de/auth-and-user-management.md) | [Español](../es/auth-and-user-management.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../auth-and-user-management.md) for the complete content.
 
 **Created**: 2026-04-02
 **Version**: 3.4.0
@@ -329,6 +327,24 @@ The button label is determined by the `oidcProviderConfig.providerName` value:
 }
 ```
 
+### Identity Sync Lambda Permission Retrieval Flow
+
+```
+Post-Auth Trigger Event
+  │
+  ├─ Identify the authentication source (SAML / OIDC / Direct)
+  │
+  ├─ SAML → existing AD Sync processing (backward compatible)
+  │
+  └─ OIDC → is ldapConfig set?
+       │
+       ├─ Yes → look up the user with the LDAP Connector
+       │         ├─ get objectSid → store as SID-based (source: OIDC-LDAP)
+       │         └─ get uidNumber/gidNumber → store as UID/GID-based (source: OIDC-LDAP)
+       │
+       └─ No → get group information from OIDC claims (source: OIDC-Claims)
+```
+
 ### CDK Parameter List (OIDC/LDAP)
 
 | Parameter | Type | Default | Description |
@@ -352,6 +368,76 @@ The button label is determined by the `oidcProviderConfig.providerName` value:
 > - Cognito User Pool custom attributes (e.g., `custom:oidc_groups`) cannot be modified or deleted once created (CloudFormation limitation). The CDK code excludes `oidc_groups` from the User Pool definition and relies on Cognito auto-creating it when the OIDC IdP is registered.
 > - Immediately after a CDK deployment updates the OIDC IdP, Cognito may temporarily fail OIDC sign-in while re-resolving endpoints (typically resolves within 1-2 minutes).
 > - The Identity Sync Lambda's `cognito-idp:AdminGetUser` permission uses a region/account-based wildcard ARN (`arn:aws:cognito-idp:{region}:{account}:userpool/*`) to avoid circular dependencies.
+
+### DynamoDB Extended Schema
+
+OIDC/LDAP Federation adds the following fields to the existing schema:
+
+```json
+{
+  "userId": "OIDCProvider_user@example.com",
+  "userSID": "",
+  "groupSIDs": [],
+  "uid": 1001,
+  "gid": 1001,
+  "unixGroups": [
+    { "name": "developers", "gid": 1001 },
+    { "name": "docker", "gid": 999 }
+  ],
+  "oidcGroups": ["developers", "project-alpha"],
+  "email": "user@example.com",
+  "displayName": "User Name",
+  "source": "OIDC-LDAP",
+  "authSource": "oidc",
+  "retrievedAt": 1705750800000,
+  "ttl": 1705837200
+}
+```
+
+| Field | Type | Description | Condition |
+|-------|------|-------------|-----------|
+| `uid` | Number | UNIX UID | When LDAP POSIX attributes are retrieved |
+| `gid` | Number | UNIX primary GID | When LDAP POSIX attributes are retrieved |
+| `unixGroups` | List | UNIX group array `[{name, gid}]` | When LDAP POSIX attributes are retrieved |
+| `oidcGroups` | List | Group claim values from the OIDC token | On OIDC authentication |
+| `authSource` | String | Authentication source (`saml`, `oidc`, `direct`) | All records |
+
+### LDAP Connector Considerations for OpenLDAP
+
+When using the LDAP Connector with OpenLDAP environments, note the following:
+
+| Item | Details |
+|------|---------|
+| memberOf Overlay | The LDAP Connector retrieves groups from the user entry's `memberOf` attribute. Basic OpenLDAP does not auto-populate `memberOf`, so you need to add `moduleload memberof` and `overlay memberof` to `slapd.conf` and create `groupOfNames` entries |
+| posixGroup vs groupOfNames | `posixGroup` (`memberUid` attribute) and `groupOfNames` (`member` attribute) have different structural classes and cannot coexist in the same entry. The `memberOf` overlay requires `groupOfNames`, so create them in a separate OU (e.g., `ou=roles`) |
+| unixGroups Limitation | The LDAP Connector extracts group names from `memberOf` DNs but does not perform secondary lookups for `gidNumber`. Therefore `unixGroups` will be `[{name: "groupname"}]` (without `gid`), and UID/GID filtering uses only the primary GID |
+| groupSearchFilter | The `groupSearchFilter` in `cdk.context.json` is not used by the current LDAP Connector implementation. Group information is retrieved from the user entry's `memberOf` attribute |
+| Secrets Manager | Bind password is stored as plain text string (not JSON format) |
+| VPC Placement | When `ldapConfig` is specified, CDK automatically places the Lambda in the VPC and creates an LDAP security group (ports 389/636/443 outbound) |
+
+### OpenLDAP Setup Script
+
+A script is provided to build an OpenLDAP test environment in the VPC:
+
+```bash
+# OpenLDAP server setup (EC2 with test users/groups)
+bash demo-data/scripts/setup-openldap.sh
+# Verify the LDAP integration
+bash demo-data/scripts/verify-ldap-integration.sh
+```
+
+### ONTAP Name-Mapping Integration
+
+When `ontapNameMappingEnabled=true` is set, the Permission Resolver Lambda retrieves name-mapping rules through the ONTAP REST API and converts UNIX user names to Windows user names.
+
+```bash
+# ONTAP name-mapping setup
+bash demo-data/scripts/setup-ontap-namemapping.sh
+# Verify
+bash demo-data/scripts/verify-ontap-namemapping.sh
+```
+
+For details, see the [FSx for ONTAP setup guide](../../demo-data/guides/ontap-setup-guide.md#10-ontap-name-mapping設定unixwindowsユーザー対応付け).
 
 ---
 
@@ -453,31 +539,6 @@ Match -> ALLOW, No match -> DENY
 
 ---
 
-
-### LDAP Connector Considerations for OpenLDAP
-
-When using the LDAP Connector with OpenLDAP environments, note the following:
-
-| Item | Details |
-|------|---------|
-| memberOf Overlay | The LDAP Connector retrieves groups from the user entry's `memberOf` attribute. Basic OpenLDAP does not auto-populate `memberOf`, so you need to add `moduleload memberof` and `overlay memberof` to `slapd.conf` and create `groupOfNames` entries |
-| posixGroup vs groupOfNames | `posixGroup` (`memberUid` attribute) and `groupOfNames` (`member` attribute) have different structural classes and cannot coexist in the same entry. The `memberOf` overlay requires `groupOfNames`, so create them in a separate OU (e.g., `ou=roles`) |
-| unixGroups Limitation | The LDAP Connector extracts group names from `memberOf` DNs but does not perform secondary lookups for `gidNumber`. Therefore `unixGroups` will be `[{name: "groupname"}]` (without `gid`), and UID/GID filtering uses only the primary GID |
-| groupSearchFilter | The `groupSearchFilter` in `cdk.context.json` is not used by the current LDAP Connector implementation. Group information is retrieved from the user entry's `memberOf` attribute |
-| Secrets Manager | Bind password is stored as plain text string (not JSON format) |
-| VPC Placement | When `ldapConfig` is specified, CDK automatically places the Lambda in the VPC and creates an LDAP security group (ports 389/636/443 outbound) |
-
-### Setup & Verification Scripts
-
-```bash
-# OpenLDAP server setup (EC2 with test users/groups)
-bash demo-data/scripts/setup-openldap.sh
-bash demo-data/scripts/verify-ldap-integration.sh
-
-# ONTAP name-mapping setup & verification
-bash demo-data/scripts/setup-ontap-namemapping.sh
-bash demo-data/scripts/verify-ontap-namemapping.sh
-```
 
 ## Verification Results
 

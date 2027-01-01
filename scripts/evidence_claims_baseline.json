@@ -70,6 +70,9 @@
     "docs/de/embedding-server-design.md": [
       "4ff8820989"
     ],
+    "docs/de/evaluation.md": [
+      "22f60d9a54"
+    ],
     "docs/de/implementation-overview.md": [
       "0af22b0acf",
       "eb6f505f7d"
@@ -109,8 +112,7 @@
       "23b815ad59"
     ],
     "docs/en/embedding-server-design.md": [
-      "4ff8820989",
-      "e148a4d0ec"
+      "35bc33f739"
     ],
     "docs/en/evaluation.md": [
       "67dc50e9cd"
@@ -124,6 +126,9 @@
       "0af22b0acf",
       "9391c5a509",
       "eb6f505f7d"
+    ],
+    "docs/en/managed-kb-upgrade-path.md": [
+      "cee8ff94ff"
     ],
     "docs/en/mcp-external-tool-selection.md": [
       "3d97288ae4",
@@ -174,6 +179,9 @@
     "docs/es/embedding-server-design.md": [
       "4ff8820989"
     ],
+    "docs/es/evaluation.md": [
+      "b46ae3285e"
+    ],
     "docs/es/implementation-overview.md": [
       "0af22b0acf",
       "eb6f505f7d"
@@ -189,6 +197,9 @@
     ],
     "docs/fr/embedding-server-design.md": [
       "4ff8820989"
+    ],
+    "docs/fr/evaluation.md": [
+      "9f54120fc8"
     ],
     "docs/fr/managed-kb-upgrade-path.md": [
       "a4299d58d2"
@@ -211,6 +222,9 @@
     ],
     "docs/ko/embedding-server-design.md": [
       "4ff8820989"
+    ],
+    "docs/ko/evaluation.md": [
+      "8abefb868a"
     ],
     "docs/managed-kb-upgrade-path.md": [
       "e1d37ebffd"
@@ -258,11 +272,17 @@
     "docs/zh-CN/embedding-server-design.md": [
       "4ff8820989"
     ],
+    "docs/zh-CN/evaluation.md": [
+      "9a511beed6"
+    ],
     "docs/zh-CN/threat-model.md": [
       "12479f7c7b"
     ],
     "docs/zh-TW/embedding-server-design.md": [
       "4ff8820989"
+    ],
+    "docs/zh-TW/evaluation.md": [
+      "15bbacd55c"
     ],
     "lambda/permissions/AD_PERMISSIONS_ANALYSIS.md": [
       "0e6554c7a5",

@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../auth-and-user-management.md) | [English](../en/auth-and-user-management.md) | **한국어** | [简体中文](../zh-CN/auth-and-user-management.md) | [繁體中文](../zh-TW/auth-and-user-management.md) | [Français](../fr/auth-and-user-management.md) | [Deutsch](../de/auth-and-user-management.md) | [Español](../es/auth-and-user-management.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../auth-and-user-management.md)을 참조하십시오.
 
 **작성일**: 2026-04-02
 **버전**: 3.4.0
@@ -289,29 +287,119 @@ OIDC 사용자가 로그인하면 다음 3가지가 모두 자동으로 수행�
 }
 ```
 
+### Identity Sync Lambda의 권한 취득 흐름
+
+```
+Post-Auth Trigger Event
+  │
+  ├─ 인증 소스 판별 (SAML / OIDC / Direct)
+  │
+  ├─ SAML → 기존 AD Sync 처리 (하위 호환성 유지)
+  │
+  └─ OIDC → ldapConfig 설정 있음?
+       │
+       ├─ Yes → LDAP Connector로 사용자 검색
+       │         ├─ objectSid 취득 → SID 기반 저장 (source: OIDC-LDAP)
+       │         └─ uidNumber/gidNumber 취득 → UID/GID 기반 저장 (source: OIDC-LDAP)
+       │
+       └─ No → OIDC 클레임에서 그룹 정보 취득 (source: OIDC-Claims)
+```
+
 ### CDK 파라미터 목록 (OIDC/LDAP)
 
 | 파라미터 | 타입 | 기본값 | 설명 |
-|---------|------|-------|------|
+|-----------|-----|----------|------|
 | `oidcProviderConfig.providerName` | string | `OIDCProvider` | IdP 표시 이름 (로그인 버튼에 표시) |
 | `oidcProviderConfig.clientId` | string | **필수** | OIDC 클라이언트 ID |
-| `oidcProviderConfig.clientSecret` | string | **필수** | OIDC 클라이언트 시크릿 (Secrets Manager ARN 지원, CDK가 배포 시 자동으로 값을 해석) |
+| `oidcProviderConfig.clientSecret` | string | **필수** | OIDC 클라이언트 시크릿 (Secrets Manager ARN 또는 평문. ARN을 지정하면 CDK 배포 시 자동으로 해석됨) |
 | `oidcProviderConfig.issuerUrl` | string | **필수** | OIDC 이슈어 URL |
-| `oidcProviderConfig.groupClaimName` | string | `groups` | 그룹 정보 클레임 이름 |
+| `oidcProviderConfig.groupClaimName` | string | `groups` | 그룹 정보의 클레임 이름 |
 | `ldapConfig.ldapUrl` | string | - | LDAP/LDAPS URL (예: `ldaps://ldap.example.com:636`) |
 | `ldapConfig.baseDn` | string | - | 검색 베이스 DN (예: `dc=example,dc=com`) |
 | `ldapConfig.bindDn` | string | - | 바인드 DN (예: `cn=readonly,dc=example,dc=com`) |
-| `ldapConfig.bindPasswordSecretArn` | string | - | 바인드 비밀번호 Secrets Manager ARN |
+| `ldapConfig.bindPasswordSecretArn` | string | - | 바인드 비밀번호의 Secrets Manager ARN |
 | `ldapConfig.userSearchFilter` | string | `(mail={email})` | 사용자 검색 필터 |
 | `ldapConfig.groupSearchFilter` | string | `(member={dn})` | 그룹 검색 필터 |
 | `permissionMappingStrategy` | string | `sid-only` | 권한 매핑 전략: `sid-only`, `uid-gid`, `hybrid` |
 | `ontapNameMappingEnabled` | boolean | `false` | ONTAP name-mapping 연동 |
 
 > **CDK 배포 시 고려사항**:
-> - `clientSecret`에 Secrets Manager ARN을 지정하면, CDK가 배포 시 자동으로 시크릿 값을 해석합니다.
-> - Cognito 커스텀 속성은 생성 후 변경/삭제할 수 없습니다 (CloudFormation 제한). 이 제한으로 인해 `oidc_groups`는 CDK User Pool 정의에서 제외됩니다.
-> - CDK 배포 직후 Cognito가 OIDC 엔드포인트를 재해석하는 동안 일시적으로 OIDC 로그인이 실패할 수 있습니다 (1~2분).
-> - `AdminGetUser` 권한은 순환 의존성을 방지하기 위해 와일드카드 ARN을 사용합니다.
+> - `clientSecret`에 `arn:aws:secretsmanager:...` 형식의 ARN을 지정하면, CDK 배포 시 Secrets Manager에서 값을 자동으로 가져와 Cognito IdP에 설정합니다. 평문 시크릿을 `cdk.context.json`에 포함하지 않아도 되므로, 프로덕션 환경에서는 ARN 지정을 권장합니다.
+> - Cognito User Pool의 커스텀 속성(`custom:oidc_groups` 등)은 한 번 생성하면 변경·삭제할 수 없는 CloudFormation의 제약이 있습니다. CDK 코드에서는 `oidc_groups` 속성을 User Pool 정의에서 제외하고, OIDC IdP 생성 시 Cognito가 자동으로 추가하는 방식을 이용하고 있습니다.
+> - CDK 배포로 OIDC IdP가 갱신된 직후, Cognito가 엔드포인트를 다시 해석할 때까지 일시적으로 OIDC 로그인이 실패하는 경우가 있습니다(보통 1~2분 안에 해소).
+> - Identity Sync Lambda의 `cognito-idp:AdminGetUser` 권한은 순환 의존을 피하기 위해 리전·계정 기반의 와일드카드 ARN(`arn:aws:cognito-idp:{region}:{account}:userpool/*`)으로 설정되어 있습니다.
+
+### DynamoDB 확장 스키마
+
+OIDC/LDAP Federation에서는 기존 스키마에 더해 다음 필드가 추가됩니다:
+
+```json
+{
+  "userId": "OIDCProvider_user@example.com",
+  "userSID": "",
+  "groupSIDs": [],
+  "uid": 1001,
+  "gid": 1001,
+  "unixGroups": [
+    { "name": "developers", "gid": 1001 },
+    { "name": "docker", "gid": 999 }
+  ],
+  "oidcGroups": ["developers", "project-alpha"],
+  "email": "user@example.com",
+  "displayName": "User Name",
+  "source": "OIDC-LDAP",
+  "authSource": "oidc",
+  "retrievedAt": 1705750800000,
+  "ttl": 1705837200
+}
+```
+
+| 필드 | 타입 | 설명 | 조건 |
+|-----------|-----|------|------|
+| `uid` | Number | UNIX UID | LDAP POSIX 속성 취득 시 |
+| `gid` | Number | UNIX 프라이머리 GID | LDAP POSIX 속성 취득 시 |
+| `unixGroups` | List | UNIX 그룹 배열 `[{name, gid}]` | LDAP POSIX 속성 취득 시 |
+| `oidcGroups` | List | OIDC 토큰의 그룹 클레임 값 | OIDC 인증 시 |
+| `authSource` | String | 인증 소스 (`saml`, `oidc`, `direct`) | 모든 레코드 |
+
+### OpenLDAP 환경에서의 LDAP Connector 고려사항
+
+OpenLDAP 환경에서 LDAP Connector를 사용하는 경우, 다음 사항에 주의가 필요합니다.
+
+| 항목 | 내용 |
+|------|------|
+| memberOf 오버레이 | LDAP Connector는 사용자 항목의 `memberOf` 속성에서 그룹을 가져온다. 기본 OpenLDAP에서는 `memberOf`가 자동으로 부여되지 않으므로, `slapd.conf`에 `moduleload memberof`와 `overlay memberof`를 추가하고 `groupOfNames` 항목을 만들어야 한다 |
+| posixGroup과 groupOfNames | `posixGroup`(`memberUid` 속성)과 `groupOfNames`(`member` 속성)는 구조 클래스가 달라 같은 항목에 혼재할 수 없다. `memberOf` 오버레이에는 `groupOfNames`가 필요하므로, 별도의 OU(예: `ou=roles`)에 `groupOfNames` 항목을 만든다 |
+| unixGroups의 제약 | LDAP Connector는 `memberOf` DN에서 그룹 이름을 추출하지만, 각 그룹의 `gidNumber`를 2차 검색하지 않는다. 그 때문에 `unixGroups` 필드는 `[{name: "groupname"}]`(`gid` 없음)가 되며, UID/GID 필터링에서는 프라이머리 GID만 사용된다 |
+| groupSearchFilter | `cdk.context.json`의 `groupSearchFilter`는 현재의 LDAP Connector 구현에서는 사용되지 않는다. 그룹 정보는 사용자 항목의 `memberOf` 속성에서 가져온다 |
+| Secrets Manager | 바인드 비밀번호는 일반 텍스트 문자열로 저장한다(JSON 형식 불필요) |
+| VPC 배치 | `ldapConfig`를 지정하면 CDK가 자동으로 Lambda를 VPC 내에 배치하고, LDAP용 보안 그룹(포트 389/636/443 아웃바운드)을 만든다 |
+
+### OpenLDAP 설정 스크립트
+
+VPC 내에 OpenLDAP 테스트 환경을 구축하는 스크립트가 준비되어 있습니다:
+
+```bash
+# OpenLDAP 서버 구축 (EC2 + 테스트 사용자/그룹)
+bash demo-data/scripts/setup-openldap.sh
+
+# LDAP 통합 검증
+bash demo-data/scripts/verify-ldap-integration.sh
+```
+
+### ONTAP Name-Mapping 연동
+
+`ontapNameMappingEnabled=true`를 설정하면, Permission Resolver Lambda가 ONTAP REST API를 통해 name-mapping 규칙을 가져와 UNIX 사용자 이름을 Windows 사용자 이름으로 변환합니다.
+
+```bash
+# ONTAP name-mapping 설정
+bash demo-data/scripts/setup-ontap-namemapping.sh
+
+# 검증
+bash demo-data/scripts/verify-ontap-namemapping.sh
+```
+
+자세한 내용은 [FSx for ONTAP 설정 가이드](../../demo-data/guides/ontap-setup-guide.md#10-ontap-name-mapping設定unixwindowsユーザー対応付け)를 참조하십시오.
 
 ---
 
@@ -412,25 +500,6 @@ Match -> ALLOW, No match -> DENY
 | OAuth 콜백 오류 (OIDC 구성) | `cloudFrontUrl` 미설정 | OIDC 구성에서도 `cloudFrontUrl`이 필요. `cdk.context.json`에 설정하고 재배포 |
 
 ---
-
-
-### OpenLDAP 환경에서의 LDAP Connector 고려사항
-
-| 항목 | 내용 |
-|------|------|
-| memberOf 오버레이 | 기본 OpenLDAP에서는 `memberOf`가 자동으로 채워지지 않습니다. `slapd.conf`에 `moduleload memberof`와 `overlay memberof`를 추가하고 `groupOfNames` 항목을 생성해야 합니다 |
-| posixGroup vs groupOfNames | 구조 클래스가 다르며 동일 항목에 공존할 수 없습니다. `memberOf` 오버레이에는 `groupOfNames`가 필요합니다 |
-| Secrets Manager | 바인드 비밀번호는 일반 텍스트 문자열로 저장됩니다 |
-| VPC 배치 | `ldapConfig` 지정 시 CDK가 자동으로 Lambda를 VPC 내에 배치합니다 |
-
-### 설정 및 검증 스크립트
-
-```bash
-bash demo-data/scripts/setup-openldap.sh
-bash demo-data/scripts/verify-ldap-integration.sh
-bash demo-data/scripts/setup-ontap-namemapping.sh
-bash demo-data/scripts/verify-ontap-namemapping.sh
-```
 
 ## 검증 결과
 

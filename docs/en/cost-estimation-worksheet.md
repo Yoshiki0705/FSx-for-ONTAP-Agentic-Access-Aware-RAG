@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../cost-estimation-worksheet.md) | **English** | [한국어](../ko/cost-estimation-worksheet.md) | [简体中文](../zh-CN/cost-estimation-worksheet.md) | [繁體中文](../zh-TW/cost-estimation-worksheet.md) | [Français](../fr/cost-estimation-worksheet.md) | [Deutsch](../de/cost-estimation-worksheet.md) | [Español](../es/cost-estimation-worksheet.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../cost-estimation-worksheet.md) for the complete content.
 
 **Created**: 2026-05-23  
 **Status**: Draft  
@@ -101,6 +99,42 @@ Monthly:
   Example: 1,000 queries/day × 30 × $0.014 = $420/month
 ```
 
+> **Note on Smart Routing effect**: The 60/30/10% distribution above is an assumption based on values observed in the demo environment. The actual distribution depends on query patterns (industry, user base, purpose of use). Measure the distribution in production with the `SmartRouting/RoutingTier` CloudWatch metric.
+
+#### Cost Optimization Options (Planned)
+
+The following cost optimization features are planned for introduction in the 2026 Q2 AI Update.
+
+| Optimization | Expected Savings | Applicable When | Status |
+|--------------|------------------|-----------------|--------|
+| **Prompt Caching** | 30-90% fewer input tokens | System prompt ≥ 2,048 characters, consecutive queries from the same user within 5 minutes | 🔜 Phase 1 |
+| **Model Distillation** | 70-90% lower Lightweight tier cost | Permission-decision accuracy of the distilled model ≥ 95% | 🔜 Phase 5 |
+| **Batch Inference** | 50% lower cost for non-real-time processing | KB Auto-Sync metadata generation only | 🔜 Phase 1 |
+
+**Example estimate with Prompt Caching (100 queries/day):**
+
+```
+Without Prompt Caching: $42/month
+With Prompt Caching (assuming a 70% cache hit rate):
+  - Input token cost on a cache hit: 90% lower
+  - Output token cost is unchanged
+  - Weighted average reduction: input tokens are about 60% of total cost → 60% × 70% × 90% = about 38% reduction
+  → Estimated monthly cost: $42 × (1 - 0.38) ≈ $26/month (about 38% reduction)
+```
+
+> **Measured values (2026-06-08 verification environment):**
+> - System prompt: **1161 tokens** were cached, and a cache hit was confirmed on the second and later calls
+> - Cache hit rate: 1161 / (1161 + 2137) = **33%** of total input tokens cached
+> - **Important**: Prompt Caching works **only with the Messages API (InvokeModel)**. The Converse API ignores `cacheControl`
+> - Effective cost reduction: input tokens on a cache hit cost 1/10 of the normal price → 33% × 90% = **about 30% lower input token cost**
+> **Note**: The effect of Prompt Caching depends heavily on how long user sessions continue.
+> - **Premise of the 70% hit rate**: interactive chat sessions (one user sends 3-5 consecutive queries within 5 minutes)
+> - **Cases with a higher hit rate**: concentrated use during business hours, consecutive questions that dig into a document
+> - **Cases with a lower hit rate**: sparse use (1-2 queries per user per day), use spanning days, batch-like use
+> - **How to measure**: use the `CacheStatus` dimension of the CloudWatch metric `RAG/TokenUsage`
+> - Bedrock Prompt Cache TTL: 5 minutes (ephemeral). A gap of more than 5 minutes always causes a cache miss
+> - ⚠ **Model limitation**: Prompt Caching supports **Anthropic Claude models only**. It has no effect on Amazon Nova, OpenAI, or other providers' models. If Smart Routing sends a request to a non-Claude model (such as the Nova 2 Lite fallback), the cache does not work.
+
 ### 5. Lambda
 
 ```
@@ -192,6 +226,20 @@ CloudWatch:
 | Cognito | ~2,000 MAU | $0 |
 | CloudWatch | Full monitoring | $100 |
 | **Total** | | **~$8,512/month** |
+
+---
+
+## Cost Configuration Pattern Comparison
+
+| Item | Default configuration | Recommended configuration (Smart Routing ON) |
+|------|-----------------------|----------------------------------------------|
+| Model selection | Nova 2 Lite (fallback) | Haiku (simple) / Sonnet 4.6 (complex) / Opus 4.8 (full-context) |
+| Prompt Caching | ❌ No effect (not supported by Nova) | ✅ 30-90% fewer input tokens (Claude supported) |
+| Smart Routing | OFF | ON (60-80% of requests use the lightweight model) |
+| Monthly estimate (100 q/day) | ~$12/month (Nova 2 Lite only) | ~$26/month (after Prompt Caching, including Smart Routing) |
+| Answer quality | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+
+> **Recommendation**: Turn Smart Routing ON and use Claude models to get both the cost effect of Prompt Caching and high-quality answers.
 
 ---
 
