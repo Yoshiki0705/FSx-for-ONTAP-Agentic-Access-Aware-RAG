@@ -196,6 +196,27 @@
         "unavailable": "❌ FSx nicht verfügbar: Anzeige von Fallback-Verzeichnissen",
         "unknown": "❓ Unbekannt: Anzeige von Standardverzeichnissen"
       }
+    },
+    "showSessionAttributes": "Sitzungsattribute anzeigen",
+    "guardrailsStatus": {
+      "safe": "Sicher",
+      "filtered": "Gefiltert",
+      "blocked": "Blockiert",
+      "checkUnavailable": "Prüfung nicht verfügbar",
+      "tooltipTitle": "Guardrails-Details",
+      "inputAssessment": "Eingabeprüfung",
+      "outputAssessment": "Ausgabeprüfung",
+      "filteredCategories": "Gefilterte Kategorien",
+      "passed": "Bestanden",
+      "categories": {
+        "SEXUAL": "Sexuelle Inhalte",
+        "VIOLENCE": "Gewalt",
+        "HATE": "Hassrede",
+        "INSULTS": "Beleidigungen",
+        "MISCONDUCT": "Fehlverhalten",
+        "PROMPT_ATTACK": "Prompt-Angriff",
+        "PII": "Personenbezogene Daten"
+      }
     }
   },
   "chatbot": {
@@ -427,7 +448,28 @@
     "createAgent": "🤖 Agent erstellen",
     "newSession": "Neue Sitzung",
     "kbFeatures": "KB-Funktionen",
-    "regionSelection": "Regionsauswahl"
+    "regionSelection": "Regionsauswahl",
+    "guardrailsPanel": {
+      "title": "Guardrails",
+      "enabled": "Aktiviert",
+      "disabled": "Deaktiviert",
+      "guardrailId": "Guardrail-ID",
+      "accountGuardrails": "Konto-Guardrails",
+      "orgGuardrails": "Organisations-Guardrails",
+      "orgEnabled": "Organisations-Guardrails: aktiviert",
+      "orgNotConfigured": "Organisations-Guardrails: nicht konfiguriert",
+      "orgUnavailable": "Organisations-Guardrails: nicht verfügbar",
+      "contentFilters": "Inhaltsfilter",
+      "piiDetection": "PII-Erkennung",
+      "topicPolicies": "Themenrichtlinien",
+      "contextualGrounding": "Prüfung der kontextuellen Fundierung",
+      "filterStrength": {
+        "NONE": "Keine",
+        "LOW": "Niedrig",
+        "MEDIUM": "Mittel",
+        "HIGH": "Hoch"
+      }
+    }
   },
   "theme": {
     "dark": "Dunkler Modus",

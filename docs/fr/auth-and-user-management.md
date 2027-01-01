@@ -313,6 +313,31 @@ L'écran de connexion affiche dynamiquement les boutons en fonction des méthode
 
 ---
 
+## Attribution du rôle administrateur
+
+Seuls les utilisateurs disposant du rôle administrateur (`administrator`) peuvent modifier ce qui est partagé par tous les utilisateurs. Cela couvre la création, la mise à jour et la suppression des Agents et l'association des bases de connaissances, les équipes, les modèles, les planifications, les politiques, le téléversement et l'import des paramètres partagés, ainsi que la publication et l'import vers Agent Registry. La consultation des journaux d'audit est également réservée aux administrateurs. Lorsqu'un non-administrateur appelle ces API, elles renvoient 403 et l'écran n'affiche pas les boutons correspondants. L'utilisation des Agents, le chat et le téléchargement des paramètres au format JSON restent ouverts à tous les utilisateurs.
+
+Le rôle est déterminé à la connexion, à partir de groupes que seuls les administrateurs peuvent définir.
+
+| Type d'utilisateur | Groupes consultés |
+|---|---|
+| E-mail/mot de passe (Cognito) | Groupes du User Pool (`cognito:groups` du jeton d'ID) |
+| Fédération SAML / OIDC | Les groupes ci-dessus, plus les groupes envoyés par l'IdP (`custom:ad_groups`, `custom:oidc_groups`). Cognito réécrit ces valeurs à chaque connexion fédérée ; elles ne sont donc lues que pour les utilisateurs fédérés |
+
+Un utilisateur est administrateur si le nom d'un de ses groupes correspond à l'une des valeurs de `adminGroupNames` dans le CDK context (séparées par des virgules, `admins` par défaut ; la casse n'est pas prise en compte). Une correspondance partielle ne donne pas le rôle. La forme de l'adresse e-mail n'intervient pas. Le premier nom est créé par CDK comme groupe du User Pool. Les noms suivants servent aux groupes envoyés uniquement par l'IdP (par exemple des groupes AD contenant des espaces).
+
+```bash
+# Faire d'un utilisateur e-mail/mot de passe un administrateur (post-deploy-setup.sh l'exécute pour admin@example.com)
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# Traiter aussi les Domain Admins d'AD comme administrateurs
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+
+Le rôle est inclus dans le jeton de session ; une modification des groupes n'est donc prise en compte qu'à la connexion suivante.
+
+---
+
 ## Intégration avec le filtrage des permissions
 
 Quel que soit le mode d'authentification, le mécanisme de filtrage des permissions fonctionne de la même manière. Le Permission Resolver sélectionne automatiquement la stratégie de filtrage appropriée en fonction de la source d'authentification.

@@ -287,3 +287,20 @@ aws logs filter-log-events \
 - [Production Readiness Checklist](../production-readiness-checklist.md) — 上線前要求
 - [Cost Estimation Worksheet](../cost-estimation-worksheet.md) — 每月成本估算
 - [metadata-json-schema](../metadata-json-schema.md) — .metadata.json 正式規格
+
+## 11. 更新 Web 應用程式的權杖金鑰
+Web 應用程式的工作階段（JWT）與 CSRF 權杖，使用 WebApp 堆疊建立的 Secrets Manager 密鑰 `${PREFIX}-webapp-jwt-key` 與 `${PREFIX}-webapp-csrf-key` 的值簽署。金鑰值在每次部署時產生，並透過 CloudFormation 動態參照傳遞給 Lambda 的環境變數。在未設定金鑰的正式環境中，Web 應用程式不會簽發也不會驗證權杖。
+
+更新金鑰後，既有的工作階段全部失效，使用者須重新登入。
+
+```bash
+# 1. 產生新值並寫入（JWT 與 CSRF 各一）
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-jwt-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-csrf-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+
+# 2. 將 tokenKeysEpoch 設為與前次不同的值，重新部署 WebApp 堆疊。
+#    CloudFormation 只有在函式變更時才會重新讀取動態參照，因此要變更值以觸發函式更新。
+npx cdk deploy perm-rag-demo-demo-WebApp --require-approval never -c tokenKeysEpoch=$(date -u +%Y%m%d%H%M)
+```

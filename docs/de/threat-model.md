@@ -37,6 +37,8 @@ Dieses Dokument ist ein Bedrohungsmodell, das die wichtigsten Bedrohungen, Angri
 
 ## Bedrohungskatalog
 
+Für die zehn wichtigsten Bedrohungen (T1 bis T10) sind Bedrohung, Angriffspfad, Auswirkung, vorhandene Gegenmaßnahmen, zusätzliche Empfehlungen und Restrisiko zusammengestellt.
+
 ### T1: Prompt Injection
 
 | Element | Details |
@@ -213,6 +215,8 @@ Dieses Dokument ist ein Bedrohungsmodell, das die wichtigsten Bedrohungen, Angri
 
 ## Empfohlene zusätzliche Gegenmaßnahmen (nach Priorität)
 
+Die zusätzlichen Gegenmaßnahmen sind nach Priorität in drei Stufen gegliedert: sofort (P1), kurzfristig (P2) und mittelfristig (P3).
+
 ### Sofortige Maßnahmen (P1)
 
 1. **Aktivierung des Guardrails Prompt Attack-Filters** — Gegenmaßnahme für T1
@@ -230,8 +234,8 @@ Dieses Dokument ist ein Bedrohungsmodell, das die wichtigsten Bedrohungen, Angri
 
 ### Mittelfristige Maßnahmen (P3)
 
-9. **Anomalieerkennung der Cache-Trefferquote** — Gegenmaßnahme für T5
-10. **Verschlüsselung der Vektorspeicher-Metadaten** — Gegenmaßnahme für T9
+10. **Anomalieerkennung der Cache-Trefferquote** — Gegenmaßnahme für T5
+11. **Verschlüsselung der Vektorspeicher-Metadaten** — Gegenmaßnahme für T9
 
 ---
 

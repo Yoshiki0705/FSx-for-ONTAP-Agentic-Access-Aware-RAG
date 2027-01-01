@@ -279,6 +279,24 @@ aws logs filter-log-events \
 # [ ] EMF metrics (RAG/TokenUsage, SmartRouting)
 ```
 
+## 11. Token-Schlüssel der Web-App rotieren
+
+Sitzungs-Token (JWT) und CSRF-Token der Web-App werden mit den Werten der Secrets-Manager-Secrets `${PREFIX}-webapp-jwt-key` und `${PREFIX}-webapp-csrf-key` signiert, die der WebApp-Stack anlegt. Die Werte werden bei jedem Deployment erzeugt und per dynamischer CloudFormation-Referenz an die Umgebungsvariablen der Lambda-Funktion übergeben. In einer Produktionsumgebung ohne gesetzte Schlüssel stellt die Web-App keine Token aus und prüft auch keine.
+
+Mit der Rotation der Schlüssel werden alle bisherigen Sitzungen ungültig, und die Benutzer müssen sich neu anmelden.
+
+```bash
+# 1. Neue Werte erzeugen und schreiben (jeweils für JWT und CSRF)
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-jwt-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-csrf-key \
+  --secret-string "$(aws secretsmanager get-random-password --password-length 64 --exclude-punctuation --query RandomPassword --output text)"
+
+# 2. tokenKeysEpoch auf einen anderen Wert als zuvor setzen und den WebApp-Stack erneut bereitstellen.
+#    CloudFormation liest dynamische Referenzen nur neu, wenn sich die Funktion ändert; der neue Wert erzwingt die Funktionsaktualisierung.
+npx cdk deploy perm-rag-demo-demo-WebApp --require-approval never -c tokenKeysEpoch=$(date -u +%Y%m%d%H%M)
+```
+
 ---
 
 ## Verwandte Dokumente

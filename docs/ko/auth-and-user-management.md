@@ -88,11 +88,11 @@ AD User -> CloudFront UI -> "AD Sign-in" button
   -> OAuth Callback -> Session Cookie -> Chat UI
 ```
 
-AD 사용자가 SAML을 통해 로그인하면 다음이 모두 자동으로 수행됩니다:
+AD 사용자가 SAML을 통해 로그인하면 다음 3가지가 모두 자동으로 수행됩니다.
 
-1. **Cognito 사용자 자동 생성** — SAML 어설션의 이메일 속성에서 Cognito 사용자를 자동 생성
-2. **SID 자동 취득** — AD Sync Lambda가 AD에서 사용자 SID + 그룹 SID를 취득
-3. **DynamoDB 자동 등록** — 취득한 SID 데이터를 `user-access` 테이블에 저장 (24시간 캐시)
+1. **Cognito 사용자 자동 생성** (SAML 어설션의 이메일 속성에서 Cognito 사용자를 자동 생성)
+2. **SID 자동 취득** (AD Sync Lambda가 AD에서 사용자 SID + 그룹 SID를 취득)
+3. **DynamoDB 자동 등록** (취득한 SID 데이터를 `user-access` 테이블에 저장, 24시간 캐시)
 
 관리자의 수동 작업이 필요하지 않습니다.
 
@@ -177,11 +177,11 @@ OIDC User -> CloudFront UI -> "OIDC로 로그인" button
   -> OAuth Callback -> Session Cookie -> Chat UI
 ```
 
-OIDC 사용자가 로그인하면 다음이 모두 자동으로 수행됩니다:
+OIDC 사용자가 로그인하면 다음 3가지가 모두 자동으로 수행됩니다.
 
-1. **Cognito 사용자 자동 생성** — OIDC 어설션의 email 속성에서 Cognito 사용자를 자동 생성
-2. **권한 정보 자동 취득** — Identity Sync Lambda가 LDAP 서버 또는 OIDC 클레임에서 SID/UID/GID/그룹 정보를 취득
-3. **DynamoDB 자동 등록** — 취득한 권한 데이터를 `user-access` 테이블에 저장 (24시간 캐시)
+1. **Cognito 사용자 자동 생성** (OIDC 어설션의 email 속성에서 Cognito 사용자를 자동 생성)
+2. **권한 정보 자동 취득** (Identity Sync Lambda가 LDAP 서버 또는 OIDC 클레임에서 SID/UID/GID/그룹 정보를 취득)
+3. **DynamoDB 자동 등록** (취득한 권한 데이터를 `user-access` 테이블에 저장, 24시간 캐시)
 
 ### 설정 기반 자동 활성화
 
@@ -315,6 +315,31 @@ OIDC 사용자가 로그인하면 다음이 모두 자동으로 수행됩니다:
 
 ---
 
+## 관리자 역할 부여
+
+모든 사용자가 공유하는 항목의 변경은 관리자 역할(`administrator`)을 가진 사용자만 할 수 있습니다. 대상은 Agent의 생성·갱신·삭제와 지식 베이스 연결, 팀, 템플릿, 스케줄, 정책, 공유 설정의 업로드와 가져오기, Agent Registry로의 게시와 가져오기입니다. 감사 로그 열람도 관리자만 할 수 있습니다. 관리자가 아닌 사용자가 호출하면 API는 403을 반환하고, 화면에는 해당 작업의 버튼을 표시하지 않습니다. Agent 사용, 채팅, 설정의 JSON 다운로드는 모든 사용자가 할 수 있습니다.
+
+역할은 로그인할 때, 관리자만 설정할 수 있는 그룹으로 결정됩니다.
+
+| 사용자 종류 | 참조하는 그룹 |
+|---|---|
+| 이메일/비밀번호 (Cognito) | 사용자 풀의 그룹 (ID 토큰의 `cognito:groups`) |
+| SAML / OIDC 페더레이션 | 위 그룹에 더해, IdP가 보낸 그룹 (`custom:ad_groups`, `custom:oidc_groups`). Cognito가 페더레이션 로그인 때마다 덮어쓰는 값이므로 페더레이션 사용자에 한해 읽음 |
+
+그룹 이름이 CDK context의 `adminGroupNames`(쉼표 구분, 기본값 `admins`) 중 하나와 일치하면 관리자입니다(대소문자 구분 없음). 부분 일치로는 관리자가 되지 않습니다. 이메일 주소의 형태도 관계없습니다. 첫 번째 이름은 사용자 풀의 그룹으로 CDK가 생성합니다. 두 번째 이후는 IdP만 보내는 그룹 이름(공백을 포함한 AD 그룹 등)에 사용합니다.
+
+```bash
+# メール/パスワードの利用者を管理者にする（post-deploy-setup.sh は admin@example.com に対して実行する）
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# AD の Domain Admins も管理者として扱う
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+
+역할은 세션 토큰에 들어가므로, 그룹 변경은 다음 로그인부터 반영됩니다.
+
+---
+
 ## 권한 필터링과의 연동
 
 인증 모드에 관계없이 권한 필터링 메커니즘은 동일합니다. Permission Resolver가 인증 소스에 따라 적절한 필터링 전략을 자동 선택합니다.
@@ -434,7 +459,7 @@ bash demo-data/scripts/verify-ontap-namemapping.sh
 
 ## 관련 문서
 
-- [README.md — AD SAML 페더레이션](../../README.ko.md#ad-saml-페더레이션-옵션) — CDK 배포 절차
-- [docs/implementation-overview.md — 섹션 3: IAM 인증](../ko/implementation-overview.md#3-iam-인증--lambda-function-url-iam-auth--cloudfront-oac) — 인프라 계층의 인증 설계
-- [docs/SID-Filtering-Architecture.md](../ko/SID-Filtering-Architecture.md) — SID 필터링 상세 설계
-- [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) — FSx for ONTAP AD 연동 설정
+- [README.md: AD SAML 페더레이션](../../README.ko.md#ad-saml-페더레이션-옵션) (CDK 배포 절차)
+- [docs/implementation-overview.md 섹션 3: IAM 인증](../ko/implementation-overview.md#3-iam-인증--lambda-function-url-iam-auth--cloudfront-oac) (인프라 계층의 인증 설계)
+- [docs/SID-Filtering-Architecture.md](../ko/SID-Filtering-Architecture.md) (SID 필터링 상세 설계)
+- [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) (FSx for ONTAP AD 연동 설정)

@@ -81,6 +81,12 @@ Page reload
 /api/bedrock/models → Update model selector
 ```
 
+### Source de la liste des modèles
+La liste des modèles, leur mode d'appel (à la demande dans la région ou via un profil d'inférence) et leur disponibilité sont déterminés à l'appel de `/api/bedrock/region-info` à partir des API Bedrock de la région (`ListFoundationModels`, `ListInferenceProfiles`, `GetFoundationModelAvailability`) et mis en cache pendant 1 heure (`docker/nextjs/src/lib/model-catalog`). Le nombre de modèles n'est compté que pour la région affichée. Aucun tableau ni nombre n'est à mettre à jour manuellement.
+- Seuls les modèles ACTIVE sont listés, du plus récent au plus ancien (`modelLifecycle.startOfLifeTime`)
+- Un modèle dont la demande d'utilisation n'est pas faite est affiché « Demande requise » et ne peut pas être sélectionné
+- Les modèles appelés via un profil d'inférence `global` portent un badge `global`. Le traitement peut avoir lieu dans une région hors du Japon
+
 ---
 
 ## 3. Section de sélection du modèle IA
@@ -298,7 +304,25 @@ Response + Citation display
 
 ### Vue d'ensemble
 
-Une fonctionnalité qui affiche une grille de cartes dans l'état initial de la zone de chat (lorsqu'aucun message utilisateur n'existe). En mode KB, 14 cartes spécifiques (recherche de documents, création de résumés, etc.) sont présentées, et en mode Agent, 14 cartes de workflow (analyse financière, gestion de projet, création de présentations, etc.) sont présentées, permettant aux utilisateurs de saisir des prompts en un clic.
+Une fonctionnalité qui affiche une grille de cartes dans l'état initial de la zone de chat (lorsqu'aucun message utilisateur n'existe). En mode KB, 14 cartes spécifiques (recherche de documents, création de résumés, etc.) et des cartes par secteur (21 secteurs × 3 cartes, `INDUSTRY_CARDS`), que l'on change avec la sélection « Secteur » au-dessus de la liste des cartes, sont présentées, et en mode Agent, 14 cartes de workflow (analyse financière, gestion de projet, création de présentations, etc.) sont présentées, permettant aux utilisateurs de saisir des prompts en un clic.
+
+Lorsqu'on choisit un secteur, l'affichage passe aux 3 cartes de ce secteur (trouver, rédiger, vérifier). Les images suivantes ont été prises sur le serveur de développement local (`next dev`) avec une authentification simulée ; il ne s'agit pas d'un environnement déployé, et le nombre de répertoires accessibles est donc affiché comme 0.
+
+![Sélection du secteur (général)](../screenshots/industry-selector-general-ja.png)
+
+![Cartes par secteur (juridique, japonais)](../screenshots/industry-cards-legal-ja.png)
+
+![Cartes par secteur (industrie manufacturière, anglais)](../screenshots/industry-cards-manufacturing-en.png)
+
+Les écrans suivants ont été pris dans un environnement déployé (ap-northeast-1, 2026-11-14), avec le pack juridique chargé par `demo-data/scripts/load-industry-pack.sh`. Lorsque l'utilisateur de démonstration du service juridique interroge sur le modèle de NDA à partir de la carte « Extraction des clauses de contrat », `nda-template-standard.md`, réservé au service juridique et à Domain Admins, est cité avec un badge « Restreint ».
+
+![Cartes par secteur (juridique, environnement déployé)](../screenshots/industry-live-legal-cards-ja.png)
+
+![Réponse et citations pour l'utilisateur du service juridique](../screenshots/industry-live-legal-allowed-ja.png)
+
+Si l'utilisateur de démonstration du service développement pose la même question, la seule citation est `contract-review-guidelines.md`, accessible à tous, et la réponse indique que le modèle de NDA est introuvable.
+
+![Réponse et citations pour l'utilisateur du service développement](../screenshots/industry-live-legal-denied-ja.png)
 
 ### Structure des composants
 

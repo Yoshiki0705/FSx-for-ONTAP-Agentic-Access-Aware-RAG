@@ -196,6 +196,27 @@
         "unavailable": "❌ FSx no disponible: Mostrando directorios de respaldo",
         "unknown": "❓ Desconocido: Mostrando directorios predeterminados"
       }
+    },
+    "showSessionAttributes": "Mostrar atributos de sesión",
+    "guardrailsStatus": {
+      "safe": "Seguro",
+      "filtered": "Filtrado",
+      "blocked": "Bloqueado",
+      "checkUnavailable": "Comprobación no disponible",
+      "tooltipTitle": "Detalles de Guardrails",
+      "inputAssessment": "Comprobación de entrada",
+      "outputAssessment": "Comprobación de salida",
+      "filteredCategories": "Categorías filtradas",
+      "passed": "Aprobado",
+      "categories": {
+        "SEXUAL": "Contenido sexual",
+        "VIOLENCE": "Violencia",
+        "HATE": "Odio",
+        "INSULTS": "Insultos",
+        "MISCONDUCT": "Conducta indebida",
+        "PROMPT_ATTACK": "Ataque de prompt",
+        "PII": "Información personal"
+      }
     }
   },
   "chatbot": {
@@ -427,7 +448,28 @@
     "settingsPanel": "Panel de configuración",
     "systemInfo": "Sistema",
     "userInfo": "Información del usuario",
-    "writePermission": "Escritura"
+    "writePermission": "Escritura",
+    "guardrailsPanel": {
+      "title": "Guardrails",
+      "enabled": "Habilitado",
+      "disabled": "Deshabilitado",
+      "guardrailId": "ID de Guardrail",
+      "accountGuardrails": "Guardrails de la cuenta",
+      "orgGuardrails": "Guardrails de la organización",
+      "orgEnabled": "Guardrails de la organización: habilitados",
+      "orgNotConfigured": "Guardrails de la organización: no configurados",
+      "orgUnavailable": "Guardrails de la organización: no disponibles",
+      "contentFilters": "Filtros de contenido",
+      "piiDetection": "Detección de PII",
+      "topicPolicies": "Políticas de temas",
+      "contextualGrounding": "Comprobación de fundamentación contextual",
+      "filterStrength": {
+        "NONE": "Ninguna",
+        "LOW": "Baja",
+        "MEDIUM": "Media",
+        "HIGH": "Alta"
+      }
+    }
   },
   "theme": {
     "dark": "Modo oscuro",

@@ -22,7 +22,7 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 | Niveau | Nom | Description | Cible |
 |--------|-----|-------------|-------|
 | L1 | Démo | Vérifier le fonctionnement avec les données et utilisateurs d'exemple fournis. Déploiement le plus rapide | Validation technique, démonstrations internes |
-| L2 | PoC | Connecter l'AD/IdP du client, ingérer des fichiers réels, collecter les journaux d'évaluation | Propositions clients, vérification d'efficacité |
+| L2 | PoC | Connecter l'AD/IdP de l'utilisateur, ingérer des fichiers réels, collecter les journaux d'évaluation | Propositions aux utilisateurs, vérification d'efficacité |
 | L3 | Production | Multi-comptes, rétention des journaux d'audit, DR, SLO, modèle de menaces, Runbook opérationnel | Utilisation métier en production |
 
 ---
@@ -31,7 +31,7 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 
 ### Authentification et fédération d'identité
 
-- [ ] Connecter le Cognito User Pool à l'IdP du client (OIDC / SAML / LDAP)
+- [ ] Connecter le Cognito User Pool à l'IdP de l'utilisateur (OIDC / SAML / LDAP)
 - [ ] Confirmer la connexion SSO réussie avec les utilisateurs de test
 - [ ] Confirmer que la récupération automatique des SID / UID+GID fonctionne
 - [ ] Définir `authFailureMode` sur `fail-closed` et confirmer le comportement de blocage en cas d'échec de récupération des permissions
@@ -152,6 +152,19 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 - [ ] Tests de sécurité (tests de pénétration)
 - [ ] Tests DR (basculement / retour)
 - [ ] Tests de propagation des changements de permissions (changement ACL → reflet dans les résultats de recherche)
+- [ ] Revue du modèle de menaces (vérifier les contre-mesures pour les 10 catégories de menaces de [threat-model.md](../threat-model.md))
+### 9. Gestion du cycle de vie des modèles
+- [ ] Connaître les dates d'EOL (End of Life) des modèles utilisés (s'abonner à AWS Health Dashboard)
+- [ ] Définir un processus de contrôle qualité lors de la mise à jour des modèles :
+  - Tests de régression sur les 31 scénarios de la matrice de permissions (100 % de réussite requis)
+  - Évaluation RAGAS (Faithfulness ≥ 0.85, Answer Relevancy ≥ 0.80, Context Precision ≥ 0.75)
+  - Comparaison avec la référence (aucune baisse de qualité de 5 % ou plus)
+- [ ] Décider des niveaux de modèles (`modelFamily*`) et du choix du profil d'inférence (`modelProfilePreference`). Ne pas écrire d'ID de modèle. La publication et le retrait de modèles sont pris en compte à l'exécution (`docker/nextjs/src/lib/model-catalog`)
+- [ ] `make model-ids` réussit dans la CI (vérification qu'aucun ID de modèle n'est codé en dur dans le code de l'application)
+- [ ] Inventaire mensuel des modèles : vérifier la disponibilité, le coût et les performances des modèles utilisés
+- [ ] Lorsque le Prompt Caching est activé : vérifier l'invalidation automatique du cache après un changement de modèle
+- [ ] Vérifier que les modèles de chaque niveau du Smart Routing sont disponibles dans la région prévue (ap-northeast-1)
+- [ ] Rédiger une procédure de bascule d'urgence des modèles (passage à un modèle de repli en cas de panne d'API)
 
 ---
 

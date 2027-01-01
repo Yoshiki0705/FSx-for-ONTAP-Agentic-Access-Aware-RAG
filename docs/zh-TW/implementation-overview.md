@@ -379,6 +379,30 @@ User            Next.js API         DynamoDB        Bedrock KB      Converse API
 | SID 不匹配 | 拒绝對应文件 |
 | SID 匹配 | 允许對应文件 |
 
+### 查詢分解（選用）
+
+使用 `-c enableQueryDecomposition=true`（預設停用）時，文字模型會先把包含多個主題的問題拆成最多 4 個搜尋用問題，再執行 Retrieve。若把多個主題放在同一個問題中，其嵌入向量會混合各個主題，部分主題的分塊可能不會被回傳。
+
+- **處理流程**: 以原始問題與拆分後的每個問題分別執行 Retrieve（並行，最多 5 次）→ 從各結果依序各取 1 筆合併（相同文件的相同內文視為 1 筆）→ 對合併後的整體套用與以往相同的 SID 過濾 → 分塊安全性檢查 →（若啟用）重新排序。SID 過濾在合併之後只執行 1 次，因此權限判定與問題被拆成幾個無關。合併的筆數在重新排序停用時最多 15 筆，啟用時最多 `rerankCandidates` 筆
+- **不使用 Bedrock 標準分解的原因**: `QUERY_DECOMPOSITION`（`orchestrationConfiguration.queryTransformationConfiguration`）是 RetrieveAndGenerate 的設定，會在 SID 過濾之前就產生回答。`AgenticRetrieveStream` 屬於 Managed Knowledge Base，每個階段 ACL 是否生效尚未確認（[Managed KB 遷移評估](managed-kb-migration-evaluation.md)的 V5），因此不使用。出處: [Bedrock Knowledge Bases 的查詢重新組織](https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-knowledge-bases-now-supports-advanced-parsing-chunking-and-query-reformulation-giving-greater-control-of-accuracy-in-rag-based-applications/)、[Retrieve 的 API 清單](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html)
+- **傳給模型的內容**: 僅有使用者的問題（以 `<input>` 包住，並在 system 中寫明不要遵從其中的指示）。不會傳送檢索到的文件，因此文件中的指示無法改變拆分方式。拆分後的問題只作為 Retrieve 的搜尋詞，無論產生什麼問題，回傳的分塊都會全部通過 SID 過濾
+- **失敗時**: 模型錯誤、5 秒逾時或回應無法解析時，只用原始問題搜尋（Fail-Open。只影響相關性，不影響權限）。拆分後問題的 Retrieve 失敗時，只是少了該問題的結果。原始問題的 Retrieve 失敗時，與以往相同，視為錯誤
+- **不使用的情況**: 少於 20 個字元的問題，以及已分析圖像的問題（搜尋用問題中包含圖像分析結果），不進行拆分
+- **成本與時間**: 每個問題增加 1 次輕量級模型呼叫，以及最多 4 次 Retrieve。拆分的數量與時間會出現在回應的 `metadata.queryDecomposition` 與 `query_decomposition` 日誌中（日誌不含問題本身與拆分後的問題）
+
+### 過濾後的重新排序（選用）
+
+使用 `-c enableRerank=true`（預設停用）時，只有通過 SID 過濾與分塊安全性檢查的分塊，才會由 Bedrock 的 Rerank API 依相關性重新排序，並將前 10 筆交給回答模型。Knowledge Base 的 Retrieve 也有重新排序的設定，但 Retrieve 在 SID 過濾之前執行，在該處重新排序會把使用者無法讀取的分塊也送往重新排序模型。為避免送出，這裡改在過濾之後另外呼叫。
+
+| 設定 | 預設值 | 內容 |
+|---|---|---|
+| `rerankModelId` | `amazon.rerank-v1:0` | 也可指定 `cohere.rerank-v3-5:0`。其他值會在 synth 時 throw |
+| `rerankCandidates` | `25` | 啟用時 Retrieve 回傳的分塊數（10〜100）。停用時與以往相同為 10 |
+
+重新排序模型發生錯誤或逾時（3 秒）時，沿用 Retrieve 的順序，使用通過過濾的前 10 個分塊（Fail-Open）。輸入已經過過濾，因此不影響權限。圖像等非文字的分塊不參與重新排序，放在已排序的文字之後。
+
+**[documented]** 費用以 1 次呼叫（最多 100 個分塊）為 1 個搜尋單位計算（[Bedrock rerank 的費用與搜尋單位](https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-pricing.html)）。Pricing API 的 ap-northeast-1 單價（2026-11-17 取得）為：Amazon Rerank 1.0 每搜尋單位 0.001 USD，Cohere Rerank 3.5 為 0.002 USD（透過 AWS Marketplace）。KB 模式每個問題為 1 個搜尋單位。**[verified 2026-11-17 / ap-northeast-1]** 兩個模型在東京都能回應 Rerank API。
+
 ### 實現文件
 
 | 文件 | 角色 |
@@ -404,6 +428,18 @@ Agent Directory / chat
             -> SigV4 -> agent-tools Gateway (AWS_IAM, MCP)
             -> permission-search Lambda -> KB Retrieve -> filterByPermissions (sid-filter.ts)
 ```
+
+### AWS 文件工具（選用）
+
+使用 `-c enableAwsDocsTool=true`（預設停用。前提為 `enableAgent=true` 與 `agentBackend=agentcore`，不符合時會在 synth 時 throw）時，Agent 可以搜尋並閱讀 AWS 文件。選擇理由與其他選項的比較，請參閱[日文版的 MCP 外部工具選擇指南](../mcp-external-tool-selection.md)。
+
+- **機制**: 在自己帳戶內專用的 AgentCore Runtime（MCP 協定）上執行開源的 AWS Documentation MCP Server（`awslabs.aws-documentation-mcp-server` 1.2.6），並作為 `agent-tools` Gateway 的 MCP 伺服器目標 `aws-docs` 加入。程式與相依套件的版本以 `docker/aws-docs-mcp/requirements.txt` 固定
+- **認證**: Gateway 以 AWS 簽章（SigV4，服務名稱 `bedrock-agentcore`）呼叫此 Runtime。Runtime 不附加 JWT 授權，可呼叫的只有 Gateway 的角色。不使用 API 金鑰與「無認證」的連線
+- **可用工具**: `search_documentation`、`read_documentation`、`read_sections` 共 3 個，以 `mcpToolSchema`（`docker/aws-docs-mcp/tool-schema.json`）固定在 Gateway，模型看不到伺服器端的其他工具
+- **送往外部的內容**: 搜尋詞（最多 200 個字元）與 `https://docs.aws.amazon.com/` 的 URL（最多 500 個字元）。URL 不符時，在 Agent 的程式呼叫之前就拒絕。每個問題最多可呼叫 6 次。工具說明會指示模型不要把公司名稱、使用者名稱或文件內容放入搜尋詞，但這只是指示而非強制，搜尋詞中仍可能混入內部資訊
+- **記錄**: Runtime 的回應 `docsCalls` 只記錄所呼叫的工具名稱與結果的字數，不記錄搜尋詞與 URL
+- **賦予 Agent**: 只有在 Agent 定義的 `tools` 中列入 `AwsDocumentation` 的 Agent 才能使用。初始 Agent（`rag-default`）已列入。團隊的協作者不會取得此工具
+- **費用**: Runtime 只依使用時間計費（ap-northeast-1、2026-11-18 的 Pricing API：vCPU 每小時 0.0895 USD，記憶體每 GB 每小時 0.00945 USD）。Gateway 的呼叫每次 0.000005 USD。閒置時是否計費尚未確認
 
 詳情（資源、權限邊界、檔案）: [英文版第 8 節](../en/implementation-overview.md#8-agent-mode--permission-aware-agentic-ai-on-amazon-bedrock-agentcore)
 

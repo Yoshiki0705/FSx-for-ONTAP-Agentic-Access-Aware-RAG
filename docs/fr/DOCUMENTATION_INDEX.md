@@ -33,7 +33,7 @@
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Liste de contrôle de mise en production (définitions des niveaux de maturité Demo → PoC → Production, éléments de vérification sécurité/audit/DR/exploitation, avec colonne approbateur) |
 | [poc-success-criteria-template.md](poc-success-criteria-template.md) | Modèle de critères de succès PoC (définitions des parties prenantes, critères Go/No-Go, conditions de phase suivante, modèle de rapport de clôture) |
 | [data-readiness-assessment.md](data-readiness-assessment.md) | Modèle d'évaluation de la préparation des données (emplacement/classification/structure des permissions/qualité/conformité des données, flux d'approbation) |
-| [partner-faq.md](partner-faq.md) | FAQ partenaire (12 questions et réponses pour les propositions clients, liste des ressources de proposition) |
+| [partner-faq.md](partner-faq.md) | FAQ partenaire (12 questions et réponses pour les propositions aux utilisateurs, liste des ressources de proposition) |
 | [permission-consistency.md](permission-consistency.md) | Modèle de cohérence des métadonnées de permission (chemins de propagation, latence maximale, pourquoi les modifications d'ACL n'arrivent pas, procédures de révocation d'urgence) |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | Guide de dimensionnement et de performance FSx for ONTAP (configurations par échelle, considérations S3 AP, QoS, sélection du magasin de vecteurs) |
 | [partner-deployment-patterns.md](partner-deployment-patterns.md) | Modèles de déploiement multi-tenant et partenaires (isolation de compte/isolation SVM/hybride, modèles d'estimation des coûts) |
@@ -109,27 +109,23 @@
 | `demo-data/scripts/setup-mode-c-oidc-ldap.sh` | Configuration one-shot Mode C (OIDC+LDAP) (toutes les phases exécutées automatiquement) |
 
 ## Ordre de lecture recommandé
-
+Selon l'objectif, l'ordre de lecture est présenté en trois phases : configuration initiale, vérification et évaluation, production et conception entreprise.
 ### Phase 1 : Configuration initiale
-
-1. **README.md** — Vue d'ensemble du système et étapes de déploiement
-2. **auth-and-user-management.md** — Sélection du mode d'authentification et gestion des utilisateurs
-3. **implementation-overview.md** — Implémentation détaillée sur 22 aspects
-4. **SID-Filtering-Architecture.md** — Détails techniques de la fonctionnalité principale
-5. **safe-experimentation-guide.md** — Guide d'expérimentation sécurisée (lecture obligatoire avant le PoC)
-
+1. **README.md** (vue d'ensemble du système, page d'accueil)
+2. **deployment-guide.ja.md** (procédure de déploiement, feature flags, WAF/Geo, configuration du mode d'authentification)
+3. **auth-and-user-management.md** (sélection du mode d'authentification et gestion des utilisateurs)
+4. **implementation-overview.md** (implémentation détaillée sur 22 aspects)
+5. **SID-Filtering-Architecture.md** (détails techniques de la fonctionnalité principale)
+6. **safe-experimentation-guide.md** (guide d'expérimentation sécurisée, lecture obligatoire avant le PoC)
 ### Phase 2 : Vérification et évaluation
-
-6. **demo-recording-guide.md** — Guide d'enregistrement de vidéo de démonstration
-7. **ontap-setup-guide.md** — Intégration FSx for ONTAP AD, configuration du partage CIFS
-8. **demo-environment-guide.md** — Configuration de l'environnement de vérification
-9. **demo-scenario.md** — Exécuter les scénarios de vérification
-10. **evaluation.md** — Modèle d'évaluation PoC
-
+7. **demo-recording-guide.md** (guide d'enregistrement de vidéo de démonstration)
+8. **ontap-setup-guide.md** (intégration AD de FSx for ONTAP, configuration du partage CIFS)
+9. **demo-environment-guide.md** (configuration de l'environnement de vérification)
+10. **demo-scenario.md** (exécution des scénarios de vérification)
+11. **evaluation.md** (modèle d'évaluation PoC)
 ### Phase 3 : Production et conception entreprise
-
-11. **production-readiness-checklist.md** — Liste de contrôle de mise en production
-12. **permission-consistency.md** — Modèle de cohérence des métadonnées de permission
-13. **fsxn-sizing-and-performance.md** — Dimensionnement et performance FSx for ONTAP
-14. **governance-and-audit.md** — Conception de la gouvernance et de l'audit
-15. **partner-deployment-patterns.md** — Modèles de déploiement multi-tenant
+12. **production-readiness-checklist.md** (liste de contrôle de mise en production)
+13. **permission-consistency.md** (modèle de cohérence des métadonnées de permission)
+14. **fsxn-sizing-and-performance.md** (dimensionnement et performance de FSx for ONTAP)
+15. **governance-and-audit.md** (conception de la gouvernance et de l'audit)
+16. **partner-deployment-patterns.md** (modèles de déploiement multi-tenant)

@@ -229,8 +229,8 @@ Ce document est un modèle de menaces qui organise les principales menaces, vect
 
 ### Réponse à moyen terme (P3)
 
-9. **Détection d'anomalies du taux de succès du cache** — Contre-mesure T5
-10. **Chiffrement des métadonnées du magasin vectoriel** — Contre-mesure T9
+10. **Détection d'anomalies du taux de succès du cache** — Contre-mesure T5
+11. **Chiffrement des métadonnées du magasin vectoriel** — Contre-mesure T9
 
 ---
 

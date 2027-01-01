@@ -65,6 +65,12 @@ Embedding 目標目錄不向普通使用者顯示（以避免暴露他们無法�
 | 区域 ID | `regionStore` | 例如 `ap-northeast-1` |
 | 模型数量 | `/api/bedrock/region-info` | 所选区域中可用模型的数量 |
 
+### 模型清單的取得來源
+模型清單、各模型的呼叫方式（區域內隨需或推論設定檔）以及是否可用，會在呼叫 `/api/bedrock/region-info` 時，從該區域的 Bedrock API（`ListFoundationModels`、`ListInferenceProfiles`、`GetFoundationModelAvailability`）取得，並快取 1 小時（`docker/nextjs/src/lib/model-catalog`）。模型數量只計算目前顯示的區域。沒有需要手動更新的表格或數量。
+- 清單只顯示 ACTIVE 的模型，依新舊順序排列（`modelLifecycle.startOfLifeTime`）
+- 尚未完成使用申請的模型顯示為「需要申請」，無法選取
+- 透過 `global` 推論設定檔呼叫的模型會加上 `global` 標記。處理可能發生在日本以外的區域
+
 ---
 
 ## 3. AI 模型選擇部分
@@ -233,7 +239,25 @@ Converse API（带 Agent 系統提示词）
 
 ### 概述
 
-在聊天区域的初始狀態（無使用者訊息時）顯示卡片网格的功能。KB 模式顯示 14 张用途特定的卡片（文件搜尋、摘要建建等），Agent 模式顯示 14 张工作流卡片（财务分析、项目管理、演示文稿建建等），允许使用者一鍵输入提示词。
+在聊天区域的初始狀態（無使用者訊息時）顯示卡片网格的功能。KB 模式顯示 14 张用途特定的卡片（文件搜尋、摘要建建等），以及以卡片清單上方的「產業」選單切換的產業別卡片（21 個產業 × 3 张，`INDUSTRY_CARDS`），Agent 模式顯示 14 张工作流卡片（财务分析、项目管理、演示文稿建建等），允许使用者一鍵输入提示词。
+
+選擇產業後，卡片會切換為該產業的 3 张（尋找、草擬、確認）。下列圖片是在本機開發伺服器（`next dev`）上模擬認證後擷取的，並非已部署的環境，可存取的目錄顯示為 0 筆。
+
+![產業選單（通用）](../screenshots/industry-selector-general-ja.png)
+
+![產業別卡片（法務，日文）](../screenshots/industry-cards-legal-ja.png)
+
+![產業別卡片（製造，英文）](../screenshots/industry-cards-manufacturing-en.png)
+
+下列畫面是在已部署的環境（ap-northeast-1、2026-11-14）中，使用以 `demo-data/scripts/load-industry-pack.sh` 載入的法務資料包擷取的。法務部的示範使用者從「契約條款擷取」卡片詢問 NDA 範本時，僅限法務部與 Domain Admins 的 `nda-template-standard.md` 會附上「受限」徽章被引用。
+
+![產業別卡片（法務，已部署的環境）](../screenshots/industry-live-legal-cards-ja.png)
+
+![法務部使用者的回答與引用](../screenshots/industry-live-legal-allowed-ja.png)
+
+同一個問題由開發部的示範使用者提出時，引用只剩下對所有人公開的 `contract-review-guidelines.md`，回答是找不到 NDA 範本。
+
+![開發部使用者的回答與引用](../screenshots/industry-live-legal-denied-ja.png)
 
 ### 組件结構
 

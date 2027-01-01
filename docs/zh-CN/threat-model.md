@@ -1,4 +1,4 @@
-# 威胁模型 — Access-Aware Agentic RAG
+# 威胁模型：Access-Aware Agentic RAG
 
 **🌐 Language:** [日本語](../threat-model.md) | [English](../en/threat-model.md) | [한국어](../ko/threat-model.md) | **简体中文** | [繁體中文](../zh-TW/threat-model.md) | [Français](../fr/threat-model.md) | [Deutsch](../de/threat-model.md) | [Español](../es/threat-model.md)
 
@@ -36,6 +36,7 @@
 ---
 
 ## 威胁目录
+针对主要的 10 项威胁（T1～T10），整理了威胁、攻击路径、影响、现有缓解措施、追加建议和残余风险。
 
 ### T1: Prompt Injection
 
@@ -211,6 +212,7 @@
 ---
 
 ## 建议追加对策（按优先级排序）
+追加对策按优先级分为即时应对（P1）、短期应对（P2）、中期应对（P3）三个阶段。
 
 ### 即时应对（P1）
 
@@ -229,8 +231,8 @@
 
 ### 中期应对（P3）
 
-9. **缓存命中率的异常检测** — T5 对策
-10. **向量存储元数据的加密** — T9 对策
+10. **缓存命中率的异常检测** — T5 对策
+11. **向量存储元数据的加密** — T9 对策
 
 ---
 

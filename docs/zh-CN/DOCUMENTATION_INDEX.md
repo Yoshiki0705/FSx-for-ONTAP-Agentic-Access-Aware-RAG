@@ -109,27 +109,23 @@
 | `demo-data/scripts/setup-mode-c-oidc-ldap.sh` | 模式 C（OIDC+LDAP）一键设置（全阶段自动执行） |
 
 ## 推荐阅读顺序
-
+按目的分为首次设置、验证评估、生产化设计三个阶段，给出阅读顺序。
 ### 第一阶段：初始设置
-
-1. **README.md** — 系统概述和部署步骤
-2. **auth-and-user-management.md** — 认证模式选择与用户管理
-3. **implementation-overview.md** — 22个方面的详细实现
-4. **SID-Filtering-Architecture.md** — 核心功能技术详情
-5. **safe-experimentation-guide.md** — 安全实验指南（PoC 开始前必读）
-
+1. **README.md**（系统概述，入口页面）
+2. **deployment-guide.ja.md**（部署步骤、功能开关、WAF/Geo、认证模式设置）
+3. **auth-and-user-management.md**（认证模式选择与用户管理）
+4. **implementation-overview.md**（22 个方面的详细实现）
+5. **SID-Filtering-Architecture.md**（核心功能技术详情）
+6. **safe-experimentation-guide.md**（安全实验指南，PoC 开始前必读）
 ### 第二阶段：验证与评估
-
-6. **demo-recording-guide.md** — 演示视频录制指南
-7. **ontap-setup-guide.md** — FSx for ONTAP AD 集成、CIFS 共享设置
-8. **demo-environment-guide.md** — 验证环境设置
-9. **demo-scenario.md** — 执行验证场景
-10. **evaluation.md** — PoC 评估模板
-
+7. **demo-recording-guide.md**（演示视频录制指南）
+8. **ontap-setup-guide.md**（FSx for ONTAP AD 集成、CIFS 共享设置）
+9. **demo-environment-guide.md**（验证环境设置）
+10. **demo-scenario.md**（执行验证场景）
+11. **evaluation.md**（PoC 评估模板）
 ### 第三阶段：生产与企业设计
-
-11. **production-readiness-checklist.md** — 生产就绪检查清单
-12. **permission-consistency.md** — 权限元数据变更一致性模型
-13. **fsxn-sizing-and-performance.md** — FSx for ONTAP 性能与容量设计
-14. **governance-and-audit.md** — 治理与审计设计
-15. **partner-deployment-patterns.md** — 多租户部署模式
+12. **production-readiness-checklist.md**（生产就绪检查清单）
+13. **permission-consistency.md**（权限元数据变更一致性模型）
+14. **fsxn-sizing-and-performance.md**（FSx for ONTAP 性能与容量设计）
+15. **governance-and-audit.md**（治理与审计设计）
+16. **partner-deployment-patterns.md**（多租户部署模式）
