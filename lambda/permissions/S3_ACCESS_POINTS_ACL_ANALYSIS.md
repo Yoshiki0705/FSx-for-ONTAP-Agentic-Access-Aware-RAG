@@ -16,7 +16,7 @@
 ```
 S3 Access Points:
 ├── データアクセス（GetObject、PutObject）✅
-├── バケットポリシー（IAMベース）✅
+├── アクセスポイントのポリシー（IAM ベース。バケットポリシーに当たる）✅
 ├── VPCエンドポイント統合 ✅
 └── ACL取得（GetObjectAcl）✅ ← 重要！
 ```
@@ -50,9 +50,9 @@ aws s3api get-object-acl \
 ```
 FSx for ONTAP S3 Access Points:
 ├── データアクセス（GetObject、PutObject）✅ 確認済み
-├── バケットポリシー（IAMベース）✅ 確認済み
+├── アクセスポイントのポリシー（IAM ベース。バケットポリシーに当たる）✅ 確認済み
 ├── VPCエンドポイント統合 ✅ 確認済み
-└── ACL取得（GetObjectAcl）❓ 未確認
+└── GetObjectAcl: AWS の対応一覧では非対応（2027-01-01 に確認）。絞り込みはアクセスポイントのポリシーの明示的な Deny で行う
 ```
 
 ### 2. FSx for ONTAPのACL構造
