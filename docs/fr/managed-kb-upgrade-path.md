@@ -253,6 +253,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+L'exemple ci-dessus crée le clone via l'API REST ONTAP. Depuis le 2026-11-23, vous pouvez aussi créer un clone via l'API Amazon FSx en indiquant `CloneConfiguration` (`ParentVolumeId` et, facultativement, `SnapshotId`) dans l'`OntapConfiguration` de `CreateVolume`. Cela ne nécessite ni identifiants ONTAP ni exécution depuis l'intérieur du VPC. Dans des mesures réalisées dans un autre dépôt (2026-12-20, `ap-northeast-1`, 6 exécutions), un clone créé via l'API est apparu dans `describe-volumes` moins de 1,4 seconde après la requête. Un clone créé via l'API REST ONTAP a mis 1 177 secondes lors d'une observation dans ce dépôt, et lors d'une autre exécution il n'était toujours pas apparu après 1 258 secondes. Ce dépôt n'a pas essayé cette procédure via l'API (raison : hors périmètre). Pour plus de détails, consultez la [comparaison des voies de création](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) (en japonais).
+
 > Pour les paramètres exacts de l'API REST ONTAP, référez-vous à la section des opérations ONTAP du [Runbook d'exploitation](operations-runbook.md). Suivez les procédures de production pour les informations sur la clé SSH / l'endpoint de gestion.
 
 ### 4.3 Principes d'isolation de l'environnement de validation

@@ -253,6 +253,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+위 예시는 ONTAP REST API로 클론을 만드는 형태입니다. 2026-11-23 이후에는 Amazon FSx API에서도 `CreateVolume`의 `OntapConfiguration`에 `CloneConfiguration`(`ParentVolumeId`와, 선택적으로 `SnapshotId`)을 지정해 클론을 만들 수 있습니다. ONTAP 자격 증명과 VPC 내부에서의 실행이 필요하지 않습니다. 다른 리포지토리의 실측(2026-12-20, `ap-northeast-1`, 6회)에서, API로 만든 클론은 요청 후 1.4초 이내에 `describe-volumes`에 나타났습니다. ONTAP REST API로 만든 클론은 해당 리포지토리의 1회 관측에서 1,177초가 걸렸고, 다른 회차에서는 1,258초가 지나도 나타나지 않았습니다. 이 리포지토리에서는 이 절차를 API로 시도하지 않았습니다(이유: 범위 밖). 자세한 내용은 [생성 경로 비교](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md)(일본어)에 있습니다.
+
 > 정확한 ONTAP REST API 파라미터는 [운영 Runbook](operations-runbook.md)의 ONTAP 조작 섹션을 참조하십시오. SSH 키·관리 엔드포인트 정보는 프로덕션 절차에 따릅니다.
 
 ### 4.3 검증 환경의 격리 원칙

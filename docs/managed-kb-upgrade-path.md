@@ -250,6 +250,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+上の例は ONTAP REST API でクローンを作る形です。2026-11-23 以降は、Amazon FSx の API でも、`CreateVolume` の `OntapConfiguration` に `CloneConfiguration`（`ParentVolumeId` と、任意で `SnapshotId`）を指定してクローンを作れます。ONTAP の資格情報と VPC 内からの実行が要りません。別のリポジトリの実測（2026-12-20、`ap-northeast-1`、6 回）では、API で作ったクローンは要求の 1.4 秒以内に `describe-volumes` へ現れました。ONTAP REST API で作ったクローンは、別のリポジトリの 1 回の観測で 1,177 秒かかり、別の回は 1,258 秒でも現れませんでした。このリポジトリでは、この手順を API で試していません（理由: 範囲外）。詳しくは [窓口の比較](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) にあります。
+
 > 正確な ONTAP REST API パラメータは [運用 Runbook](operations-runbook.md) の ONTAP 操作セクションを参照。SSH 鍵・管理エンドポイント情報は本番手順に従う。
 
 ### 4.3 検証環境の隔離原則

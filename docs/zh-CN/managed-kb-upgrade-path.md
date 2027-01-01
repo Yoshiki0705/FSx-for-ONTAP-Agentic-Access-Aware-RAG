@@ -253,6 +253,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+上面的示例通过 ONTAP REST API 创建克隆。自 2026-11-23 起，也可以通过 Amazon FSx API 创建克隆，方法是在 `CreateVolume` 的 `OntapConfiguration` 中指定 `CloneConfiguration`（`ParentVolumeId`，以及可选的 `SnapshotId`）。这种方式不需要 ONTAP 凭证，也不需要在 VPC 内执行。在另一个仓库的实测中（2026-12-20，`ap-northeast-1`，6 次），通过 API 创建的克隆在请求后 1.4 秒内出现在 `describe-volumes` 中。通过 ONTAP REST API 创建的克隆，在该仓库的 1 次观测中耗时 1,177 秒，另一次运行在 1,258 秒后仍未出现。本仓库没有用 API 试过这一步骤（原因：超出范围）。详情见[创建途径的比较](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md)（日语）。
+
 > 准确的 ONTAP REST API 参数请参阅 [运维 Runbook](operations-runbook.md) 的 ONTAP 操作章节。SSH 密钥·管理端点信息遵循生产步骤。
 
 ### 4.3 验证环境的隔离原则
