@@ -119,7 +119,7 @@ npm install
 ### Step 1: プリデプロイセットアップ（ECRイメージ準備）
 
 ```bash
-cd /home/ubuntu/Permission-aware-RAG-FSxN-CDK
+cd /home/ubuntu/Permission-aware-RAG-FSxN-CDK  # allow:naming
 
 # ECRリポジトリ作成 + Dockerイメージビルド + プッシュ
 bash demo-data/scripts/pre-deploy-setup.sh
