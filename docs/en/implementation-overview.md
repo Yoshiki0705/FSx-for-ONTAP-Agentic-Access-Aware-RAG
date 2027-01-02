@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../implementation-overview.md) | **English** | [한국어](../ko/implementation-overview.md) | [简体中文](../zh-CN/implementation-overview.md) | [繁體中文](../zh-TW/implementation-overview.md) | [Français](../fr/implementation-overview.md) | [Deutsch](../de/implementation-overview.md) | [Español](../es/implementation-overview.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../implementation-overview.md) for the complete content.
-
 **Created**: 2026-03-25  
 **Version**: 4.0.0
 
@@ -898,7 +895,7 @@ Authentication Flow
 
 | Item | Constraint | Resolution |
 |------|-----------|------------|
-| Memory Name | `^[a-zA-Z][a-zA-Z0-9_]{0,47}` (no hyphens allowed) | `prefix.replace(/-/g, '_')` for conversion |
+| Memory Name | `^[a-zA-Z][a-zA-Z0-9_]{0,47}$` (no hyphens allowed) | `prefix.replace(/-/g, '_')` for conversion |
 | EventExpiryDuration | Days (min: 3, max: 3650, [CreateMemory](https://docs.aws.amazon.com/bedrock-agentcore-control/latest/APIReference/API_CreateMemory.html)) | 3 days (minimum value) |
 | Service Principal | `bedrock-agentcore.amazonaws.com` | Not `bedrock.amazonaws.com` |
 | Tags Format | Map `{ key: value }` | Override CDK default array format with `addPropertyOverride` |
@@ -916,16 +913,318 @@ Authentication Flow
 |----------|-------------|
 | `AGENTCORE_MEMORY_ID` | AgentCore Memory ID (CDK output) |
 | `ENABLE_AGENTCORE_MEMORY` | Memory feature enabled flag |
+| `EPISODIC_MEMORY_ENABLED` | Episodic memory enabled flag (only when `enableEpisodicMemory=true`) |
+
+### 13.1 Episodic Memory
+
+An optional feature enabled with `enableEpisodicMemory=true` (requires `enableAgentCoreMemory=true`). Where semantic memory holds "what the agent knows", episodic memory holds "how the agent got there".
+
+#### Data Flow
+
+1. **Episode creation**: after a conversation completes, a Background Reflection process is triggered and automatically extracts an episode (goal, steps, actions, outcome, reflection) from the conversation
+2. **Similar episode search**: when a task runs, similar episodes are searched and the top 3 are injected into the reasoning context
+3. **Episode management**: the "Episodes" tab of MemorySection lists, searches and deletes episodes
+
+#### API Routes
+
+| Route | Method | Description |
+|-------|--------|-------------|
+| `/api/agentcore/memory/episodes` | GET | List episodes |
+| `/api/agentcore/memory/episodes` | DELETE | Delete an episode |
+| `/api/agentcore/memory/episodes/search` | POST | Search episodes |
+| `/api/agentcore/memory/episodes/similar` | POST | Search similar episodes |
+| `/api/agentcore/memory/episodes/reflect` | POST | Trigger reflection |
+
+#### Error Isolation Strategy
+
+Episodic memory is designed as best-effort. On failure, core functions (chat, task execution, semantic memory) take priority, and the task runs without episode references.
 
 ---
 
-## 19. FSx for ONTAP Ops Automation — Lambda + Step Functions
+## 14. Agent Registry Integration — AWS Agent Registry
+
+### Implementation Details
+
+A "Registry" tab in the Agent Directory (`/[locale]/genai/agents`) integrates with AWS Agent Registry. On 2026-08-06 the service moved from `bedrock-agentcore` to a dedicated `agent-registry` namespace, and the old namespace ended on 2026-10-30 ([migration guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-faq.html)). This application uses only the new namespace. Resources managed within an organization, such as Agents, tools and MCP servers, can be searched semantically, browsed, imported and published.
+
+### Architecture
+
+```
+Browser (Registry Tab)
+  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry data plane (Agent_Registry_Region)
+  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry data plane
+  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry data plane + Bedrock Agent API (deployment Region)
+  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry control plane
+```
+
+### Data Flow
+
+1. **Search flow**: the user enters a search query → 300 ms debounce → `/api/bedrock/agent-registry/search` → `registry-client.ts` → `SearchDiscoverableRegistryRecords` (an empty query lists records newest first) → card grid display
+2. **Import flow**: select a Registry record → `/api/bedrock/agent-registry/import` → metadata fetched with `BatchGetDiscoverableRegistryRecord` → local Agent created with `CreateAgent` + `PrepareAgent` + `CreateAgentAlias`
+3. **Publish flow**: Agent detail panel → "Publish to Registry" → `/api/bedrock/agent-registry/publish` → metadata fetched with `GetAgent` → registered as a custom record with `CreateRegistryRecord`; after creation completes, `SubmitRegistryRecordForApproval` is submitted (pending approval; approved in a registry with auto-approval)
+
+### Cross-Region Access
+
+According to the preview announcement, Agent Registry is available in 5 Regions (us-east-1, us-west-2, ap-southeast-2, ap-northeast-1, eu-west-1). If the deployment Region is not supported, specify a supported Region with the `agentRegistryRegion` CDK context parameter to access it across Regions.
+
+- The Lambda environment variable `AGENT_REGISTRY_REGION` controls the target Region
+- The resource ARNs in the IAM policy are limited to the specified Region
+- The timeout for cross-Region calls is 15 seconds (extended from the default 10 seconds)
+
+### Fault Isolation
+
+The Registry tab is isolated from the other tabs by a React Error Boundary and an independent Zustand store (`useRegistryStore`). Even if the Registry service is completely down, the Agents, Teams, Shared and Schedules tabs keep working.
+
+### CDK Context Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enableAgentRegistry` | `false` | Enable Agent Registry integration (requires `enableAgent=true` as prerequisite) |
+| `agentRegistryRegion` | Deployment Region | Region that Agent Registry API calls go to |
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `ENABLE_AGENT_REGISTRY` | Registry feature enabled flag |
+| `AGENT_REGISTRY_REGION` | Region that Registry API calls connect to |
+
+---
+
+## 15. Multimodal RAG Search — Amazon Nova Multimodal Embeddings Integration
+
+### Implementation Details
+
+The multimodal search feature of Amazon Bedrock Knowledge Bases is integrated to provide cross-modal search over text, images, video and audio. With the Embedding Model Registry pattern, adding a new embedding model only requires registering it in the catalog.
+
+### Architecture
+
+```
+cdk.context.json                    CDK Deploy Time
+  embeddingModel ──────► EmbeddingModelRegistry ──► KBConfigStrategy
+  multimodalKbMode ─┘        (model catalog)          (model-independent KB config)
+                                                          │
+                              ┌───────────────────────────┤
+                              ▼                           ▼
+                    KB: Text-Only              KB: Multimodal
+                    (titan-text-v2)            (nova-multimodal)
+                              │                           │
+                              └─────────┬─────────────────┘
+                                        ▼
+                              KBQueryRouter (Dual KB)
+                                        │
+                              SearchService → PermissionFilter → MediaPreviewService
+```
+
+### Deployment Configuration Patterns
+
+| Parameter combination | KB configuration | Embedding model |
+|---|---|---|
+| `embeddingModel` unset / `titan-text-v2` | Single KB (text only) | titan-embed-text-v2:0 (1024dim) |
+| `embeddingModel: nova-multimodal` | Single KB (multimodal) | Nova Multimodal Embeddings |
+| `multimodalKbMode: dual` | Two KBs run in parallel | titan-text-v2 + nova-multimodal |
+
+### CDK Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `embeddingModel` | `titan-text-v2` | KB embedding model. Changing it requires recreating the KB and re-ingesting all data |
+| `multimodalKbMode` | `replace` | `replace` (single KB) or `dual` (text-only + multimodal in parallel) |
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `EMBEDDING_MODEL` | ID of the embedding model in use |
+| `MULTIMODAL_ENABLED` | Whether the multimodal feature is enabled |
+| `EMBEDDING_MODEL_DISPLAY_NAME` | Model name shown in the UI |
+| `DUAL_KB_MODE` | Whether Dual KB mode is enabled |
+| `BEDROCK_KB_ID_TEXT` | Text-only KB ID (Dual mode) |
+| `BEDROCK_KB_ID_MULTIMODAL` | Multimodal KB ID (Dual mode) |
+
+---
+
+## 16. Guardrails Organizational Safeguards — Bedrock Guardrails Extension
+
+### Implementation Details
+
+This extends the existing Bedrock Guardrails integration (the `enableGuardrails` parameter). It provides detailed settings for content filter strength, topic policies and PII detection through the `guardrailsConfig` CDK parameter; detection and display of AWS Organizations Organizational Safeguards; a GuardrailsStatusBadge on chat responses; intervention logs, metrics and CloudWatch dashboard integration; and a GuardrailsAdminPanel for administrators.
+
+### Architecture
+
+```
+cdk.context.json                    CDK Deploy Time
+  enableGuardrails ──────► buildGuardrailProps() ──► CfnGuardrail (Standalone)
+  guardrailsConfig ──┘     (pure transform function)   │
+                                                       ├─► GUARDRAIL_ID → Lambda environment variable
+                                                       └─► MonitoringConstruct Props
+
+Runtime (Lambda / Next.js)
+  User Input ──► Bedrock API (with guardrailIdentifier)
+                    │
+                    ├─► Standalone Guardrails check
+                    └─► Organizational Safeguards check (applied automatically)
+                    │
+                    ▼
+              guardrailTrace
+                    │
+        ┌───────────┼───────────┐
+        ▼           ▼           ▼
+  parseGuardrailTrace  logIntervention  emitMetrics (EMF)
+        │                                    │
+        ▼                                    ▼
+  GuardrailResult ──► Frontend          CloudWatch Metrics
+        │                                    │
+        ├─► GuardrailsStatusBadge       Dashboard + Alarm
+        └─► GuardrailsAdminPanel
+```
+
+### Fail-Open Error Handling Strategy
+
+When the Guardrails service fails, a Fail-Open strategy is used, giving priority to the availability of chat.
+
+| Error scenario | Backend behavior | Frontend display |
+|---|---|---|
+| Guardrails API timeout (over 5 seconds) | Check skipped; the model response is returned as is | ⚠️ "Check unavailable" badge |
+| Guardrails API 5xx error | Check skipped; error logged | ⚠️ "Check unavailable" badge |
+| Org Safeguards detection API failure | Only standalone information is returned | "Organizational guardrails: unavailable" |
+| EMF metric emission failure | Error logged; chat continues | No effect |
+
+### CDK Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enableGuardrails` | `false` | Enable Bedrock Guardrails |
+| `guardrailsConfig` | *(none)* | Detailed Guardrails settings (`contentFilters`, `topicPolicies`, `piiConfig`, `contextualGrounding`) |
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `GUARDRAILS_ENABLED` | Whether the Guardrails feature is enabled |
+| `GUARDRAIL_ID` | ID of the created Guardrail |
+| `GUARDRAIL_VERSION` | Version of the Guardrail |
+
+---
+
+## 17. Voice Chat (Nova Sonic) — Amazon Nova Sonic Voice Conversation
+
+### Implementation Details
+
+Voice conversation with Amazon Nova Sonic. Audio input is received from the browser microphone and converted to text with the Bedrock Converse API, then fed into the existing RAG pipeline (including the Permission Filter), and text and audio are output together.
+
+### Architecture (Phase 1: REST-based)
+
+```
+Browser (microphone) → POST /api/voice/stream → Bedrock Converse API (speech → text)
+                                              → KB/Agent RAG pipeline
+                                              → text + audio response → Browser
+```
+
+### Key Components
+
+| Component | Description |
+|-----------|-------------|
+| VoiceButton | 🎤 microphone button (pulse animation while recording, Ctrl+Shift+V shortcut) |
+| WaveformAnimation | Canvas-based waveform drawing (input = blue, output = green, reduced-motion supported) |
+| VoicePlaybackControls | Pause/resume, volume, stop |
+| useVoiceSession | WebSocket connection, microphone stream, silence detection (30 seconds), automatic reconnection (up to 3 times) |
+| useVoiceCapability | Decides whether voice is available (environment variable + microphone support + permission) |
+
+### CDK Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enableVoiceChat` | `false` | Enable voice chat. Grants the Lambda the `bedrock:InvokeModelWithBidirectionalStream` permission |
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `VOICE_CHAT_ENABLED` | Whether the voice chat feature is enabled |
+| `NOVA_SONIC_MODEL_ID` | Nova Sonic model ID (`amazon.nova-sonic-v1:0`) |
+
+---
+
+## 18. AgentCore Policy — Agent Behavior Control
+
+### Implementation Details
+
+Agent behavior control with AgentCore Policy. Policies are defined in natural language and restrict the agent's access to tools, APIs and MCP servers in real time. The GA version changed to a Policy Engine + Gateway architecture.
+
+### Architecture
+
+```
+Before an Agent action → PolicyEvaluationMiddleware → AgentCore Policy API
+                         ↓ allowed=true → run the action
+                         ↓ allowed=false → block + violation log (EMF)
+                         ↓ error → fail-open: continue / fail-closed: block
+```
+
+### Key Components
+
+| Component | Description |
+|-----------|-------------|
+| PolicySection | Policy settings section in the Agent create/edit form |
+| PolicyTemplateSelector | 3 templates (security-focused, cost-focused, flexibility-focused) |
+| PolicyDisplay | Policy display in the Agent detail panel (collapsible) |
+| PolicyBadge | Badge showing the policy is applied (🛡️) |
+| PolicyEvaluationMiddleware | 3-second timeout, supports fail-open/fail-closed |
+
+### CDK Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `enableAgentPolicy` | `false` | Enable AgentCore Policy (requires `enableAgent=true` as prerequisite) |
+| `policyFailureMode` | `fail-open` | Behavior when policy evaluation fails (`fail-open` / `fail-closed`) |
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `AGENT_POLICY_ENABLED` | Whether the AgentCore Policy feature is enabled |
+| `POLICY_FAILURE_MODE` | Behavior mode when policy evaluation fails |
+
+---
+
+## 19. FSx for ONTAP Ops Automation — Reducing Operational Effort with Lambda + Step Functions
 
 ### Overview
 
-Standalone automation suite for FSx for NetApp ONTAP operations using Lambda + Step Functions. No event-driven dependency — controlled via EventBridge Scheduler (periodic) or app-driven invocation. No NFS mount from Lambda — all operations via ONTAP REST API / FSx API.
+A standalone configuration that automates FSx for ONTAP operations with Lambda + Step Functions.
+It does not assume event-driven operation; it is controlled by periodic runs from EventBridge Scheduler or by the application.
+Lambda does not mount NFS; all operations go through the ONTAP REST API / FSx API only.
 
-### Use Cases
+### Architecture
+
+```
+EventBridge Scheduler (every 5 minutes)
+  └→ Lambda: capacity_monitor
+       ├→ ONTAP REST API: get volume utilization
+       ├→ FSx API: get file system capacity
+       └→ threshold exceeded → automatic expansion + SNS notification
+
+Manual / API Gateway
+  └→ Step Functions: snapmirror-failover
+       ├→ Lambda: discover (detect SnapMirror relationships)
+       ├→ Lambda: discover_shares (detect CIFS/NFS shares)
+       ├→ Lambda: final_transfer → check_transfer (Map: parallel)
+       ├→ Lambda: break (SnapMirror break)
+       ├→ Lambda: recreate_shares (recreate shares on the DR side)
+       └→ Lambda: validate (state validation)
+
+Manual / application
+  └→ Lambda: ontap_api_executor
+       └→ ONTAP REST API: arbitrary management operations (with security controls)
+
+EventBridge / application
+  └→ Lambda: data_preprocessor
+       ├→ S3 Access Point: list source data
+       ├→ ONTAP REST API: collect metadata (ACLs etc.)
+       └→ S3: write processing results
+```
+
+### Implemented Use Cases
 
 | # | Use Case | Lambda | Trigger |
 |---|----------|--------|---------|
@@ -934,29 +1233,48 @@ Standalone automation suite for FSx for NetApp ONTAP operations using Lambda + S
 | 3 | ONTAP Management API Execution | ontap_api_executor | API Gateway / Manual |
 | 4 | AI/Analytics Data Preprocessing | data_preprocessor | EventBridge / App |
 
+### Design Decisions
+
+| Aspect | Choice | Reason |
+|--------|--------|--------|
+| Event-driven | **Not used** | No S3 Event Notification or FPolicy needed; simpler implementation |
+| NFS mount | **Not used** | All management operations are possible with the ONTAP REST API; faster cold starts |
+| Credentials | **Secrets Manager** | The fsxadmin password is managed securely and accessed through an IAM role |
+| S3 Access Points | **Used as the boundary** | The data preprocessing Lambda accesses data only through S3 Access Points |
+
 ### VPC Endpoint Requirements
 
-Lambda in VPC requires these Interface VPC Endpoints:
-- `com.amazonaws.{region}.secretsmanager`
-- `com.amazonaws.{region}.fsx`
-- `com.amazonaws.{region}.monitoring`
-- `com.amazonaws.{region}.sns`
-- `com.amazonaws.{region}.s3` — **Gateway** (must be associated with Lambda subnet route table)
+To reach AWS APIs from a Lambda in the VPC, the following VPC endpoints are required:
+
+| Service | Endpoint type |
+|---------|---------------|
+| `com.amazonaws.{region}.secretsmanager` | Interface |
+| `com.amazonaws.{region}.fsx` | Interface |
+| `com.amazonaws.{region}.monitoring` | Interface |
+| `com.amazonaws.{region}.sns` | Interface |
+| `com.amazonaws.{region}.s3` | **Gateway** (must be associated with the Lambda subnet route table) |
 
 ### AWS Verification Results (2026-05-01)
 
-| Test | Result |
-|------|--------|
-| ONTAP REST API Connectivity | ✅ PASS (ONTAP 9.17.1P4D3, 5/5 tests) |
-| capacity_monitor | ✅ PASS (FS 1024 GiB + 3 volumes) |
-| ontap_api_executor | ✅ PASS (GET /cluster) |
-| snapmirror_ops | ✅ PASS (discover + discover_shares) |
-| Step Functions | ✅ PASS (SUCCEEDED) |
-| CFn Stack Deploy | ✅ PASS |
-| capacity_monitor (actual resize) | ✅ PASS (4 volumes × 20% expansion) |
-| SnapMirror E2E (break/resync) | ✅ PASS (11/11 tests) |
-| EventBridge Scheduler | ✅ PASS (5-min auto-execution confirmed) |
-| data_preprocessor (FSx for ONTAP S3 AP) | ✅ PASS (scan, collect_metadata, generate_tasks) |
+| Test | Result | Details |
+|------|--------|---------|
+| CFn stack deploy | ✅ PASS | All resources created |
+| ONTAP REST API connectivity | ✅ PASS | ONTAP 9.17.1P4D3, 5/5 API tests passed |
+| capacity_monitor (dry run) | ✅ PASS | FS 1024 GiB + volume monitoring succeeded |
+| capacity_monitor (actual expansion) | ✅ PASS | 4 volumes × 20% expansion confirmed |
+| ontap_api_executor | ✅ PASS | GET /cluster succeeded |
+| snapmirror_ops (discover) | ✅ PASS | discover + discover_shares succeeded |
+| SnapMirror E2E (break/resync) | ✅ PASS | 11/11 tests (create→transfer→break→resync→cleanup) |
+| Step Functions | ✅ PASS | Discover → DiscoverShares → Done: SUCCEEDED |
+| EventBridge Scheduler | ✅ PASS | 5-minute automatic execution confirmed (CloudWatch Logs) |
+| data_preprocessor (FSx for ONTAP S3 Access Points) | ✅ PASS | scan (5 .md files), collect_metadata, generate_tasks |
+
+### Findings from Verification
+
+- **S3 Gateway VPC endpoint required**: needed for access through FSx for ONTAP S3 Access Points. Associate it with the Lambda subnet route table
+- **fsxadmin password sync**: the value in Secrets Manager must match the actual FSx for ONTAP password
+- **SnapMirror initial transfer**: after the relationship is created, the initial transfer must be started explicitly with a `/transfers` POST
+- **CloudWatch metrics**: StorageCapacityUtilization may not be available → fall back to the ONTAP API
 
 ### Capacity Monitoring Guardrails
 
@@ -972,9 +1290,18 @@ TLS certificate verification is enabled by default (`ONTAP_VERIFY_SSL=true`). Fo
 
 ### Testing
 
-38 unit tests covering TLS verification modes, SnapMirror dual initialization paths (10 actions), capacity guardrails, and S3 AP operations.
+38 unit tests covering TLS verification modes, SnapMirror dual initialization paths (10 actions), capacity guardrails, and S3 Access Points operations.
 
-### Cost: ~$2.60/month
+### Cost
+
+| Component | Monthly |
+|-----------|---------|
+| Lambda (all 4 functions) | ~$1.65 |
+| Step Functions | ~$0.05 |
+| EventBridge Scheduler | ~$0.00 |
+| Secrets Manager | ~$0.40 |
+| CloudWatch Logs | ~$0.50 |
+| **Total** | **~$2.60** |
 
 See [automation/fsxn-ops/](../../automation/fsxn-ops/) for details.
 
@@ -986,24 +1313,30 @@ The Gateway's Step Functions connector (`connectorId: "states"`) manages the too
 schemas, authorization, and which state machines can run, so you don't write a
 separate Lambda or MCP server. The agent decides when to run a workflow and what
 input to pass; the state machine enforces which steps run and in what order.
+Things that must be enforced reliably, such as approval branches and audit
+records, can stay on the workflow side.
 
-**[documented]** The connector exposes ten operations; four of them pin a state
-machine at creation time (the pinned ARN is absent from the schema). Source: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-step-functions.html
+**[documented]** The connector can expose ten operations. `StartExecution` / `StartSyncExecution` / `ListExecutions` / `DescribeStateMachine` pin a state machine at creation time (the pinned ARN does not appear in the tool schema and cannot be replaced). Source:
+https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-step-functions.html
 
-**Design (this repository).** DR failover is irreversible, so the guard is layered:
+#### Design Policy (this repository)
+
+DR failover is an irreversible switch, so the guard is split into three layers.
 
 | Layer | Content |
 |-------|---------|
-| Scope | Default is read-only (`DescribeStateMachine` / `ListExecutions` / `DescribeExecution` / `GetExecutionHistory`) |
-| Opt-in | Write ops (`StartExecution` / `StopExecution`) require `enableSfnWriteOps=true` |
-| Cedar | With write ops on, a Policy Engine permits start/stop only for a role matching `sfnWriteOpsRolePattern`; with no pattern, all roles are denied |
+| Scope | Default is the four read-only operations only (`DescribeStateMachine` / `ListExecutions` / `DescribeExecution` / `GetExecutionHistory`). No side effects |
+| Opt-in | Write ops (`StartExecution` / `StopExecution`) are enabled explicitly with `enableSfnWriteOps=true` |
+| Cedar | With write ops on, a Policy Engine permits start/stop only for callers in a limited role (`sfnWriteOpsRolePattern`). With no pattern, all roles are denied |
 
-A dedicated Gateway (`DemoSfnToolsGatewayStack`) is used, separate from the KB
-Gateway, because targets share the service role — DR ops should not sit on the
+The Gateway is created separately from the KB search Gateway (`DemoSfnToolsGatewayStack`).
+Targets share the service role, so the separation keeps DR operations off the
 same role as the KB search tool. The state machines are STANDARD, so the
 Express-only `StartSyncExecution` is not used; the async `StartExecution` +
 `DescribeExecution` pattern is used instead. Task-token operations (`SendTask*`)
 are not exposed.
+
+#### Enabling
 
 ```bash
 npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
@@ -1016,7 +1349,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 State machine ARNs are passed by context because `automation/fsxn-ops` is a
 separate SAM/CFn stack whose outputs are not CFn-Exported (no `Fn.importValue`).
 
-**Verification.**
+#### Verification Results
 
 | Item | Result |
 |------|--------|
@@ -1027,8 +1360,28 @@ separate SAM/CFn stack whose outputs are not CFn-Exported (no `Fn.importValue`).
 | Cedar `ENFORCE` deny path | **[hypothesis]** unverified — paired with the write-ops test |
 | Japanese input mojibake | **[field-observation]** observed in a separate report; reproduction not confirmed — the read path takes no Japanese input |
 
-A standalone Strands sample agent is in
-[`examples/sfn-agentcore-gateway/`](../../examples/sfn-agentcore-gateway/README.md).
+#### Sample Agent
+
+An example of calling from the agent side is in
+[`examples/sfn-agentcore-gateway/`](../../examples/sfn-agentcore-gateway/README.md)
+(Strands Agents, standalone). It shows how to give the input schema in the system
+prompt and narrow the tools to `snapmirror*`.
+
+### Related Files
+
+| File | Content |
+|------|---------|
+| `lib/stacks/demo/demo-sfn-tools-gateway-stack.ts` | Step Functions tools Gateway (dedicated stack) |
+| `examples/sfn-agentcore-gateway/` | Strands sample agent |
+| `automation/fsxn-ops/stepfunctions/snapmirror-failover.asl.json` | Failover ASL |
+| `automation/fsxn-ops/stepfunctions/snapmirror-failback.asl.json` | Failback ASL |
+| `automation/fsxn-ops/lambda/capacity_monitor/handler.py` | Capacity monitoring |
+| `automation/fsxn-ops/lambda/ontap_api_executor/handler.py` | General-purpose API execution |
+| `automation/fsxn-ops/lambda/snapmirror_ops/handler.py` | SnapMirror operations |
+| `automation/fsxn-ops/lambda/data_preprocessor/handler.py` | Data preprocessing |
+| `automation/fsxn-ops/cfn/fsxn-ops-stack.yaml` | Integrated CFn template |
+| `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | Why this makes operations easier |
+| `automation/fsxn-ops/docs/aws-verification-report.md` | AWS verification report |
 
 ## 20. Tools — Translate, Proofread, Diagram, Web Extraction, Image Generation, Use Cases
 
@@ -1110,6 +1463,17 @@ The web app can be installed to the home screen or the desktop, and shows a page
 **Offline behavior**: even for a page opened before, with no network the offline page is shown instead of its content (there is no feature that shows old answers).
 **Relation to the message queue (`message-queue.ts`)**: `registerBackgroundSync()` registers `sync-messages`, but the service worker has no `sync` handler, and `useMessageQueue`, which calls it, is not used by any screen. This change does not touch it.
 **Updates**: when `public/sw.js` changes, the browser replaces it on the next load (the Function URL sends `cache-control: public, max-age=0` and CloudFront caching is disabled). The cache version is `CACHE_NAME` (`rag-static-v1`); raising it deletes the old caches.
+## API Implementation Status
+
+| Feature | Backend → AWS SDK | Implementation | Action at GA |
+|---------|-------------------|----------------|--------------|
+| Agent Registry | AWS SDK (`@aws-sdk/client-agent-registry`, `-control`) | `registry-client.ts` → `agent-registry` namespace API | Already replaced the SigV4-signed HTTP calls to the old namespace |
+| Multimodal RAG | AWS SDK v3 | `BedrockAgentRuntimeClient` + `RetrieveCommand` | None needed (fully implemented) |
+| Guardrails | AWS SDK v3 | `BedrockClient` + `ListGuardrailsCommand` / `GetGuardrailCommand` | None needed (fully implemented) |
+| Episodic Memory | AWS SDK v3 | `BedrockAgentCoreClient` + `RetrieveMemoryRecordsCommand` | None needed (fully implemented) |
+| Voice Chat | REST + Converse API | `BedrockRuntimeClient` + `ConverseCommand` → RAG pipeline | Phase 2: WebSocket + `InvokeModelWithBidirectionalStream` |
+| AgentCore Policy | SigV4-signed HTTP | `callAgentPolicyAPI` → Bedrock REST API | Replace with SDK commands |
+
 ## Overall System Architecture
 
 ```
@@ -1159,16 +1523,26 @@ The web app can be installed to the home screen or the desktop, and shows a page
 | `enableEmbeddingServer` | - | `false` | Enable Embedding server |
 | `ontapMgmtIp` | 2 | (none) | ONTAP management IP (ACL auto-retrieval) |
 | `ontapSvmUuid` | 2 | (none) | SVM UUID (ACL auto-retrieval) |
-| `useS3AccessPoint` | 2 | `false` | Use S3 AP as KB data source |
+| `useS3AccessPoint` | 2 | `false` | Use S3 Access Points as KB data source |
 | `usePermissionFilterLambda` | 3 | `false` | Enable Permission Filter Lambda |
 | `enableGuardrails` | 4 | `false` | Enable Bedrock Guardrails |
+| `guardrailsConfig` | 4 | (none) | Detailed Guardrails settings (`contentFilters`, `topicPolicies`, `piiConfig`, `contextualGrounding`). Effective only when `enableGuardrails=true` |
 | `enableKmsEncryption` | 4 | `false` | KMS encryption (S3, DynamoDB) |
 | `enableCloudTrail` | 4 | `false` | CloudTrail audit logs |
 | `enableVpcEndpoints` | 4 | `false` | VPC Endpoints (Bedrock, SSM, etc.) |
 | `enableMonitoring` | - | `false` | CloudWatch Dashboard + SNS Alerts + EventBridge monitoring |
 | `monitoringEmail` | - | (none) | Alert notification email address |
 | `enableAgentCoreMemory` | - | `false` | Enable AgentCore Memory (short-term/long-term memory) (requires `enableAgent=true` as prerequisite) |
+| `enableEpisodicMemory` | - | `false` | Enable episodic memory (requires `enableAgentCoreMemory=true` as prerequisite) |
 | `enableAgentCoreObservability` | - | `false` | Integrate AgentCore Runtime metrics into dashboard |
 | `enableAdvancedPermissions` | - | `false` | Time-based access control + permission decision audit log |
+| `enableAgentRegistry` | - | `false` | Agent Registry integration (adds a Registry tab to the Agent Directory) |
+| `agentRegistryRegion` | - | Deployment Region | Region that Agent Registry API calls go to |
+| `agentRegistryArn` | - | (none) | Registry ARN (`arn:aws:agent-registry:<region>:<account>:registry/<id>`). It must be created beforehand with `aws agent-registry-control create-registry`. When set, the IAM grant is also limited to this registry |
+| `embeddingModel` | - | `titan-text-v2` | KB embedding model (`titan-text-v2` / `nova-multimodal`) |
+| `multimodalKbMode` | - | `replace` | Multimodal KB mode (`replace` / `dual`) |
+| `enableVoiceChat` | - | `false` | Enable voice chat (Amazon Nova Sonic) |
+| `enableAgentPolicy` | - | `false` | Enable AgentCore Policy (agent behavior control) |
+| `policyFailureMode` | - | `fail-open` | Behavior when policy evaluation fails (`fail-open` / `fail-closed`) |
 
 ---

@@ -27,24 +27,30 @@ Este documento proporciona una lista de verificación de elementos a confirmar a
 ## Lista de verificación L1 → L2 (Demo → PoC)
 
 ### Autenticación y federación de identidades
+| Elemento de verificación | Aprobador | Completado |
+|-------------|--------|------|
 
-- [ ] Conectar Cognito User Pool al IdP del cliente (OIDC / SAML / LDAP)
-- [ ] Confirmar inicio de sesión SSO exitoso con usuarios de prueba
-- [ ] Confirmar que la recuperación automática de SID / UID+GID funciona correctamente
-- [ ] Establecer `authFailureMode` en `fail-closed` y confirmar el comportamiento de bloqueo ante fallo de recuperación de permisos
+| Conectar Cognito User Pool al IdP del cliente (OIDC / SAML / LDAP) | Líder técnico | ☐ |
+| Confirmar inicio de sesión SSO exitoso con usuarios de prueba | Líder técnico | ☐ |
+| Confirmar que la recuperación automática de SID / UID+GID funciona correctamente | Responsable de seguridad | ☐ |
+| Establecer `authFailureMode` en `fail-closed` y confirmar el comportamiento de bloqueo ante fallo de recuperación de permisos | Responsable de seguridad | ☐ |
 
 ### Ingesta de datos
+| Elemento de verificación | Aprobador | Completado |
+|-------------|--------|------|
 
-- [ ] Colocar archivos reales (10–100) en el volumen FSx for ONTAP
-- [ ] Confirmar que `.metadata.json` se genera correctamente
-- [ ] Confirmar que la sincronización de la fuente de datos de Bedrock KB se completa exitosamente
-- [ ] Confirmar que los resultados de búsqueda se filtran correctamente para usuarios con diferentes permisos
+| Colocar archivos reales (10–100) en el volumen FSx for ONTAP | Propietario de los datos | ☐ |
+| Confirmar que `.metadata.json` se genera correctamente | Líder técnico | ☐ |
+| Confirmar que la sincronización de la fuente de datos de Bedrock KB se completa exitosamente | Líder técnico | ☐ |
+| Confirmar que los resultados de búsqueda se filtran correctamente para usuarios con diferentes permisos | Responsable de seguridad | ☐ |
 
 ### Evaluación
+| Elemento de verificación | Aprobador | Completado |
+|-------------|--------|------|
 
-- [ ] Evaluación cualitativa de la precisión de respuestas (10+ preguntas)
-- [ ] Confirmar cero violaciones de permisos
-- [ ] Medir tiempos de respuesta (P50 / P95 / P99)
+| Evaluación cualitativa de la precisión de respuestas (10+ preguntas) | Responsable de evaluación | ☐ |
+| Confirmar cero violaciones de permisos | Responsable de seguridad | ☐ |
+| Medir tiempos de respuesta (P50 / P95 / P99) | Líder técnico | ☐ |
 
 ---
 

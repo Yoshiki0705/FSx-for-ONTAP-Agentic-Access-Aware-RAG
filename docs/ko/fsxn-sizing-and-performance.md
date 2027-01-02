@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../fsxn-sizing-and-performance.md) | [English](../en/fsxn-sizing-and-performance.md) | **한국어** | [简体中文](../zh-CN/fsxn-sizing-and-performance.md) | [繁體中文](../zh-TW/fsxn-sizing-and-performance.md) | [Français](../fr/fsxn-sizing-and-performance.md) | [Deutsch](../de/fsxn-sizing-and-performance.md) | [Español](../es/fsxn-sizing-and-performance.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../fsxn-sizing-and-performance.md)을 참조하십시오.
-
 **작성일**: 2026-05-21  
 **상태**: 초안  
 **대상**: 인프라 아키텍트, 스토리지 관리자
@@ -13,7 +10,7 @@
 
 ## 개요
 
-이 문서는 Permission-aware RAG 시스템에서 FSx for ONTAP의 사이징 및 성능 설계 가이드라인을 제공합니다. 파일 수, 파일 크기, 접근 빈도, 재동기화 빈도에 따른 구성 권장 사항을 정리합니다.
+이 문서는 Permission-aware RAG 시스템에서 Amazon FSx for NetApp ONTAP(이하 FSx for ONTAP)의 사이징 및 성능 설계 가이드라인을 제공합니다. 파일 수, 파일 크기, 접근 빈도, 재동기화 빈도에 따른 구성 권장 사항을 정리합니다.
 
 ---
 
@@ -23,37 +20,37 @@
 
 | 항목 | 권장 값 | 비고 |
 |------|---------|------|
-| FSx 처리량 용량 | 128 MB/s | 최소 구성 |
+| FSx for ONTAP 처리량 용량 | 128 MB/s | 최소 구성 |
 | SSD 스토리지 용량 | 1,024 GiB | 최소 구성 |
 | 용량 풀 티어링 | 활성화 | 비용 최적화 |
 | 벡터 스토어 | S3 Vectors | 저비용 (월 수 달러) |
 | KB Auto-Sync 간격 | 15분 | 기본값 |
 | 초기 인덱싱 시간 | 5~15분 | 문서 크기에 따라 다름 |
-| 월간 예상 비용 (FSx만) | ~$300~$500 | 처리량 + SSD |
+| 월간 예상 비용 (FSx for ONTAP만) | ~$300~$500 | 처리량 + SSD |
 
 ### 중규모 (10,000~100,000 파일) — 사업부 / 전사 사용
 
 | 항목 | 권장 값 | 비고 |
 |------|---------|------|
-| FSx 처리량 용량 | 256~512 MB/s | 동시 접근 수 기반 |
+| FSx for ONTAP 처리량 용량 | 256~512 MB/s | 동시 접근 수 기반 |
 | SSD 스토리지 용량 | 2,048~10,240 GiB | 핫 데이터 볼륨 기반 |
 | 용량 풀 티어링 | 활성화 | 콜드 데이터 자동 티어링 |
 | 벡터 스토어 | S3 Vectors 또는 OpenSearch Serverless | QPS 요구사항에 따라 선택 |
 | KB Auto-Sync 간격 | 5~15분 | 업데이트 빈도 기반 |
 | 초기 인덱싱 시간 | 30~120분 | 병렬 처리로 단축 가능 |
-| 월간 예상 비용 (FSx만) | ~$1,000~$5,000 | 처리량 + SSD + 용량 풀 |
+| 월간 예상 비용 (FSx for ONTAP만) | ~$1,000~$5,000 | 처리량 + SSD + 용량 풀 |
 
 ### 대규모 (100,000~1,000,000 파일) — 엔터프라이즈
 
 | 항목 | 권장 값 | 비고 |
 |------|---------|------|
-| FSx 처리량 용량 | 1,024~4,096 MB/s | Multi-AZ + 고처리량 |
+| FSx for ONTAP 처리량 용량 | 1,024~4,096 MB/s | Multi-AZ + 고처리량 |
 | SSD 스토리지 용량 | 10,240+ GiB | 핫 데이터 볼륨 기반 |
 | 용량 풀 티어링 | 활성화 | 대부분의 데이터가 용량 풀에 |
 | 벡터 스토어 | OpenSearch Serverless | 높은 QPS, 낮은 지연 시간 |
 | KB Auto-Sync 간격 | 증분 동기화 설계 필요 | 전체 스캔은 비현실적 |
 | 초기 인덱싱 시간 | 수 시간~1일 | 배치 분할 권장 |
-| 월간 예상 비용 (FSx만) | ~$5,000~$30,000+ | 구성에 크게 의존 |
+| 월간 예상 비용 (FSx for ONTAP만) | ~$5,000~$30,000+ | 구성에 크게 의존 |
 
 ---
 
@@ -92,17 +89,17 @@ FSx for ONTAP 처리량 용량은 파일 시스템 레벨에서 구성됩니다.
 
 ---
 
-## S3 Access Point 고려사항
+## S3 Access Points 이용 시 고려사항
 
 ### 성능 특성
 
-FSx for ONTAP의 S3 Access Point는 FSx 볼륨의 파일을 S3 호환 인터페이스로 노출합니다.
+FSx for ONTAP의 S3 Access Points는 FSx for ONTAP 볼륨의 파일을 S3 호환 인터페이스로 노출합니다.
 
 | 작업 | 지연 시간 | 처리량 | 비고 |
 |------|-----------|--------|------|
 | ListObjectsV2 | 수백 밀리초 | — | 파일 수에 비례 |
 | GetObject (소형 파일) | 수십~수백 밀리초 | — | SSD 티어의 경우 |
-| GetObject (대형 파일) | 파일 크기에 비례 | FSx 처리량에 의존 | 스트리밍 |
+| GetObject (대형 파일) | 파일 크기에 비례 | FSx for ONTAP 처리량에 의존 | 스트리밍 |
 | HeadObject | 수십 밀리초 | — | 메타데이터만 |
 
 ### Bedrock KB 동기화 시 부하
@@ -123,7 +120,7 @@ S3 Access Point를 통한 접근은 2단계 인증이 필요합니다:
 2. **파일 시스템 인증**: NTFS ACL (Windows 사용자 매핑)
 
 ```
-Bedrock KB Role → S3 Access Point Policy (IAM) → FSx NTFS ACL (File System)
+Bedrock KB Role → S3 Access Point Policy (IAM) → FSx for ONTAP NTFS ACL (File System)
                    ↓                                ↓
                    IAM Allow                        ACL Allow
                    ↓                                ↓
@@ -180,8 +177,8 @@ S3 Vectors → OpenSearch Serverless 마이그레이션은 콘솔에서 원클�
 
 ### 초기 인덱싱 고려사항
 
-1. **임시 FSx 처리량 증가**: 초기 인덱싱 시 읽기 부하가 높으므로 처리량 용량을 임시로 증가시키는 것을 고려
-2. **S3 Access Point 동시 연결**: Bedrock KB는 파일을 병렬로 읽으므로 FSx 동시 연결 제한에 주의
+1. **임시 FSx for ONTAP 처리량 증가**: 초기 인덱싱 시 읽기 부하가 높으므로 처리량 용량을 임시로 증가시키는 것을 고려
+2. **S3 Access Point 동시 연결**: Bedrock KB는 파일을 병렬로 읽으므로 FSx for ONTAP 동시 연결 제한에 주의
 3. **`.metadata.json` 사전 준비**: 동기화 시작 전 모든 문서에 `.metadata.json`이 있는지 확인
 4. **동기화 중 파일 변경**: 동기화 중 파일이 수정되면 불일치가 발생할 수 있음. 초기 동기화 중 변경 동결 권장
 
@@ -195,7 +192,7 @@ S3 Vectors → OpenSearch Serverless 마이그레이션은 콘솔에서 원클�
 
 ```
 EventBridge Scheduler (5~15분 간격)
-  → Lambda: S3 AP에서 ListObjectsV2로 파일 목록 가져오기
+  → Lambda: S3 Access Points에서 ListObjectsV2로 파일 목록 가져오기
   → DynamoDB: 이전 인벤토리와 비교
   → 변경 감지 시에만: StartIngestionJob 실행
   → IN_PROGRESS 작업이 있으면: 건너뛰기 (중복 제거)
@@ -207,7 +204,7 @@ EventBridge Scheduler (5~15분 간격)
 |-----------|------|------|
 | 새 파일 | LastModified 비교 | DynamoDB 인벤토리에 없는 키 |
 | 업데이트된 파일 | ETag / LastModified 비교 | 값이 변경된 키 |
-| 삭제된 파일 | 인벤토리 차이 | DynamoDB에는 있지만 S3 AP에는 없는 키 |
+| 삭제된 파일 | 인벤토리 차이 | DynamoDB에는 있지만 S3 Access Points에는 없는 키 |
 
 ### 대규모 증분 동기화 과제
 
@@ -221,13 +218,13 @@ EventBridge Scheduler (5~15분 간격)
 
 ## QoS (Quality of Service) 설계
 
-여러 테넌트 또는 워크로드가 FSx를 공유할 때 QoS 정책으로 성능을 제어할 수 있습니다.
+여러 테넌트 또는 워크로드가 FSx for ONTAP을 공유할 때 QoS 정책으로 성능을 제어할 수 있습니다.
 
 ### 권장 QoS 설정
 
 | 워크로드 | 우선순위 | IOPS 제한 | 처리량 제한 |
 |----------|----------|-----------|------------|
-| RAG 검색 (S3 AP 경유) | 높음 | 무제한 | 무제한 |
+| RAG 검색 (S3 Access Points 경유) | 높음 | 무제한 | 무제한 |
 | KB 동기화 (배치) | 중간 | 5,000 IOPS | 100 MB/s |
 | 사용자 CIFS/SMB 접근 | 높음 | 무제한 | 무제한 |
 | 백업 / SnapMirror | 낮음 | 2,000 IOPS | 50 MB/s |
@@ -288,6 +285,76 @@ aws fsx update-file-system \
 ### 3. S3 Vectors 활용
 
 소~중규모 환경에서는 S3 Vectors(월 수 달러)를 사용하여 OpenSearch Serverless 비용($700+/월)을 피합니다. 성능 요구사항이 증가하면 원클릭 내보내기가 가능합니다.
+
+---
+
+## FlexCache + S3 Access Points의 제약과 대체 경로
+
+### 현재 제약 (2026년 5월 기준)
+
+| 항목 | 상태 | 영향 |
+|------|------|------|
+| FlexCache Cache 볼륨의 S3 Access Points | **미지원** | FlexCache를 통한 데이터에 S3 API로 접근할 수 없음 |
+| FlexCache Origin 볼륨의 S3 Access Points | **지원** | Origin 볼륨에 S3 Access Points를 직접 연결 가능 |
+| S3 Access Points 경유 파일 크기 상한 | **5 GB** | 대용량 파일은 분할 필요 |
+| S3 Access Points 경유 rename / append | **미지원** | PutObject로 신규 생성만 가능 |
+
+### 대체 경로
+
+FlexCache Cache 볼륨의 데이터를 RAG에 수집하는 경우:
+
+```
+패턴 A: Embedding 서버 경유 (CIFS 마운트)
+  FlexCache Cache Volume → CIFS 마운트 → Embedding EC2 → OpenSearch Serverless
+  ✅ FlexCache의 읽기 고속화 활용
+  ❌ OpenSearch Serverless 구성 필요 (월 $700+)
+
+패턴 B: Origin 볼륨에 S3 Access Points 연결
+  Origin Volume → S3 Access Points → Bedrock KB
+  ✅ S3 Vectors(저비용) 사용 가능
+  ❌ FlexCache의 읽기 고속화는 RAG 경로에서 사용하지 않음
+
+패턴 C: DataSync로 S3에 동기화
+  FlexCache Cache Volume → DataSync → S3 Bucket → Bedrock KB
+  ✅ 임의의 벡터 스토어 사용 가능
+  ❌ 데이터 이중 관리, 동기화 지연
+```
+
+### S3 Access Points 성능 특성
+
+> **주의**: 아래는 특정 테스트 환경(ap-northeast-1, 128 MB/s 처리량, SINGLE_AZ_1)에서의 참고 값입니다. 실제 성능은 파일 시스템 구성, 네트워크 조건, 동시 접근 수에 따라 달라집니다. 프로덕션 환경에서는 반드시 실측에 근거하여 설계하십시오.
+
+| 작업 | 오브젝트 크기 | 참고 지연 시간 (P50) | 비고 |
+|------|--------------|---------------------|------|
+| ListObjectsV2 | — | 100-300ms | 접두사 내 오브젝트 수에 따라 다름 |
+| GetObject | 1 KB | 50-150ms | 소형 파일은 오버헤드 비중이 상대적으로 큼 |
+| GetObject | 1 MB | 100-300ms | 처리량 용량에 따라 다름 |
+| PutObject | 1 KB | 100-200ms | 메타데이터 쓰기 포함 |
+| PutObject | 100 MB | 1-5s | 처리량 용량에 따라 다름 |
+
+**NFS/SMB와의 처리량 공유**: S3 Access Points 경유 접근은 FSx for ONTAP의 처리량 용량을 NFS/SMB와 공유합니다. 대량의 S3 Access Points 접근이 NFS/SMB 성능에 영향을 줄 수 있으므로, 피크 시의 동시 접근 패턴을 고려하여 처리량 용량을 설계하십시오.
+
+### 데이터 신선도와 SnapMirror RPO
+
+RAG 검색 결과에 반영되기까지의 최대 지연은 다음의 합계입니다:
+
+```
+최대 지연 = SnapMirror 동기화 간격 + KB Auto-Sync 폴링 간격 + 인제스션 처리 시간
+
+예 (DR 읽기 경로 분리 구성):
+  SnapMirror RPO: 15분
+  KB Auto-Sync: 5분
+  인제스션: 1-5분
+  → 최대 지연: 21-25분
+
+예 (S3 Access Points 직접 접근 구성):
+  SnapMirror: 없음 (동일 볼륨)
+  KB Auto-Sync: 5분
+  인제스션: 1-5분
+  → 최대 지연: 6-10분
+```
+
+사용자에게 "파일을 갱신한 후 RAG에 반영되기까지의 시간"을 설명할 때는 이 최대 지연을 명시하십시오. CloudTrail 모드(이벤트 기반)를 사용하면 폴링 간격만큼의 지연을 줄일 수 있습니다.
 
 ---
 

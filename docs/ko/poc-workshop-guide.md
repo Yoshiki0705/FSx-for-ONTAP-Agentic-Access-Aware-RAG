@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | [English](../en/poc-workshop-guide.md) | **한국어** | [简体中文](../zh-CN/poc-workshop-guide.md) | [繁體中文](../zh-TW/poc-workshop-guide.md) | [Français](../fr/poc-workshop-guide.md) | [Deutsch](../de/poc-workshop-guide.md) | [Español](../es/poc-workshop-guide.md)
 
-<!-- i18n:abridged -->
 > **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../poc-workshop-guide.md)을 참조하십시오.
 
 **작성일**: 2026-05-21  
@@ -176,6 +175,40 @@ aws cloudformation describe-stacks \
 
 ---
 
+## 3.5 Wow Moment: 권한 변경의 실시간 반영 (5분)
+### 데모: DynamoDB의 SID 변경으로 검색 결과가 즉시 바뀐다
+1. `user@example.com`으로 로그인
+2. "프로젝트 로드맵을 알려주세요"라고 질문
+3. **기대 결과**: 접근 거부(restricted 문서는 표시되지 않음)
+4. **권한 추가**(별도 터미널에서 실행):
+```bash
+# user에 Engineering 그룹 추가
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+5. 5분 대기(캐시 TTL 만료) 또는 권한 캐시를 수동으로 삭제
+6. 같은 질문을 다시 입력
+7. **기대 결과**: Engineering 문서(로드맵)가 표시됨!
+> **포인트**: 파일 서버의 권한 변경이 AI의 검색 결과에 실시간으로 반영되는 것을 체험할 수 있습니다.
+---
+## 3.6 옵션: Transfer Family SFTP 인제스션
+> **전제**: `enableTransferFamily=true`로 배포한 경우에만 실시할 수 있습니다.
+### 데모: SFTP로 파일을 업로드하면 몇 분 후 검색 가능해진다
+```bash
+# 1. SFTP로 파일 업로드
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+# 2. 몇 분 대기(KB Auto-Sync가 파일 변경을 감지)
+# 3. 채팅에서 "new-document의 내용을 알려주세요"라고 질문
+# → 업로드한 문서가 검색 결과에 표시됨
+```
+> **포인트**: 파트너 기업이 SFTP로 문서를 넣기만 하면 권한 메타데이터가 자동 생성되어 AI 검색에 반영됩니다. Web UI를 사용할 수 없는 외부 조직과의 연계에 적합합니다.
+---
 ## 4. 엔터프라이즈 가이드 확인 (10분)
 
 다음 문서를 참가자에게 소개:

@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../fsxn-sizing-and-performance.md) | **English** | [한국어](../ko/fsxn-sizing-and-performance.md) | [简体中文](../zh-CN/fsxn-sizing-and-performance.md) | [繁體中文](../zh-TW/fsxn-sizing-and-performance.md) | [Français](../fr/fsxn-sizing-and-performance.md) | [Deutsch](../de/fsxn-sizing-and-performance.md) | [Español](../es/fsxn-sizing-and-performance.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../fsxn-sizing-and-performance.md) for the complete content.
 
 **Created**: 2026-05-21  
 **Status**: Draft  
@@ -288,6 +286,76 @@ aws fsx update-file-system \
 ### 3. Leverage S3 Vectors
 
 For small to medium environments, use S3 Vectors (a few dollars/month) to avoid OpenSearch Serverless costs ($700+/month). One-click export is available when performance requirements increase.
+
+---
+
+## FlexCache + S3 Access Points Constraints and Alternative Paths
+
+### Current Constraints (as of May 2026)
+
+| Item | Status | Impact |
+|------|--------|--------|
+| S3 Access Points on a FlexCache Cache volume | **Not supported** | Data served through FlexCache cannot be accessed with the S3 API |
+| S3 Access Points on a FlexCache Origin volume | **Supported** | An S3 Access Point can be attached directly to the Origin volume |
+| File size limit through S3 Access Points | **5 GB** | Larger files must be split |
+| rename / append through S3 Access Points | **Not supported** | Only new objects can be created with PutObject |
+
+### Alternative Paths
+
+To bring data from a FlexCache Cache volume into RAG:
+
+```
+Pattern A: Through an embedding server (CIFS mount)
+  FlexCache Cache Volume → CIFS mount → Embedding EC2 → OpenSearch Serverless
+  ✅ Uses the faster reads of FlexCache
+  ❌ Requires an OpenSearch Serverless configuration ($700+/month)
+
+Pattern B: Attach an S3 Access Point to the Origin volume
+  Origin Volume → S3 Access Point → Bedrock KB
+  ✅ S3 Vectors (low cost) can be used
+  ❌ The faster FlexCache reads are not used on the RAG path
+
+Pattern C: Sync to S3 with DataSync
+  FlexCache Cache Volume → DataSync → S3 Bucket → Bedrock KB
+  ✅ Any vector store can be used
+  ❌ Data is managed twice, and sync adds delay
+```
+
+### S3 Access Points Performance Characteristics
+
+> **Note**: The values below are reference values from a specific test environment (ap-northeast-1, 128 MB/s throughput, SINGLE_AZ_1). Actual performance varies with file system configuration, network conditions, and concurrent access. Design production environments based on your own measurements.
+
+| Operation | Object size | Reference latency (P50) | Notes |
+|-----------|-------------|-------------------------|-------|
+| ListObjectsV2 | — | 100-300ms | Depends on the number of objects under the prefix |
+| GetObject | 1 KB | 50-150ms | Overhead is relatively large for small files |
+| GetObject | 1 MB | 100-300ms | Depends on throughput capacity |
+| PutObject | 1 KB | 100-200ms | Includes metadata writes |
+| PutObject | 100 MB | 1-5s | Depends on throughput capacity |
+
+**Throughput shared with NFS/SMB**: Access through S3 Access Points shares the FSx for ONTAP throughput capacity with NFS/SMB. A large volume of S3 Access Points traffic can affect NFS/SMB performance, so size throughput capacity with the concurrent access pattern at peak time in mind.
+
+### Data Freshness and SnapMirror RPO
+
+The maximum delay before a change appears in RAG search results is the sum of the following:
+
+```
+Maximum delay = SnapMirror sync interval + KB Auto-Sync polling interval + ingestion processing time
+
+Example (DR read-path separation configuration):
+  SnapMirror RPO: 15 minutes
+  KB Auto-Sync: 5 minutes
+  Ingestion: 1-5 minutes
+  → Maximum delay: 21-25 minutes
+
+Example (direct S3 Access Points configuration):
+  SnapMirror: none (same volume)
+  KB Auto-Sync: 5 minutes
+  Ingestion: 1-5 minutes
+  → Maximum delay: 6-10 minutes
+```
+
+When you explain to users how long it takes for a file update to appear in RAG, state this maximum delay explicitly. Using CloudTrail mode (event-driven) removes the delay of the polling interval.
 
 ---
 

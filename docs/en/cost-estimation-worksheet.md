@@ -195,7 +195,8 @@ CloudWatch:
 | DynamoDB | On-Demand | $5 |
 | Cognito | ~50 MAU | $0 |
 | CloudWatch | Basic | $10 |
-| **Total** | | **~$430/month** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB (KB Ingestion only) | $1 |
+| **Total** | | **~$431/month** |
 
 ### Template B: Mid-Scale Production
 
@@ -210,7 +211,8 @@ CloudWatch:
 | DynamoDB | Provisioned | $30 |
 | Cognito | ~500 MAU | $0 |
 | CloudWatch | Logs + Metrics + Alarms | $50 |
-| **Total** | | **~$3,626/month** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (3 triggers) | $5 |
+| **Total** | | **~$3,631/month** |
 
 ### Template C: Large-Scale Enterprise
 
@@ -225,7 +227,9 @@ CloudWatch:
 | DynamoDB | Provisioned + DAX | $100 |
 | Cognito | ~2,000 MAU | $0 |
 | CloudWatch | Full monitoring | $100 |
-| **Total** | | **~$8,512/month** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (all triggers + daily report) | $15 |
+| Neptune Analytics (Graph RAG) | 32 m-NCU (only when `enableGraphRAG=true`) | $200 |
+| **Total** | | **~$8,727/month** |
 
 ---
 

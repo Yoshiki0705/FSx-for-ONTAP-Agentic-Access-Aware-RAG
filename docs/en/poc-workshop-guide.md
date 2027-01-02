@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | **English** | [한국어](../ko/poc-workshop-guide.md) | [简体中文](../zh-CN/poc-workshop-guide.md) | [繁體中文](../zh-TW/poc-workshop-guide.md) | [Français](../fr/poc-workshop-guide.md) | [Deutsch](../de/poc-workshop-guide.md) | [Español](../es/poc-workshop-guide.md)
 
-<!-- i18n:abridged -->
 > **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../poc-workshop-guide.md) for the complete content.
 
 **Created**: 2026-05-21  
@@ -173,6 +172,55 @@ aws cloudformation describe-stacks \
 - [ ] Same question returns different answers
 - [ ] Citations display access level badges
 - [ ] Confidential document citations are not shown to general users
+
+---
+
+## 3.5 Wow Moment: Real-Time Reflection of Permission Changes (5 minutes)
+
+### Demo: Changing a SID in DynamoDB Immediately Changes the Search Results
+
+1. Sign in as `user@example.com`
+2. Ask "Tell me about the project roadmap"
+3. **Expected Result**: Access denied (restricted documents are not shown)
+4. **Add the permission** (run in a separate terminal):
+
+```bash
+# Add the Engineering group to the user
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+
+5. Wait 5 minutes (cache TTL expiry) or clear the permission cache manually
+6. Enter the same question again
+7. **Expected Result**: The Engineering document (roadmap) is shown!
+
+> **Key point**: You can see permission changes on the file server reflected in the AI's search results in real time.
+
+---
+
+## 3.6 Optional: Transfer Family SFTP Ingestion
+
+> **Prerequisite**: Available only when deployed with `enableTransferFamily=true`
+
+### Demo: Upload a File over SFTP and Make It Searchable a Few Minutes Later
+
+```bash
+# 1. Upload a file over SFTP
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+
+# 2. Wait a few minutes (KB Auto-Sync detects the file change)
+
+# 3. Ask in chat "Tell me about the contents of new-document"
+# → The uploaded document appears in the search results
+```
+
+> **Key point**: When a partner company simply drops documents over SFTP, permission metadata is generated automatically and the documents are reflected in AI search. This suits collaboration with external organizations that cannot use the Web UI.
 
 ---
 

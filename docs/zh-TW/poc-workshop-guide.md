@@ -2,11 +2,10 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | [English](../en/poc-workshop-guide.md) | [한국어](../ko/poc-workshop-guide.md) | [简体中文](../zh-CN/poc-workshop-guide.md) | **繁體中文** | [Français](../fr/poc-workshop-guide.md) | [Deutsch](../de/poc-workshop-guide.md) | [Español](../es/poc-workshop-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../poc-workshop-guide.md)。
-
 **建立日期**: 2026-05-21  
+
 **狀態**: 草案  
+
 **目標對象**: 解決方案架構師、合作夥伴工程師、客戶雲端團隊
 
 ---
@@ -130,6 +129,7 @@ bash demo-data/scripts/post-deploy-setup.sh
 ```
 
 此腳本將執行以下操作:
+
 - 建立 Cognito 測試使用者（admin@example.com, user@example.com）
 - 在 DynamoDB 註冊 SID 資料
 - 上傳測試文件 + `.metadata.json` 至 S3
@@ -173,6 +173,53 @@ aws cloudformation describe-stacks \
 - [ ] 相同問題返回不同回答
 - [ ] Citation 顯示存取層級徽章
 - [ ] 一般使用者不會顯示機密文件的 Citation
+
+---
+
+## 3.5 Wow Moment：權限變更的即時反映（5 分鐘）
+
+### 示範：變更 DynamoDB 的 SID，搜尋結果立即改變
+
+1. 以 `user@example.com` 登入
+2. 提問「請告訴我專案的路線圖」
+3. **預期結果**: 存取被拒絕（不會顯示 restricted 文件）
+4. **新增權限**（在另一個終端機執行）:
+
+```bash
+# 將 Engineering 群組加入 user
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+
+5. 等待 5 分鐘（快取 TTL 到期），或手動清除權限快取
+6. 再次輸入相同問題
+7. **預期結果**: 顯示 Engineering 文件（路線圖）！
+
+> **重點**: 可以體驗檔案伺服器的權限變更即時反映到 AI 的搜尋結果中。
+
+---
+
+## 3.6 選用：Transfer Family SFTP 匯入
+
+> **前提**: 僅在已以 `enableTransferFamily=true` 部署時才能執行
+
+### 示範：以 SFTP 上傳檔案，數分鐘後即可搜尋
+
+```bash
+# 1. 以 SFTP 上傳檔案
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+# 2. 等待數分鐘（KB Auto-Sync 偵測到檔案變更）
+# 3. 在聊天中提問「請告訴我 new-document 的內容」
+# → 上傳的文件會顯示在搜尋結果中
+```
+
+> **重點**: 合作夥伴公司只要以 SFTP 投入文件，權限中繼資料就會自動產生並反映到 AI 搜尋。最適合與無法使用 Web UI 的外部組織協作。
 
 ---
 

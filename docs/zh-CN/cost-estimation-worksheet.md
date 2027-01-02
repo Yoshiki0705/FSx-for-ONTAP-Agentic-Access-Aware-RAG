@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../cost-estimation-worksheet.md) | [English](../en/cost-estimation-worksheet.md) | [한국어](../ko/cost-estimation-worksheet.md) | **简体中文** | [繁體中文](../zh-TW/cost-estimation-worksheet.md) | [Français](../fr/cost-estimation-worksheet.md) | [Deutsch](../de/cost-estimation-worksheet.md) | [Español](../es/cost-estimation-worksheet.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../cost-estimation-worksheet.md)。
-
 **创建日期**: 2026-05-23  
 **状态**: 草稿  
 **目标读者**: 项目经理、合作伙伴提案负责人、预算制定者
@@ -19,14 +16,14 @@
 
 | 参数 | 值 | 备注 |
 |------|-----|------|
-| 文档数量 | _____ 个 | FSx 卷上的文件数 |
+| 文档数量 | _____ 个 | FSx for ONTAP 卷上的文件数 |
 | 平均文档大小 | _____ KB | 文本换算 |
 | 每日查询数 | _____ 次/天 | 所有用户合计 |
 | 并发用户数 | _____ 人 | 峰值 |
 | 注册用户数 | _____ 人 | Cognito User Pool |
 | KB 同步频率 | _____ 次/天 | 由 Auto-Sync 间隔计算 |
 | Agent 模式使用率 | _____ % | 所有查询中 Agent 使用比例 |
-| 可用性要求 | Single-AZ / Multi-AZ | FSx 配置 |
+| 可用性要求 | Single-AZ / Multi-AZ | FSx for ONTAP 配置 |
 
 ---
 
@@ -99,8 +96,44 @@ Smart Routing 分布 (默认假设):
   = 每日查询数 × 30 × $0.014
   示例: 100 queries/天 × 30 × $0.014 = $42/月
   示例: 1,000 queries/天 × 30 × $0.014 = $420/月
+
+```
+> **Smart Routing 效果的注记**: 上述 60/30/10% 的分布是基于演示环境观测值的假设。实际分布取决于查询模式（行业、用户群、使用目的）。生产环境中的分布请通过 `SmartRouting/RoutingTier` CloudWatch 指标实测。
+#### 成本优化选项（计划中）
+以下是计划在 2026 Q2 AI Update 中引入的成本优化功能。
+| 优化方法 | 节省效果（预期） | 适用条件 | 状态 |
+|---------|----------------|---------|------|
+| **Prompt Caching** | 输入 token 减少 30-90% | 系统提示 ≥ 2,048 字符，同一用户 5 分钟内连续查询 | 🔜 Phase 1 |
+| **Model Distillation** | Lightweight tier 成本减少 70-90% | 蒸馏模型的 Permission 判定精度 ≥ 95% | 🔜 Phase 5 |
+| **Batch Inference** | 非实时处理减少 50% | 仅限 KB Auto-Sync 元数据生成 | 🔜 Phase 1 |
+**应用 Prompt Caching 后的估算示例（100 queries/天）：**
 ```
 
+无 Prompt Caching: $42/月
+
+有 Prompt Caching（假设缓存命中率 70%）:
+
+  - 缓存命中时的输入 token 成本: 减少 90%
+
+  - 输出 token 成本不变
+
+  - 加权平均节省率: 输入 token 约占总成本的 60% → 60% × 70% × 90% = 约 38% 节省
+
+  → 估计月费: $42 × (1 - 0.38) ≈ $26/月（约节省 38%）
+
+```
+> **实测值（2026-06-08 验证环境）：**
+> - System Prompt：缓存了 **1161 tokens**，第 2 次及之后的调用确认 cache hit
+> - Cache hit 率：1161 / (1161 + 2137) = 总输入 token 的 **33%** 被缓存
+> - **重要**：Prompt Caching **仅在 Messages API (InvokeModel) 中有效**。Converse API 会忽略 `cacheControl`
+> - 实际成本节省：cache hit 时的 input token 成本为通常的 1/10 → 33% × 90% = **输入 token 成本约节省 30%**
+> **注**：Prompt Caching 的效果在很大程度上取决于用户会话的持续性。
+> - **70% 命中率的前提**：假设为交互式聊天会话（1 个用户在 5 分钟内连续发送 3-5 个查询）
+> - **命中率变高的情况**：工作时间内的集中使用、深入挖掘文档的连续提问
+> - **命中率变低的情况**：稀疏使用（每个用户每天 1-2 个查询）、跨日使用、批处理式使用
+> - **测量方法**：可通过 CloudWatch 指标 `RAG/TokenUsage` 的 `CacheStatus` 维度实测
+> - Bedrock Prompt Cache TTL：5 分钟（ephemeral）。间隔超过 5 分钟必定 cache miss
+> - ⚠ **模型限制**：Prompt Caching **仅支持 Anthropic Claude 模型**。Amazon Nova、OpenAI 及其他提供商的模型无效。通过 Smart Routing 路由到非 Claude 模型（Nova 2 Lite fallback 等）时，缓存不会生效。
 ### 5. Lambda
 
 ```
@@ -161,7 +194,8 @@ CloudWatch:
 | DynamoDB | 按需 | $5 |
 | Cognito | ~50 MAU | $0 |
 | CloudWatch | 基本 | $10 |
-| **合计** | | **~$430/月** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB（仅 KB Ingestion） | $1 |
+| **合计** | | **~$431/月** |
 
 ### 模板 B: 中规模生产
 
@@ -176,7 +210,8 @@ CloudWatch:
 | DynamoDB | 预置 | $30 |
 | Cognito | ~500 MAU | $0 |
 | CloudWatch | 日志 + 指标 + 告警 | $50 |
-| **合计** | | **~$3,626/月** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler（3 个 trigger） | $5 |
+| **合计** | | **~$3,631/月** |
 
 ### 模板 C: 大规模企业
 
@@ -191,7 +226,23 @@ CloudWatch:
 | DynamoDB | 预置 + DAX | $100 |
 | Cognito | ~2,000 MAU | $0 |
 | CloudWatch | 全面监控 | $100 |
-| **合计** | | **~$8,512/月** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler（全部 trigger + 每日报告） | $15 |
+| Neptune Analytics (Graph RAG) | 32 m-NCU（仅 `enableGraphRAG=true` 时） | $200 |
+| **合计** | | **~$8,727/月** |
+
+---
+
+## 成本构成模式比较
+
+| 项目 | 默认配置 | 推荐配置（Smart Routing ON） |
+|------|---------|---------------------------|
+| 模型选择 | Nova 2 Lite（fallback） | Haiku(simple) / Sonnet 4.6(complex) / Opus 4.8(full-context) |
+| Prompt Caching | ❌ 无效（Nova 不支持） | ✅ 输入 token 减少 30-90%（Claude 支持） |
+| Smart Routing | OFF | ON（60-80% 使用 lightweight 模型） |
+| 月度估算(100q/天) | ~$12/月（固定 Nova 2 Lite） | ~$26/月（Prompt Caching 后，含 Smart Routing） |
+| 响应质量 | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+
+> **推荐**：开启 Smart Routing 并使用 Claude 模型，可同时获得 Prompt Caching 的成本效果和高质量的响应。
 
 ---
 

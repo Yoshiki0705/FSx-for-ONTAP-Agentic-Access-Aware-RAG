@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../agent-mode-development-guide.md) | **English**
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../agent-mode-development-guide.md) for the complete content.
-
 **Created**: 2026-01-19  
 **Last Updated**: 2026-01-19  
 **Purpose**: Sharing insights and best practices for Agent mode UI/UX implementation
@@ -233,9 +230,80 @@ ${tAgent('modeDescription')}`;
 
 **Condition**: `agentInfo.description` field exists
 
+**Display example**:
+```markdown
+**🤖 Agent Information**
+• **Agent ID**: RVAPZQREEU
+• **Agent Name**: Sales Support Agent
+• **Version**: 1.0
+• **Status**: PREPARED
+• **Model**: anthropic.claude-3-sonnet-20240229-v1:0
+• **Last Updated**: 2024/12/15
+
+**📝 Description**
+This Agent specializes in sales support, providing product recommendations,
+pricing information, and customer inquiry handling.
+
+**🧠 Features**
+This Agent provides the capabilities described in the description above.
+
+Agent mode gives you access to more advanced reasoning and document search.
+```
+
 #### Pattern 2: Agent without Description
 
-**Condition**: `agentInfo.description` field does not exist — falls back to generic feature descriptions
+**Condition**: `agentInfo.description` field does not exist
+
+**Display example**:
+```markdown
+**🤖 Agent Information**
+• **Agent ID**: RVAPZQREEU
+• **Agent Name**: Generic Agent
+• **Version**: 1.0
+• **Status**: PREPARED
+• **Model**: anthropic.claude-3-sonnet-20240229-v1:0
+• **Last Updated**: 2024/12/15
+
+**🧠 Features**
+• **Multi-step Reasoning**: Analyze and solve complex problems step by step
+• **Automatic Document Search**: Automatically search and reference related documents
+• **Context Optimization**: Generate the best answer for the context
+
+Agent mode gives you access to more advanced reasoning and document search.
+```
+
+### Translation Keys
+
+**All 8 languages supported** (ja, en, ko, zh-CN, zh-TW, fr, de, es):
+
+<!-- allow:source-language:start -->
+<!-- The Japanese and Korean translation values are the literal values being listed -->
+1. **`agent.description`**: "説明" / "Description" / "설명" / "描述" / etc.
+<!-- allow:source-language:end -->
+2. **`agent.agentSpecificFeatures`**: Text describing Agent-specific features
+
+**Japanese example**:
+<!-- allow:source-language:start -->
+<!-- The Japanese translation values are the literal example being shown -->
+```json
+{
+  "agent": {
+    "description": "説明",
+    "agentSpecificFeatures": "このAgentは、上記の説明に記載された機能を提供します。"
+  }
+}
+```
+<!-- allow:source-language:end -->
+
+**English example**:
+```json
+{
+  "agent": {
+    "description": "Description",
+    "agentSpecificFeatures": "This Agent provides the capabilities described in the description above."
+  }
+}
+```
 
 ### Data Source
 
@@ -267,6 +335,7 @@ export interface AgentSummary {
 - **Deployment Date**: 2026-01-19 01:54 JST
 - **Image Tag**: `agent-description-20260118-164851`
 - **Status**: ✅ PRODUCTION READY
+- **Detailed Report**: `development/docs/reports/local/01-19-phase1-task2-agent-description-deployment-success.md`
 
 ---
 
@@ -332,6 +401,12 @@ useEffect(() => {
     const customEvent = event as CustomEvent;
     const detail = customEvent.detail;
     
+    console.log('🤖 [ChatbotPage] Agent selection change event received:', {
+      hasAgentInfo: !!detail,
+      agentId: detail?.agentId,
+      agentName: detail?.agentName
+    });
+    
     // 1. Validation: Confirm currentSession exists and messages is an array
     if (!currentSession || !Array.isArray(currentSession.messages)) {
       console.warn('⚠️ [ChatbotPage] Invalid session state, skipping update');
@@ -341,8 +416,16 @@ useEffect(() => {
     // 2. Generate Introduction Text
     try {
       const introductionText = await generateAgentModeInitialMessage(
-        t, user, detail.agentId, detail.agentName, detail.agentStatus, detail.modelId
+        t,
+        user,
+        detail.agentId,
+        detail.agentName,
+        detail.agentStatus,
+        detail.modelId
       );
+      
+      console.log('✅ [ChatbotPage] Introduction text generated, length:', 
+        introductionText.length);
       
       // 3. Create new message array
       const updatedMessages: Message[] = [{
@@ -353,17 +436,27 @@ useEffect(() => {
       }];
       
       // 4. v19: Create updated session object directly
+      console.log('🔄 [ChatbotPage v19] Creating updated session object directly...');
       const newSession: ChatSession = {
         ...currentSession,
         messages: updatedMessages,
         updatedAt: Date.now()
       };
       
+      console.log('✅ [ChatbotPage v19] New session object created:', {
+        sessionId: newSession.sessionId,
+        messageCount: newSession.messages.length,
+        firstMessageLength: newSession.messages[0]?.content[0]?.text?.length,
+        hasAllFields: !!(newSession.sessionId && newSession.messages && newSession.updatedAt)
+      });
+      
       // 5. Update Zustand Store directly (no callback)
       setCurrentSession(newSession);
+      console.log('✅ [ChatbotPage v19] Zustand store updated directly');
       
       // 6. Force Re-render
       setRenderKey(prev => prev + 1);
+      console.log('🔄 [ChatbotPage v19] Force re-render triggered, renderKey:', renderKey + 1);
       
     } catch (error) {
       console.error('❌ [ChatbotPage] Introduction text generation error:', error);
@@ -372,10 +465,12 @@ useEffect(() => {
   
   // Register event listener
   window.addEventListener('agent-switched', handleAgentSelectionChange);
+  console.log('👂 [ChatbotPage] agent-switched event listener registered');
   
   // Cleanup
   return () => {
     window.removeEventListener('agent-switched', handleAgentSelectionChange);
+    console.log('🧹 [ChatbotPage] agent-switched event listener removed');
   };
 }, [currentSession, t, user, renderKey]);
 ```
@@ -429,6 +524,32 @@ export function AgentInfoSection() {
   );
 }
 ```
+
+### Translation File Structure
+
+**File**: `docker/nextjs/src/messages/ja.json`
+
+<!-- allow:source-language:start -->
+<!-- The Japanese translation values are the literal file content being shown -->
+```json
+{
+  "agent": {
+    "title": "Agent情報",
+    "status": {
+      "prepared": "準備完了",
+      "not_prepared": "準備中",
+      "creating": "作成中"
+    },
+    "welcome": "こんにちは、{name}さん！",
+    "introduction": {
+      "greeting": "Permission-aware RAG Systemへようこそ🎉",
+      "features": "利用可能な機能",
+      "capabilities": "Agentの機能"
+    }
+  }
+}
+```
+<!-- allow:source-language:end -->
 
 ### Locale Detection in Lambda Web Adapter Environment
 
@@ -531,15 +652,31 @@ const newSession: ChatSession = {
 setCurrentSession(newSession);
 ```
 
+**Benefits**:
+
+- Immediate state update
+- Easy to debug
+- Works well with React re-rendering
+
 #### Pattern 2: Callback Update (Not Recommended)
 
 ```typescript
 // ❌ Not recommended: Callback approach
 setCurrentSession(prev => {
   if (!prev) return prev;
-  return { ...prev, messages: updatedMessages, updatedAt: Date.now() };
+  return {
+    ...prev,
+    messages: updatedMessages,
+    updatedAt: Date.now()
+  };
 });
 ```
+
+**Drawbacks**:
+
+- Delayed state update
+- Hard to debug
+- May not trigger a React re-render
 
 ### useEffect Dependency Array
 
@@ -588,6 +725,18 @@ useEffect(() => {
    - Cause: `currentSession.messages` is `undefined`
    - Solution: Add `Array.isArray()` check to all useEffects (v4-v16 fixes)
 
+**Verification method**:
+
+```bash
+# Check the console log with Chrome DevTools MCP
+# Expected logs:
+# 1. 🔄 [ChatbotPage v19] Creating updated session object directly...
+# 2. ✅ [ChatbotPage v19] New session object created: {...}
+# 3. ✅ [ChatbotPage v19] Zustand store updated directly
+# 4. 🔄 [ChatbotPage v19] Force re-render triggered, renderKey: 1
+# 5. 🎨 [ChatbotPage v17] Rendering messages area: {...}
+```
+
 ### Issue 2: "b is not a function" Error
 
 **Symptom**: Alert dialog appears on Agent selection
@@ -626,6 +775,18 @@ ENV AWS_LWA_INVOKE_MODE=response_stream
 - **response_stream mode**: For chunked transfer encoding (incompatible with Next.js standalone)
 - **Default buffered mode**: For complete responses (compatible with Next.js standalone)
 - **Rule**: Next.js applications should always use default buffered mode
+
+**Verification method**:
+
+```bash
+# Test the Lambda Function URL
+curl -s -o /dev/null -w "HTTP Status: %{http_code}\nContent-Length: %{size_download}\n" \
+  "https://your-lambda-url.lambda-url.ap-northeast-1.on.aws/ja/signin"
+
+# Expected result:
+# HTTP Status: 200
+# Content-Length: 22524  # Non-zero value
+```
 
 ### Issue 4: Some Components Don't Update on Language Switch
 
@@ -758,6 +919,20 @@ echo "✅ Container Refresh complete"
 
 **All Docker images must be verified before pushing to ECR.**
 
+**Verification script**: [`scripts/verify-docker-image.sh`](../../scripts/verify-docker-image.sh)
+
+```bash
+bash scripts/verify-docker-image.sh permission-aware-rag-webapp:latest
+```
+
+The script runs 3 checks, and each one corresponds to a failure that actually happened. If any check fails it returns exit code 1, so it can be used as a gate before the push.
+
+| # | Check | Cause when it fails |
+|---|-------|---------------------|
+| 1 | The image exists | Wrong build or wrong tag |
+| 2 | `/app/server.js` exists | The Next.js standalone output is missing (`output: 'standalone'`, the Dockerfile COPY) |
+| 3 | The architecture is amd64 | An arm64 image was built on Apple Silicon (`--platform linux/amd64` was omitted) |
+
 ### Deployment Verification
 
 #### Lambda Function URL Verification
@@ -770,6 +945,12 @@ curl -s -o /dev/null -w "HTTP Status: %{http_code}\nContent-Length: %{size_downl
 # Expected:
 # HTTP Status: 200
 # Content-Length: 22524  # Non-zero value
+
+# 2. Check the HTML content
+curl -s "https://vlhac7yhlh624z7xuyb6sb4lxu0tnieh.lambda-url.ap-northeast-1.on.aws/ja/signin" | head -1
+
+# Expected result:
+# <!DOCTYPE html><html lang="ja"><head><meta charSet="utf-8"/>...
 ```
 
 #### CloudFront URL Verification
@@ -782,6 +963,32 @@ curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
 # Expected:
 # HTTP Status: 200
 ```
+
+#### Browser Verification (Using Chrome DevTools MCP)
+
+1. **Open the CloudFront URL**
+   ```
+   https://d3p7l2uoh6npdr.cloudfront.net/ja/genai?mode=agent
+   ```
+
+2. **Select an Agent**
+   - Select any Agent from the sidebar dropdown
+
+3. **Check the console log** (expected logs)
+   ```
+   🔄 [AgentInfoSection] Agent selected: RVAPZQREEU
+   📢 [AgentStore] agent-switched event dispatched: RVAPZQREEU
+   🤖 [ChatbotPage] Agent selection change event received: {hasAgentInfo: true, ...}
+   🔄 [ChatbotPage v19] Creating updated session object directly...
+   ✅ [ChatbotPage v19] New session object created: {...}
+   ✅ [ChatbotPage v19] Zustand store updated directly
+   🔄 [ChatbotPage v19] Force re-render triggered, renderKey: 1
+   🎨 [ChatbotPage v17] Rendering messages area: {...}
+   ```
+
+4. **Check the Introduction Text**
+   - Confirm that the Agent information is displayed in the main chat area
+   - Confirm that the Agent ID, Agent name, status, and model ID are displayed correctly
 
 ---
 
@@ -796,6 +1003,15 @@ curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
 | Receipt → Text generation | < 10ms | < 10ms ✅ |
 | Text generation → Rendering | < 20ms | < 20ms ✅ |
 | **Total latency** | **< 100ms** | **< 40ms ✅** |
+
+### Rendering Performance
+
+| Metric | Target | Measured |
+|--------|--------|----------|
+| renderKey update | Immediate | Immediate ✅ |
+| Message Area re-render | < 10ms | < 10ms ✅ |
+| Content splitting | < 5ms | < 5ms ✅ |
+| **Total rendering time** | **< 50ms** | **< 15ms ✅** |
 
 ---
 
@@ -836,6 +1052,63 @@ curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
    - **Effect**: Empty response body issue resolved
    - **Application**: All Next.js Lambda functions
 
+---
+
+## Future Improvement Proposals
+
+### Phase 2: Dynamic Region/Model Linkage Fix
+
+**Goal**: Switch the region and model lists dynamically according to Agent/KB mode
+
+**Implementation plan**:
+
+1. **Move hardcoded values to configuration files**
+   - Region list for Agent mode → `config/agent-regions.json`
+   - Region list for KB mode → `config/kb-regions.json`
+   - Model list for Agent mode → `config/agent-models.json`
+   - Model list for KB mode → `config/kb-models.json`
+
+2. **Modify RegionSelector/ModelSelector**
+   - Add a `mode: 'agent' | 'kb'` property
+   - Get the mode-specific list
+   - Dispatch `region-changed`/`model-changed` events
+
+3. **Add event listeners to page.tsx**
+   - Update the Introduction Text when the region or model changes
+   - Persist the selection in local storage
+
+### Phase 3: Agent Creation Wizard Fix
+
+**Goal**: Multilingual support for the Agent creation wizard
+
+**Implementation plan**:
+
+1. **Add translation keys**
+   - All languages (Japanese, English, Korean, Chinese, etc.)
+   - `agent.wizard.*` namespace
+
+2. **Create the AgentCreationWizard component**
+   - Multi-step form implementation
+   - Input validation
+   - Error handling
+
+---
+
+## References
+
+### Related Documents
+
+- **Deployment report**: `development/docs/reports/local/01-19-phase1-task4-v22-deployment-success.md`
+- **Verification report**: `development/docs/reports/local/01-19-phase1-browser-verification-success.md`
+- **Task list**: `.kiro/specs/agent-mode-ui-fixes/tasks.md`
+- **Design document**: `.kiro/specs/agent-mode-ui-fixes/design.md`
+
+### External Resources
+
+- **React Hooks**: https://react.dev/reference/react
+- **Zustand**: https://github.com/pmndrs/zustand
+- **next-intl**: https://next-intl-docs.vercel.app/
+- **Lambda Web Adapter**: https://github.com/awslabs/aws-lambda-web-adapter
 
 ---
 
@@ -873,12 +1146,18 @@ useEffect(() => {
 // ✅ v17 success: Include user in dependency array
 useEffect(() => {
   // 1. Wait until user is loaded
-  if (!user) return;
+  if (!user) {
+    console.log('⏳ Waiting for user to load...');
+    return;
+  }
+  
+  console.log('🔧 User loaded, attaching sign-out button handler...');
   
   // 2. Wait 100ms for DOM to stabilize
   const timeoutId = setTimeout(() => {
     const button = signOutButtonRef.current;
     if (button) {
+      console.log('✅ Button ref found, attaching onclick handler');
       button.onclick = (e) => {
         e.preventDefault();
         handleSignOut();
@@ -890,7 +1169,9 @@ useEffect(() => {
   return () => {
     clearTimeout(timeoutId);
     const button = signOutButtonRef.current;
-    if (button) { button.onclick = null; }
+    if (button) {
+      button.onclick = null;
+    }
   };
 }, [user]); // ✅ Include user in dependency array
 ```
@@ -923,6 +1204,39 @@ useEffect(() => {
 }, [mode]); // ✅
 ```
 
+### Applying This to Agent Mode
+
+The same pattern applies to Agent Mode development:
+
+```typescript
+// When Agent information is conditionally rendered
+{agentInfo && (
+  <div ref={agentInfoRef}>
+    <h3>{agentInfo.agentName}</h3>
+    <p>{agentInfo.description}</p>
+  </div>
+)}
+
+// Include agentInfo in the useEffect dependency array
+useEffect(() => {
+  if (!agentInfo) {
+    console.log('⏳ Waiting for agent info to load...');
+    return;
+  }
+  
+  console.log('🔧 Agent info loaded, updating UI...');
+  
+  const timeoutId = setTimeout(() => {
+    const element = agentInfoRef.current;
+    if (element) {
+      // Access the element
+    }
+  }, 100);
+  
+  return () => clearTimeout(timeoutId);
+}, [agentInfo]); // ✅ Include agentInfo in the dependency array
+```
+
 ### Best Practices Checklist
 
 - [ ] When accessing conditionally rendered elements, include the condition state in the dependency array
@@ -935,24 +1249,8 @@ useEffect(() => {
 
 - **Sign-out fix v17 success report**: `development/docs/reports/local/01-20-signout-fix-v17-verification-results.md`
 - **v17 root cause analysis**: `development/docs/reports/local/01-19-signout-fix-v17-root-cause-analysis.md`
-
----
-
-## References
-
-### Related Documents
-
-- **Deployment report**: `development/docs/reports/local/01-19-phase1-task4-v22-deployment-success.md`
-- **Verification report**: `development/docs/reports/local/01-19-phase1-browser-verification-success.md`
-- **Task list**: `.kiro/specs/agent-mode-ui-fixes/tasks.md`
-- **Design document**: `.kiro/specs/agent-mode-ui-fixes/design.md`
-
-### External Resources
-
-- **React Hooks**: https://react.dev/reference/react
-- **Zustand**: https://github.com/pmndrs/zustand
-- **next-intl**: https://next-intl-docs.vercel.app/
-- **Lambda Web Adapter**: https://github.com/awslabs/aws-lambda-web-adapter
+- **v16 root cause analysis**: `development/docs/reports/local/01-19-signout-fix-v16-root-cause-analysis.md`
+- **Final verification report**: `development/docs/reports/local/01-20-signout-fix-final-verification-success.md`
 
 ---
 

@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../safe-experimentation-guide.md) | [English](../en/safe-experimentation-guide.md) | [한국어](../ko/safe-experimentation-guide.md) | [简体中文](../zh-CN/safe-experimentation-guide.md) | [繁體中文](../zh-TW/safe-experimentation-guide.md) | [Français](../fr/safe-experimentation-guide.md) | **Deutsch** | [Español](../es/safe-experimentation-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../safe-experimentation-guide.md).
 
 **Erstellt**: 2026-05-21  
 **Status**: Entwurf  
@@ -18,6 +16,53 @@ Dieses Dokument bietet Bereichsdefinitionen, verbotene Aktionen und Rollback-Ver
 ---
 
 ## Bereich für sicheres Experimentieren
+
+### Zonenkarte des sicheren Bereichs
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                       │
+│  🟢 GREEN ZONE (frei ausprobieren)                                    │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Suchtests mit Demodaten                                     │     │
+│  │ • Berechtigungsprüfung durch Benutzerwechsel                  │     │
+│  │ • Agent-Modus ausprobieren, Agents erstellen                  │     │
+│  │ • UI-Anpassung (Änderungen am Next.js-Quellcode)              │     │
+│  │ • Smart Routing ON/OFF, Modellauswahl ändern                  │     │
+│  │ • CDK-Parameter ändern → erneut bereitstellen                 │     │
+│  │ • Neue Demodokumente hinzufügen                               │     │
+│  │ • Guardrails-Richtlinien anpassen                             │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🟡 YELLOW ZONE (nach Prüfung der Checkliste durchführen)             │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Aufnahme realer Daten (→ Vorlage zur Datenreife-Bewertung   │     │
+│  │   ausfüllen, Pflicht)                                         │     │
+│  │ • Anbindung an den IdP der Nutzer (AD/OIDC/LDAP)              │     │
+│  │ • Sprach-Chat aktivieren (verursacht Kosten: ~$70-100/Monat)  │     │
+│  │ • VPC-Endpunkte hinzufügen                                    │     │
+│  │ • Transfer Family aktivieren (Partnerzugriff beginnt)         │     │
+│  │ • KMS-Verschlüsselung aktivieren                              │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🔴 RED ZONE (Genehmigung erforderlich — nicht allein durchführen)    │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Direkte Anbindung an das Produktions-AD                     │     │
+│  │ • Aufnahme von Daten ohne PII-Klassifizierung                 │     │
+│  │ • Nutzung vertraulicher Daten ohne konfigurierte Audit-Logs   │     │
+│  │ • Unbeschränkten Zugriff aus dem öffentlichen Internet erlauben│    │
+│  │ • PoC im Produktionskonto durchführen                         │     │
+│  │ • Nutzung vertraulicher Daten bei deaktivierten Guardrails    │     │
+│  │ • Speicherung vertraulicher Daten ohne Verschlüsselung        │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+└─────────────────────────────────────────────────────────────────────┘
+
+Entscheidungskriterien:
+  🟢 → kann direkt ausgeführt werden
+  🟡 → nach Datenreife-Bewertung bzw. Prüfung der Checkliste ausführen
+  🔴 → nach Genehmigung durch Business Sponsor und Sicherheitsverantwortliche ausführen
+```
 
 ### ✅ Empfohlen: Nur mit Demodaten experimentieren
 

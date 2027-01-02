@@ -2,11 +2,10 @@
 
 **🌐 Language:** [日本語](../safe-experimentation-guide.md) | [English](../en/safe-experimentation-guide.md) | [한국어](../ko/safe-experimentation-guide.md) | [简体中文](../zh-CN/safe-experimentation-guide.md) | **繁體中文** | [Français](../fr/safe-experimentation-guide.md) | [Deutsch](../de/safe-experimentation-guide.md) | [Español](../es/safe-experimentation-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../safe-experimentation-guide.md)。
-
 **建立日期**: 2026-05-21  
+
 **狀態**: 草案  
+
 **目標讀者**: PoC 使用者、開發人員、評估人員
 
 ---
@@ -18,6 +17,39 @@
 ---
 
 ## 安全實驗範圍
+
+### 安全範圍區域圖
+
+```
+🟢 GREEN ZONE（可自由反覆試驗）
+  • 以展示資料進行搜尋測試
+  • 切換使用者以確認權限
+  • 試用 Agent 模式、建立 Agent
+  • 自訂 UI（變更 Next.js 原始碼）
+  • Smart Routing ON/OFF、變更模型選擇
+  • 變更 CDK 參數 → 重新部署
+  • 新增展示文件
+  • 調整 Guardrails 政策
+🟡 YELLOW ZONE（確認檢查清單後才執行）
+  • 匯入實際資料（→ 必須填寫資料就緒度評估範本）
+  • 連接客戶 IdP（AD/OIDC/LDAP）
+  • 啟用語音聊天（會產生成本：~$70-100/月）
+  • 新增 VPC 端點
+  • 啟用 Transfer Family（開始提供合作夥伴存取）
+  • 啟用 KMS 加密
+🔴 RED ZONE（必須核准，不可單獨執行）
+  • 直接連接正式環境 AD
+  • 匯入未分類 PII 的資料
+  • 未設定稽核日誌就使用機密資料
+  • 允許來自公開網際網路的無限制存取
+  • 在正式環境帳戶中執行 PoC
+  • 停用 Guardrails 的情況下使用機密資料
+  • 未加密就儲存機密資料
+判斷基準:
+  🟢 → 可直接執行
+  🟡 → 完成資料就緒度評估或確認檢查清單後執行
+  🔴 → 取得業務贊助者與資安負責人核准後執行
+```
 
 ### ✅ 建議：僅使用展示資料進行實驗
 
@@ -58,7 +90,6 @@
 | 允許從公共網際網路存取 | 未授權存取風險 | 使用 IP 限制 / VPN |
 | 在生產帳戶中執行 PoC | 影響生產環境 | 使用沙箱帳戶 |
 | 停用 Guardrails 使用機密資料 | 產生不當回答的風險 | 設定 `enableGuardrails=true` |
-
 
 ---
 

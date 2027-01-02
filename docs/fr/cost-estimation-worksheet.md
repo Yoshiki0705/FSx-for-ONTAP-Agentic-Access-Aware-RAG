@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../cost-estimation-worksheet.md) | [English](../en/cost-estimation-worksheet.md) | [한국어](../ko/cost-estimation-worksheet.md) | [简体中文](../zh-CN/cost-estimation-worksheet.md) | [繁體中文](../zh-TW/cost-estimation-worksheet.md) | **Français** | [Deutsch](../de/cost-estimation-worksheet.md) | [Español](../es/cost-estimation-worksheet.md)
 
-<!-- i18n:abridged -->
 > **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../cost-estimation-worksheet.md) pour le contenu complet.
 
 **Date de création** : 2026-05-23  
@@ -19,14 +18,14 @@ Remplissez les valeurs ci-dessous pour estimer votre coût mensuel.
 
 | Paramètre | Valeur | Remarques |
 |-----------|--------|-----------|
-| Nombre de documents | _____ | Fichiers sur le volume FSx |
+| Nombre de documents | _____ fichiers | Fichiers sur le volume FSx for ONTAP |
 | Taille moyenne des documents | _____ Ko | Équivalent texte |
-| Requêtes quotidiennes | _____ /jour | Total tous utilisateurs |
-| Utilisateurs simultanés | _____ | Pic |
-| Utilisateurs enregistrés | _____ | Cognito User Pool |
-| Fréquence de synchronisation KB | _____ /jour | Calculée à partir de l'intervalle Auto-Sync |
+| Requêtes quotidiennes | _____ requêtes/jour | Total tous utilisateurs |
+| Utilisateurs simultanés | _____ utilisateurs | Pic |
+| Utilisateurs enregistrés | _____ utilisateurs | Cognito User Pool |
+| Fréquence de synchronisation KB | _____ fois/jour | Calculée à partir de l'intervalle Auto-Sync |
 | Taux d'utilisation du mode Agent | _____ % | Pourcentage de requêtes utilisant Agent |
-| Exigence de disponibilité | Single-AZ / Multi-AZ | Configuration FSx |
+| Exigence de disponibilité | Single-AZ / Multi-AZ | Configuration FSx for ONTAP |
 
 ---
 
@@ -101,6 +100,43 @@ Mensuel :
   Exemple : 1,000 queries/jour × 30 × $0.014 = $420/mois
 ```
 
+> **Remarque sur l'effet du Smart Routing** : la répartition 60/30/10 % ci-dessus est une hypothèse fondée sur des observations dans l'environnement de démonstration. La répartition réelle dépend du profil des requêtes (secteur, type d'utilisateurs, usage). En production, mesurez-la avec la métrique CloudWatch `SmartRouting/RoutingTier`.
+
+#### Options d'optimisation des coûts (prévues)
+
+Les fonctions d'optimisation des coûts suivantes doivent être introduites avec la mise à jour IA 2026 Q2.
+
+| Méthode d'optimisation | Réduction (estimation) | Conditions d'application | Statut |
+|------------------------|------------------------|--------------------------|--------|
+| **Prompt Caching** | Réduction de 30-90 % des tokens d'entrée | Prompt système ≥ 2,048 caractères, requêtes consécutives du même utilisateur en moins de 5 minutes | 🔜 Phase 1 |
+| **Model Distillation** | Réduction de 70-90 % du coût du niveau Lightweight | Précision de la décision de permission du modèle distillé ≥ 95 % | 🔜 Phase 5 |
+| **Batch Inference** | Réduction de 50 % du traitement non temps réel | Génération des métadonnées KB Auto-Sync uniquement | 🔜 Phase 1 |
+
+**Exemple d'estimation avec Prompt Caching (100 queries/jour) :**
+
+```
+Sans Prompt Caching : $42/mois
+Avec Prompt Caching (taux de succès du cache supposé de 70 %) :
+  - Coût des tokens d'entrée en cas de succès du cache : réduction de 90 %
+  - Le coût des tokens de sortie ne change pas
+  - Taux de réduction moyen pondéré : les tokens d'entrée représentent environ 60 % du coût total → 60 % × 70 % × 90 % = environ 38 % de réduction
+  → Mensuel estimé : $42 × (1 - 0.38) ≈ $26/mois (environ 38 % de réduction)
+```
+
+> **Valeurs mesurées (2026-06-08, environnement de vérification) :**
+> - Prompt système : **1161 tokens** mis en cache, succès du cache (cache hit) confirmé à partir du deuxième appel
+> - Taux de succès du cache : 1161 / (1161 + 2137) = **33 %** du total des tokens d'entrée mis en cache
+> - **Important** : Prompt Caching ne fonctionne **qu'avec la Messages API (InvokeModel)**. La Converse API ignore `cacheControl`
+> - Réduction effective du coût : en cas de succès du cache, un token d'entrée coûte 1/10 du coût normal → 33 % × 90 % = **environ 30 % de réduction du coût des tokens d'entrée**
+
+> **Remarque** : l'effet de Prompt Caching dépend fortement de la continuité des sessions des utilisateurs.
+> - **Hypothèse du taux de succès de 70 %** : sessions de chat interactives (un utilisateur envoie 3 à 5 requêtes consécutives en moins de 5 minutes)
+> - **Cas où le taux de succès est plus élevé** : usage concentré pendant les heures de bureau, questions consécutives pour approfondir un document
+> - **Cas où le taux de succès est plus faible** : usage épars (1 à 2 requêtes par jour et par utilisateur), usage réparti sur plusieurs jours, usage de type batch
+> - **Méthode de mesure** : mesurable avec la dimension `CacheStatus` de la métrique CloudWatch `RAG/TokenUsage`
+> - TTL du Bedrock Prompt Cache : 5 minutes (éphémère). Au-delà de 5 minutes d'intervalle, le cache est toujours manqué (cache miss)
+> - ⚠ **Limite de modèles** : Prompt Caching n'est pris en charge que par les **modèles Anthropic Claude**. Il est sans effet avec Amazon Nova, OpenAI et les modèles des autres fournisseurs. Si Smart Routing oriente une requête vers un modèle autre que Claude (repli Nova 2 Lite, etc.), le cache ne fonctionne pas.
+
 ### 5. Lambda
 
 ```
@@ -161,7 +197,8 @@ CloudWatch :
 | DynamoDB | À la demande | $5 |
 | Cognito | ~50 MAU | $0 |
 | CloudWatch | Basique | $10 |
-| **Total** | | **~$430/mois** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB (KB Ingestion uniquement) | $1 |
+| **Total** | | **~$431/mois** |
 
 ### Modèle B : Production à moyenne échelle
 
@@ -176,7 +213,8 @@ CloudWatch :
 | DynamoDB | Provisionné | $30 |
 | Cognito | ~500 MAU | $0 |
 | CloudWatch | Logs + Métriques + Alarmes | $50 |
-| **Total** | | **~$3,626/mois** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (3 triggers) | $5 |
+| **Total** | | **~$3,631/mois** |
 
 ### Modèle C : Grande entreprise
 
@@ -191,7 +229,23 @@ CloudWatch :
 | DynamoDB | Provisionné + DAX | $100 |
 | Cognito | ~2,000 MAU | $0 |
 | CloudWatch | Surveillance complète | $100 |
-| **Total** | | **~$8,512/mois** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (tous les triggers + rapport quotidien) | $15 |
+| Neptune Analytics (Graph RAG) | 32 m-NCU (uniquement avec `enableGraphRAG=true`) | $200 |
+| **Total** | | **~$8,727/mois** |
+
+---
+
+## Comparaison des configurations de coûts
+
+| Élément | Configuration par défaut | Configuration recommandée (Smart Routing ON) |
+|---------|--------------------------|----------------------------------------------|
+| Choix du modèle | Nova 2 Lite (repli) | Haiku (simple) / Sonnet 4.6 (complex) / Opus 4.8 (full-context) |
+| Prompt Caching | ❌ Sans effet (Nova non pris en charge) | ✅ Réduction de 30-90 % des tokens d'entrée (Claude pris en charge) |
+| Smart Routing | OFF | ON (60-80 % d'utilisation de modèles légers) |
+| Estimation mensuelle (100 q/jour) | ~$12/mois (Nova 2 Lite fixe) | ~$26/mois (après Prompt Caching, Smart Routing inclus) |
+| Qualité des réponses | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+
+> **Recommandation** : activer Smart Routing et utiliser des modèles Claude permet d'obtenir à la fois l'effet de coût de Prompt Caching et des réponses de haute qualité.
 
 ---
 

@@ -2,10 +2,8 @@
 
 **🌐 Language:** [日本語](../embedding-server-design.md) | [English](../en/embedding-server-design.md) | [한국어](../ko/embedding-server-design.md) | **简体中文** | [繁體中文](../zh-TW/embedding-server-design.md) | [Français](../fr/embedding-server-design.md) | [Deutsch](../de/embedding-server-design.md) | [Español](../es/embedding-server-design.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../embedding-server-design.md)。
-
 **创建日期**: 2026-03-26  
+**最后更新**: 2026-04-05  
 **目标读者**: 开发人员和运维人员  
 **源代码**: `docker/embed/`
 
@@ -13,20 +11,32 @@
 
 ## 概述
 
-### Vector Store & Embedding Server
-
-| Configuration | Embedding Server | Description |
-|--------------|-----------------|-------------|
-| **S3 Vectors** (default) | **Not needed** | Bedrock KB auto-manages via S3 Access Point |
-| **OpenSearch Serverless** | **Optional** | Alternative when S3 AP unavailable |
-
-> **S3 Vectors (default): this document is for reference only.** Bedrock KB Ingestion Job handles all processing automatically.
-
 该服务器通过 CIFS/SMB 挂载读取 FSx for ONTAP 上的文档，使用 Amazon Bedrock Titan Embed Text v2 进行向量化，并将其索引到 OpenSearch Serverless（AOSS）中。
 
-> **注意**：Embedding 服务器仅在 AOSS 配置（`vectorStoreType=opensearch-serverless`）下可用。在 S3 Vectors 配置（默认）下，Bedrock KB 自动管理 Embedding，因此不需要 Embedding 服务器。
+### 向量存储配置与 Embedding 服务器的关系
 
-它作为 Bedrock KB S3 数据源（选项 A）或 S3 Access Point（选项 C）不可用时的替代路径（选项 B）使用。
+本系统支持两种向量存储配置，是否需要 Embedding 服务器取决于所选配置。
+
+| 配置 | Embedding 方式 | Embedding 服务器 | 说明 |
+|------|--------------|----------------|------|
+| **S3 Vectors**（默认） | Bedrock KB 自动管理 | **不需要** | Bedrock KB 通过 S3 Access Point 获取文档 → 分块 → 向量化 → 存储，全部自动执行 |
+| **OpenSearch Serverless** | Bedrock KB 自动管理或 Embedding 服务器 | **可选** | 以经由 Bedrock KB 为基本方式。在无法使用 S3 Access Points 时，使用 Embedding 服务器作为替代路径 |
+
+> **使用 S3 Vectors 配置（默认）时，本文档的内容仅供参考。** 在 S3 Vectors 配置中，Bedrock KB 的 Ingestion Job 负责管理文档的获取、分块、向量化和存储，因此无需部署 Embedding 服务器。
+
+### 数据摄取路径总览
+
+```
+Option A: S3 Vectors 配置（默认・推荐）
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → S3 Vectors
+  ※ 不需要 Embedding 服务器。由 post-deploy-setup.sh 自动设置
+Option B: AOSS 配置 + Embedding 服务器（本文档的对象）
+  FSx for ONTAP → CIFS/SMB 挂载 → EC2 Embedding 服务器 → 直接写入 AOSS
+  ※ 无法使用 S3 Access Points 时（FlexCache Cache 卷等）的替代路径
+Option C: AOSS 配置 + S3 Access Point
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → AOSS
+  ※ 流程与 Option A 相同，但向量存储为 AOSS
+```
 
 ---
 
@@ -286,8 +296,8 @@ AOSS 索引使用 `dynamic: false` 创建。这意味着：
 |----------|-------------|
 | EC2 Instance（m5.large） | 强制 IMDSv2，启用 SSM |
 | ECR Repository | 用于 Embedding 容器镜像 |
-| IAM Role | SSM、FSx、AOSS、Bedrock、ECR、Secrets Manager |
-| Security Group | 允许与 FSx SG + AD SG 通信 |
+| IAM Role | SSM、FSx for ONTAP、AOSS、Bedrock、ECR、Secrets Manager |
+| Security Group | 允许与 FSx for ONTAP SG + AD SG 通信 |
 | UserData | 自动 CIFS 挂载 + Docker 自动启动 |
 
 ### 启用方式

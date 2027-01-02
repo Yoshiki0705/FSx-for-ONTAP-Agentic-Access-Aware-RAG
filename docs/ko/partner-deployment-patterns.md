@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | [English](../en/partner-deployment-patterns.md) | **한국어** | [简体中文](../zh-CN/partner-deployment-patterns.md) | [繁體中文](../zh-TW/partner-deployment-patterns.md) | [Français](../fr/partner-deployment-patterns.md) | [Deutsch](../de/partner-deployment-patterns.md) | [Español](../es/partner-deployment-patterns.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../partner-deployment-patterns.md)을 참조하십시오.
 
 **작성일**: 2026-05-21  
 **상태**: 초안  
@@ -83,6 +81,7 @@
 │  │  ┌──────────┐  ┌──────────┐  ┌──────────┐               │    │
 │  │  │ SVM-A    │  │ SVM-B    │  │ SVM-C    │               │    │
 │  │  │(고객 A)  │  │(고객 B)  │  │(고객 C)  │               │    │
+│  │  │          │  │          │  │          │               │    │
 │  │  │ Vol-A1   │  │ Vol-B1   │  │ Vol-C1   │               │    │
 │  │  │ Vol-A2   │  │ Vol-B2   │  │ Vol-C2   │               │    │
 │  │  └──────────┘  └──────────┘  └──────────┘               │    │
@@ -150,7 +149,7 @@
 
 | 격리 수준 | 방법 | 데이터 격리 강도 | 비용 |
 |-----------|------|-----------------|------|
-| 파일 시스템 격리 | 고객별 FSx 파일 시스템 | 최고 | 높음 |
+| 파일 시스템 격리 | 고객별 FSx for ONTAP 파일 시스템 | 최고 | 높음 |
 | SVM 격리 | 1 파일 시스템 내 SVM 격리 | 높음 | 중간 |
 | 볼륨 격리 | 1 SVM 내 볼륨 격리 | 중간 | 낮음 |
 | 접두사 격리 | 1 볼륨 내 디렉토리 격리 | 낮음 | 최저 |
@@ -196,6 +195,12 @@
 
 ## CDK를 활용한 자동 배포
 
+### 파트너 온보딩: Transfer Family SFTP 인제스션
+
+파트너 기업이 Web UI를 사용할 수 없는 경우(법률 사무소, 감사 법인, 규제 기관 등) AWS Transfer Family SFTP 서버를 통해 문서를 투입할 수 있습니다. `enableTransferFamily=true`로 활성화하면 SFTP 업로드 → FSx for ONTAP S3 Access Points → 권한 메타데이터 자동 생성 → Bedrock KB 자동 동기화 파이프라인이 구축됩니다.
+
+자세한 내용은 [README.md의 Transfer Family 섹션](../../README.md)을 참조하십시오.
+
 ### StackSets 패턴 (패턴 A용)
 
 ```typescript
@@ -235,7 +240,7 @@ for (const tenant of tenants) {
 | 파일 검색 | 공유 폴더 수동 탐색, 낮은 검색 정확도 | AI가 권한 범위 내 최적 문서 제시 |
 | 권한 관리 | AI 사용 시 권한 경계 소실 위험 | 권한 메타데이터와 사용자 SID의 대조로 경계 유지(ACL 변경 시에는 반영 절차 필요) |
 | 지식 활용 | 부서 간 지식 사일로, 개인 의존 | 권한을 존중하면서 조직 횡단 지식 검색 |
-| 운영 부담 | AI용 데이터 복사 및 권한 재구성 필요 | FSx의 데이터를 직접 AI에 연결 |
+| 운영 부담 | AI용 데이터 복사 및 권한 재구성 필요 | FSx for ONTAP의 데이터를 직접 AI에 연결 |
 
 ### PoC 성공 기준
 
@@ -260,6 +265,8 @@ for (const tenant of tenants) {
 ---
 
 ## 비용 추정 템플릿
+
+> **⚠ 비용 주석**: 아래 추정은 2026년 5월 시점의 ap-northeast-1 리전 공개 요금에 기반한 참고 값입니다. 실제 비용은 리전, 사용량, 할인(Savings Plans / Reserved Instances), 요금 개정에 따라 달라집니다. 최신 요금은 [AWS Pricing](https://aws.amazon.com/pricing/)을 참조하십시오.
 
 ### 월간 추정 (소규모 PoC)
 
@@ -292,6 +299,59 @@ for (const tenant of tenants) {
 
 ---
 
+## SFTP 인제스션 제안 시나리오
+
+### 고객의 과제
+
+많은 기업이 외부 파트너(법률 사무소, 감사 법인, 규제 기관, 거래처)와의 문서 주고받기에 과제를 안고 있습니다.
+
+- 파트너가 Web UI나 AWS 콘솔을 사용할 수 없거나 사용하고 싶어 하지 않음
+- 이메일 첨부는 용량 제한과 보안 위험이 있음
+- 수신한 문서를 수동으로 KB에 등록하는 운영 부담이 큼
+- 파트너가 보낸 문서에 부적절한 권한이 부여될 위험
+
+### 제안 스토리
+
+```
+고객: 「감사 법인에서 매월 보고서가 오는데, 수동으로 시스템에 가져오고 있습니다.
+       자동화하고 싶지만 감사 법인에 AWS 콘솔을 사용하게 할 수는 없습니다.」
+제안: 「AWS Transfer Family로 SFTP 엔드포인트를 제공합니다.
+       감사 법인은 평소 쓰는 SFTP 클라이언트로 파일을 보내기만 하면 됩니다.
+       권한 메타데이터는 관리자 설정에 따라 자동 생성되므로,
+       감사 법인이 권한을 조작할 수는 없습니다.
+       업로드 후 5분 이내에 RAG 검색이 가능해집니다.」
+```
+
+### 제안 시 포인트
+
+| 포인트 | 설명 |
+|--------|------|
+| **파트너의 학습 비용** | 없음. 기존 SFTP 클라이언트(FileZilla, WinSCP)를 그대로 사용 |
+| **보안** | IAM Deny로 `.metadata.json` 덮어쓰기 방지. 권한은 시스템이 자동 부여 |
+| **운영 부담** | 없음. 업로드 → 메타데이터 생성 → KB 수집이 모두 자동 |
+| **비용** | Transfer Family: ~$0.30/프로토콜/시간 + $0.04/GB 전송 |
+| **도입 기간** | CDK 파라미터 1개(`enableTransferFamily=true`)로 활성화 |
+
+### 적용 산업과 구체 예
+
+| 산업 | 파트너 | 문서 예 | 권한 설계 |
+|------|--------|---------|-----------|
+| 금융 | 감사 법인 | 감사 보고서, 내부 통제 평가 | 경리부 + 감사위원회만 |
+| 법률 | 법률 사무소 | 계약서 초안, 법률 의견서 | 법무부 + 담당 사건 팀만 |
+| 제조 | 공급업체 | 품질 검사 보고서, 납품서 | 품질 관리부 + 조달부만 |
+| 의료 | 검사 기관 | 검사 결과 보고서 | 담당의 + 검사부만 |
+| 공공 | 컨설팅 | 정책 제언서, 조사 보고 | 담당 부서만 |
+
+### 데모 시나리오 (5분)
+
+1. SFTP로 테스트 파일을 업로드
+2. 5분 이내에 `.metadata.json`이 자동 생성되는 것을 확인
+3. RAG 채팅에서 「업로드한 문서의 내용은?」이라고 질문
+4. 권한이 있는 사용자에게만 답변되는 것을 확인
+5. 권한이 없는 사용자에게는 답변되지 않는 것을 확인
+
+---
+
 ## 관련 문서
 
 | 문서 | 설명 |
@@ -299,3 +359,5 @@ for (const tenant of tenants) {
 | [production-readiness-checklist.md](production-readiness-checklist.md) | 프로덕션 준비 체크리스트 |
 | [governance-and-audit.md](governance-and-audit.md) | 거버넌스 및 감사 설계 |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | FSx for ONTAP 사이징 및 성능 |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | 파트너 온보딩 가이드 |
+| [partner-faq.md](partner-faq.md) | 파트너 FAQ |

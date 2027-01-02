@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | [English](../en/managed-kb-upgrade-path.md) | **한국어** | [简体中文](../zh-CN/managed-kb-upgrade-path.md) | [繁體中文](../zh-TW/managed-kb-upgrade-path.md) | [Français](../fr/managed-kb-upgrade-path.md) | [Deutsch](../de/managed-kb-upgrade-path.md) | [Español](../es/managed-kb-upgrade-path.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../managed-kb-upgrade-path.md)을 참조하십시오.
 
 **작성일**: 2026-06-18
 **대상 리전**: ap-northeast-1 (도쿄) — Managed KB는 도쿄 리전에서 사용 가능 (2026-06-17 GA)
@@ -280,7 +278,37 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
 
 ---
 
-## 6. 검증 체크리스트 (요약)
+## 6. 검증 상태 갱신 (2026-07-19)
+### 현행 구성의 E2E 검증 결과에서 얻은 지견
+2026-07-19의 E2E 배포 검증에서 다음이 확인되었습니다. 이는 Managed KB 마이그레이션 검토 시의 전제 조건에 영향을 줍니다.
+| 지견 | Managed KB에 미치는 영향 |
+|------|---------------------|
+| **S3 AP + AD-joined SVM**: AD DC에 도달할 수 없어 S3 AP 작성 FAILED | Managed KB의 S3 커넥터도 같은 제약을 받을 가능성이 높음. V1 검증 시에 고려 |
+| **Permission Filter (Fail-Closed)**: `allowed_group_sids` 메타데이터가 없는 문서는 즉시 거부 | Managed KB에서도 앱 측 Fail-Closed는 유지 필수. `listContains`를 KB 측에서 사용하는 경우에도 앱 측 재인가 계층은 남김 |
+| **Inference Profile 필수화**: 모든 ACTIVE Anthropic 모델이 `INFERENCE_PROFILE`만 지원 | Managed KB + Agentic Retriever도 모델 호출에 Inference Profile이 필요. IAM 정책에 `inference-profile/*`을 포함 |
+| **Bedrock KB Retrieve API**: 메타데이터는 `retrievalResults[].metadata`로 반환 | Managed KB의 `managedSearchConfiguration.filter`와 현행 앱 측 대조는 상호 보완적으로 사용 가능 |
+### 마이그레이션 판단의 현 시점 상태
+```
+Phase A (접속 검증): V1 FAIL
+  - V1 S3 AP → Managed KB S3 커넥터: ❌ FAIL (2026-07-19 검증 완료)
+    → Managed KB (type=MANAGED)는 S3 데이터 소스 타입을 받아들이지 않음
+    → 에러: "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB는 자체 Managed Data Source 커넥터만 지원
+  - V2 allowed_group_sids 메타데이터 보존: ❓ V1 FAIL로 인해 검증 불가
+Phase B (인가 검증): 차단 (V1 FAIL)
+Phase C (감사 검증): 차단 (V1 FAIL)
+```
+**판정 (2026-07-19)**: **V1 FAIL — 현행 구성을 유지**
+Managed KB는 FSx for ONTAP S3 Access Point를 데이터 소스로 직접 사용할 수 없습니다.
+이는 본 프로젝트의 기본 아키텍처(FSx for ONTAP → S3 AP → KB)와 호환되지 않습니다.
+**향후 선택지**:
+1. **현행 구성 유지(권장)**: Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + 앱 측 SID 필터링
+2. **Managed KB 데이터 커넥터 조사**: Managed KB가 장래에 S3 AP를 지원할 가능성을 추적
+3. **하이브리드 구성**: 일부 쿼리(멀티홉, 복잡한 추론)에 Managed KB를 사용하고, FSx 데이터는 DataSync로 동기화. 다만 DataSync에는 분 단위의 동기화 지연(스케줄 실행: 최단 1시간 간격, 태스크 실행 시간: 데이터량에 따라 수분~수십 분)이 있으므로, 실시간성이 필요한 유스케이스에는 적합하지 않음. ACL 변경의 적시 반영도 과제가 됨
+> **Note**: Managed KB 자체는 정상적으로 동작합니다(`type: MANAGED`로 KB 작성 → ACTIVE 상태 확인 완료).
+> 제약은 "데이터 소스 타입의 호환성"에만 존재합니다.
+---
+## 7. 검증 체크리스트 (요약)
 
 마이그레이션 가부 판단 전에 다음을 모두 클리어하십시오.
 
@@ -298,7 +326,7 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
 
 ---
 
-## 7. 관련 문서
+## 8. 관련 문서
 
 | 문서 | 내용 |
 |------|------|

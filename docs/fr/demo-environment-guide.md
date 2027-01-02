@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../demo-environment-guide.md) | [English](../en/demo-environment-guide.md) | [한국어](../ko/demo-environment-guide.md) | [简体中文](../zh-CN/demo-environment-guide.md) | [繁體中文](../zh-TW/demo-environment-guide.md) | **Français** | [Deutsch](../de/demo-environment-guide.md) | [Español](../es/demo-environment-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../demo-environment-guide.md) pour le contenu complet.
-
 **Dernière mise à jour** : 2026-03-25  
 **Région** : ap-northeast-1 (Tokyo)
 
@@ -267,7 +264,174 @@ EmbeddingStack (le 7ème stack CDK) est un serveur basé sur EC2 qui lit directe
                     └──────────────────┘              └──────────────────┘
 ```
 
-Pour la procédure de déploiement détaillée, les étapes de montage CIFS et la configuration du serveur d'Embedding, consultez [embedding-server-design.md](embedding-server-design.md) et [la documentation en anglais](../en/demo-environment-guide.md#6-embedding-server-optional).
+### Procédure de déploiement
+
+#### Étape 1 : enregistrer le mot de passe dans Secrets Manager
+
+```bash
+AD_SECRET_ARN=$(aws secretsmanager create-secret \
+  --name perm-rag-demo-ad-password \
+  --secret-string '{"password":"<AD_PASSWORD>"}' \
+  --region ap-northeast-1 \
+  --query 'ARN' --output text)
+echo "Secret ARN: $AD_SECRET_ARN"
+```
+
+#### Étape 2 : déployer EmbeddingStack
+
+```bash
+npx cdk deploy ${STACK_PREFIX}-Embedding \
+  --app "npx ts-node bin/demo-app.ts" \
+  -c enableEmbeddingServer=true \
+  -c embeddingAdSecretArn=$AD_SECRET_ARN \
+  -c embeddingAdUserName=Admin \
+  -c embeddingAdDomain=demo.local \
+  --require-approval never
+```
+
+#### Étape 3 : construire et pousser l'image Docker
+
+Si Docker n'est pas disponible sur l'EC2, utilisez CodeBuild.
+
+```bash
+# Récupérer l'URI du dépôt ECR
+ECR_URI=$(aws cloudformation describe-stacks \
+  --stack-name ${STACK_PREFIX}-Embedding \
+  --query 'Stacks[0].Outputs[?OutputKey==`EmbeddingEcrRepoUri`].OutputValue' \
+  --output text)
+
+# Construire avec CodeBuild (utilise docker/embed/buildspec.yml)
+# Compresser les sources en zip et les téléverser dans S3
+pushd docker/embed && zip -r /tmp/embed-source.zip . -x "node_modules/*" && popd
+aws s3 cp /tmp/embed-source.zip s3://<DATA_BUCKET>/codebuild/embed-source.zip
+
+# Créer et lancer le projet CodeBuild (première fois uniquement)
+aws codebuild start-build --project-name embed-image-builder --region ap-northeast-1
+```
+
+Si un environnement Docker est disponible, la construction directe est possible :
+
+```bash
+aws ecr get-login-password --region ap-northeast-1 | \
+  docker login --username AWS --password-stdin <ACCOUNT_ID>.dkr.ecr.ap-northeast-1.amazonaws.com
+docker build -t ${ECR_URI}:latest docker/embed/
+docker push ${ECR_URI}:latest
+```
+
+#### Étape 4 : créer le partage CIFS
+
+Définissez le mot de passe d'administration de FSx for ONTAP, puis créez le partage CIFS avec l'API REST.
+
+```bash
+# Définir le mot de passe d'administration FSx
+FS_ID=$(aws cloudformation describe-stacks --stack-name ${STACK_PREFIX}-Storage \
+  --query 'Stacks[0].Outputs[?OutputKey==`FileSystemId`].OutputValue' --output text)
+aws fsx update-file-system --file-system-id $FS_ID \
+  --ontap-configuration '{"FsxAdminPassword":"<ADMIN_PASSWORD>"}' \
+  --region ap-northeast-1
+
+# Récupérer l'UUID du SVM (pour l'API REST)
+MGMT_IP=$(aws fsx describe-file-systems --file-system-ids $FS_ID \
+  --query 'FileSystems[0].OntapConfiguration.Endpoints.Management.IpAddresses[0]' --output text)
+
+# Créer le partage CIFS avec l'API REST ONTAP depuis l'EC2 (via SSM)
+# Récupérer l'UUID du SVM
+SVM_UUID=$(curl -sk -u fsxadmin:<ADMIN_PASSWORD> \
+  "https://${MGMT_IP}/api/svm/svms" | python3 -c "import sys,json; print(json.load(sys.stdin)['records'][0]['uuid'])")
+
+# Créer le partage CIFS
+curl -sk -u fsxadmin:<ADMIN_PASSWORD> \
+  -X POST "https://${MGMT_IP}/api/protocols/cifs/shares" \
+  -H "Content-Type: application/json" \
+  -d "{\"svm\":{\"uuid\":\"${SVM_UUID}\"},\"name\":\"data\",\"path\":\"/data\"}"
+```
+
+#### Étape 5 : monter le partage CIFS et importer les données
+
+```bash
+# Se connecter à l'EC2 d'Embedding via SSM
+EMBED_INSTANCE_ID=$(aws cloudformation describe-stacks \
+  --stack-name ${STACK_PREFIX}-Embedding \
+  --query 'Stacks[0].Outputs[?OutputKey==`EmbeddingInstanceId`].OutputValue' --output text)
+
+# Monter le partage CIFS
+SMB_IP=$(aws fsx describe-storage-virtual-machines --storage-virtual-machine-ids $SVM_ID \
+  --query 'StorageVirtualMachines[0].Endpoints.Smb.IpAddresses[0]' --output text)
+
+sudo mkdir -p /mnt/cifs-data
+sudo mount -t cifs //${SMB_IP}/data /mnt/cifs-data \
+  -o user=Admin,password=<AD_PASSWORD>,domain=demo.local,iocharset=utf8
+
+# Importer les documents (même structure que demo-data/documents)
+sudo mkdir -p /mnt/cifs-data/{public,confidential,restricted}
+# Copier chaque document et son fichier .metadata.json
+```
+
+#### Étape 6 : mettre à jour la politique d'accès aux données d'OpenSearch Serverless
+
+Le rôle IAM de l'EC2 d'Embedding doit être ajouté à la politique d'accès aux données d'AOSS.
+
+```bash
+# Récupérer la version actuelle de la politique
+POLICY_VERSION=$(aws opensearchserverless get-access-policy \
+  --name "<COLLECTION_NAME>-dat" --type data \
+  --query 'accessPolicyDetail.policyVersion' --output text --region ap-northeast-1)
+
+# Mettre à jour la politique avec le rôle de l'EC2 d'Embedding ajouté
+# Ajouter "arn:aws:iam::<ACCOUNT_ID>:role/<prefix>-embedding-role" au tableau Principal
+aws opensearchserverless update-access-policy \
+  --name "<COLLECTION_NAME>-dat" --type data \
+  --policy-version "$POLICY_VERSION" \
+  --policy '<updated_policy_json>' \
+  --region ap-northeast-1
+```
+
+#### Étape 7 : exécuter le conteneur d'Embedding
+
+```bash
+# Récupérer l'image depuis ECR
+sudo aws ecr get-login-password --region ap-northeast-1 | \
+  sudo docker login --username AWS --password-stdin <ACCOUNT_ID>.dkr.ecr.ap-northeast-1.amazonaws.com
+sudo docker pull ${ECR_URI}:latest
+
+# Exécuter le conteneur
+sudo docker run -d --name embed-app \
+  -v /mnt/cifs-data:/opt/netapp/ai/data \
+  -v /tmp/embed-db:/opt/netapp/ai/db \
+  -e ENV_REGION=ap-northeast-1 \
+  -e ENV_OPEN_SEARCH_SERVERLESS_COLLECTION_NAME=<COLLECTION_NAME> \
+  -e ENV_EMBEDDING_MODEL_ID=amazon.titan-embed-text-v2:0 \
+  -e ENV_INDEX_NAME=bedrock-knowledge-base-default-index \
+  ${ECR_URI}:latest
+
+# Consulter les journaux
+sudo docker logs -f embed-app
+```
+
+### Structure de l'application d'Embedding
+
+```
+docker/embed/
+├── Dockerfile          # basé sur node:22-slim, inclut cifs-utils
+├── package.json        # AWS SDK v3, chokidar, dotenv
+├── tsconfig.json
+├── buildspec.yml       # définition de build pour CodeBuild
+├── .env                # variables d'environnement par défaut
+└── src/
+    ├── index.ts        # principal : analyse des documents → découpage en chunks → Embedding → indexation
+    └── oss-client.ts   # client OpenSearch Serverless avec signature SigV4 (authentification IMDS prise en charge)
+```
+
+### Flux de traitement
+
+1. Analyse récursive du répertoire monté en CIFS (.md, .txt, .html, etc.)
+2. Lecture des informations SID dans le fichier `.metadata.json` de chaque document
+3. Découpage du texte en chunks de 1000 caractères (chevauchement de 200 caractères)
+4. Génération de vecteurs de 1024 dimensions avec Bedrock Titan Embed Text v2
+5. Indexation dans OpenSearch Serverless au format compatible avec Bedrock KB
+6. Enregistrement des fichiers traités dans `processed.json` (traitement différentiel)
+
+Pour la conception détaillée du serveur d'Embedding, consultez [embedding-server-design.md](embedding-server-design.md).
 
 ---
 

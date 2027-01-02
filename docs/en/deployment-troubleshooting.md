@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../deployment-troubleshooting.md) | **English**
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../deployment-troubleshooting.md) for the complete content.
-
 This document covers known issues and their solutions when deploying to AWS environments.
 
 ---
@@ -1099,3 +1096,502 @@ new cdk.CfnOutput(this, 'VpcSubnetIds', { value: vpc.privateSubnets.map(s => s.s
 
 - Migrate to CDK constructs once CloudFormation support is added
 - Until then, consider adding Voice Agent deployment steps to `post-deploy-setup.sh`
+
+---
+
+## 20. Source Changes Not Reflected Due to Docker Layer Cache (Finding of 2026-06-08)
+
+### Symptoms
+
+After changing source code (under `docker/nextjs/src/`), rebuilding and deploying, the behavior does not change. The Lambda environment variables and image URI are updated, but the runtime behavior still matches the old code.
+
+### Cause
+
+`docker buildx build` reuses cached layers, and the `COPY . .` step reuses a layer that contains the old source files. This is especially likely under the following conditions:
+
+1. The `COPY package*.json ./` + `npm install` layers in the `Dockerfile` have not changed
+2. Layers from a previous build remain in the local Docker cache
+3. Cache files that are not excluded by `.dockerignore` interfere
+
+### Solution
+
+```bash
+# ✅ Rebuild with the --no-cache flag (recommended by default)
+docker buildx build --platform linux/amd64 \
+  --provenance=false --sbom=false --output type=docker \
+  --no-cache \
+  -t ${ECR_REGISTRY}/${ECR_REPO}:latest \
+  -f docker/nextjs/Dockerfile docker/nextjs
+```
+
+### Items to Include in the Procedure
+
+In addition to the build command above, adding the following four items to the procedure speeds up root-cause tracking:
+
+- Use `--no-cache` when the source changed (it can be omitted for dependency-only updates)
+- Record the ECR image digest after deployment (`aws ecr describe-images ... --query 'imageDetails[0].imageDigest'`)
+- Check the image URI applied to the Lambda function (`aws lambda get-function --query 'Code.ImageUri'`)
+- The full command set is in "3. WebApp Docker Build & Deploy" of [operations-runbook.md](operations-runbook.md)
+
+### Prevention
+
+1. Always use `--no-cache` when source code changes
+2. Delete the `docker/nextjs/.next/` cache beforehand
+3. After deployment, hard-reload the CloudFront URL in the browser (Ctrl+Shift+R)
+4. Check the version of the running code in the Lambda logs (for example, EMF metric timestamps)
+
+---
+
+## 21. SID Filter Comma-Separated Format Issue (Fixed 2026-06-08)
+
+### Symptoms
+
+When searching with Permission-aware RAG, documents that have metadata are excluded as "access denied", and an empty answer is returned.
+
+### Cause
+
+When Bedrock Knowledge Base stores metadata, it may return `allowed_group_sids`, defined as an array in `.metadata.json`, as a single comma-separated string:
+
+```json
+// Format defined in .metadata.json:
+{"metadataAttributes": {"allowed_group_sids": ["S-1-1-0", "S-1-5-21-xxx-512"]}}
+
+// Format returned by the KB:
+{"allowed_group_sids": "S-1-1-0,S-1-5-21-xxx-512"}
+```
+
+Before the fix, `parseDocumentSIDs()` could not parse this comma-separated format and treated the whole string as a single SID.
+
+### Fix
+
+The following fallback was added to `parseDocumentSIDs()` in `docker/nextjs/src/lib/rag-pipeline/sid-filter.ts`:
+
+```typescript
+// Support for the comma-separated format
+if (raw.includes(',')) {
+  return raw.split(',').map(s => s.trim().replace(/^"|"$/g, ''));
+}
+```
+
+### Fix Commit
+
+- `578435b` — `fix: SID filter — support comma-separated allowed_group_sids format`
+
+### Tests
+
+- A test case for the comma-separated format was added to `docker/nextjs/src/__tests__/rag-pipeline/sid-filter.test.ts`
+- A formal schema definition and a normalization function were added to `lib/schemas/metadata-schema.ts`
+
+### Lessons Learned
+
+1. The format in which Bedrock KB stores metadata can differ from the definition in `.metadata.json`
+2. Parse all formats exhaustively (array, comma-separated, JSON string, single value)
+3. Cover the format variations with property-based tests
+
+---
+
+## 22. S3 Vectors Filterable Metadata 2048 Bytes Limit (Discovered 2026-06-08)
+
+### Symptoms
+
+The KB Ingestion Job reaches `COMPLETE`, but many documents are reported in `numberOfDocumentsFailed`. The ingestion is treated as successful, but some documents are not added to the index.
+
+### Error Message
+
+```
+Encountered error: Invalid record for key '<chunk-id>': 
+Filterable metadata must have at most 2048 bytes 
+(Service: S3Vectors, Status Code: 400)
+```
+
+### Cause
+
+Amazon S3 Vectors limits the total size of **filterable metadata** attached to each chunk to **2048 bytes**. The limit is exceeded in the following cases:
+
+1. `allowed_group_sids` contains many long SIDs (for example, `S-1-5-21-1234567890-1234567890-1234567890-512`)
+2. Multiple metadata fields such as `category`, `owner` and `classification` are attached at the same time
+3. Metadata that Bedrock KB adds internally (such as `x-amz-bedrock-kb-chunk-id`) also counts toward the total
+
+### Impact
+
+- Affected documents do not appear in search results
+- The permission filter may wrongly conclude that "there are no accessible documents"
+- The ingestion job itself reaches `COMPLETE`, so the problem is easy to miss
+
+### Solution
+
+#### Option A: Reduce the Metadata Size
+
+```json
+// ❌ May exceed 2048 bytes (long SIDs × many)
+{
+  "metadataAttributes": {
+    "allowed_group_sids": [
+      "S-1-5-21-1234567890-1234567890-1234567890-512",
+      "S-1-5-21-1234567890-1234567890-1234567890-1001",
+      "S-1-5-21-1234567890-1234567890-1234567890-2200",
+      "S-1-5-21-1234567890-1234567890-1234567890-8100",
+      "S-1-1-0"
+    ],
+    "category": "healthcare",
+    "owner": "medical-department-team-alpha",
+    "classification": "confidential"
+  }
+}
+
+// ✅ Limit to group SIDs only to keep the size down
+{
+  "metadataAttributes": {
+    "allowed_group_sids": ["S-1-1-0", "S-1-5-21-xxx-512"],
+    "category": "healthcare"
+  }
+}
+```
+
+#### Option B: Switch to OpenSearch Serverless
+
+If the S3 Vectors limit is a problem, change `vectorStoreType` to `opensearch-serverless`. OpenSearch Serverless does not have this limit.
+
+```bash
+# Switch with a CDK context value
+npx cdk deploy --all -c vectorStoreType=opensearch-serverless
+```
+
+> **Note**: Switching the vector store requires re-creating the KB. Existing data is re-ingested.
+
+### Verification
+
+```bash
+# Check the failure reasons of the ingestion job
+aws bedrock-agent get-ingestion-job \
+  --knowledge-base-id $KB_ID \
+  --data-source-id $DS_ID \
+  --ingestion-job-id $JOB_ID \
+  --region ap-northeast-1 \
+  --query 'ingestionJob.failureReasons'
+
+# Check the number of failures
+aws bedrock-agent get-ingestion-job \
+  --knowledge-base-id $KB_ID \
+  --data-source-id $DS_ID \
+  --ingestion-job-id $JOB_ID \
+  --region ap-northeast-1 \
+  --query 'ingestionJob.statistics.numberOfDocumentsFailed'
+```
+
+### Prevention
+
+1. Calculate the total size of `.metadata.json` before running ingestion
+2. Limit `allowed_group_sids` to 3-5 groups at most
+3. Consider adding a size check to `validateMetadata()` in Metadata Schema Validation (`lib/schemas/metadata-schema.ts`)
+4. Alert on `numberOfDocumentsFailed > 0` after ingestion
+
+---
+
+## 23. Bedrock Agent foundationModel and Inference Profile (Updated 2026-07-19)
+
+### Symptoms
+
+One of the following errors occurs when invoking an Agent:
+
+```
+# Pattern A: using claude-3-haiku (LEGACY)
+Access denied. This Model is marked by provider as Legacy and you have not been
+actively using the model in the last 30 days.
+
+# Pattern B: using a base model ID (on-demand not supported)
+Invocation of model ID anthropic.claude-haiku-4-5-20251001-v1:0 with on-demand
+throughput isn't supported.
+
+# Pattern C: using an inference profile ID in CFn
+Access denied for operation 'AWS::Bedrock::Agent'.
+
+# Pattern D: using an inference profile ID via the API + insufficient IAM permissions
+Access denied while trying to create/update an agent using InferenceProfile
+jp.anthropic.claude-haiku-4-5-20251001-v1:0
+```
+
+### Quick Diagnostic Flow
+
+```
+1. Check the error message
+   ├─ "marked by provider as Legacy" → Pattern A → Step 2a
+   ├─ "on-demand throughput isn't supported" → Pattern B → Step 2b
+   ├─ "Access denied for operation 'AWS::Bedrock::Agent'" → Pattern C → Step 2c
+   └─ "using InferenceProfile" → Pattern D → Step 2d
+
+2a. Fix for Pattern A:
+    → Update the Agent's foundationModel to an inference profile (see Step 2 below)
+
+2b. Fix for Pattern B:
+    → Check available IDs with aws bedrock list-inference-profiles --region ap-northeast-1
+    → Use an ID with the jp.anthropic.* prefix
+
+2c. Fix for Pattern C:
+    → Create the Agent in CFn with an on-demand model (amazon.nova-lite-v1:0)
+    → After deployment, update it to an inference profile via the API (see the two-step pattern below)
+
+2d. Fix for Pattern D:
+    → Add 'arn:aws:bedrock:*:*:inference-profile/*' to the Agent IAM role
+    → Wait for IAM propagation (~15 seconds) and retry
+```
+
+### Causes and Solutions (Verified 2026-07-19)
+
+| Pattern | Cause | Solution |
+|---------|-------|----------|
+| A | `claude-3-haiku-20240307` became LEGACY and is blocked after 30 days of non-use | Migrate to an Inference Profile (cannot be restored) |
+| B | On-demand is not supported in ap-northeast-1 | Use a JP Inference Profile |
+| C | **CFn `AWS::Bedrock::Agent` does not accept inference profile IDs** | Create with an on-demand model, then update via the API (procedure below) |
+| D | The Agent IAM role has no `inference-profile/*` resource | Add the ARN to the IAM policy |
+
+**Correct two-step pattern (confirmed 2026-07):**
+
+```typescript
+// Step 1: CDK/CFn — create the Agent with an on-demand model (CFn constraint)
+const singleAgentModel = 'amazon.nova-lite-v1:0';  // ON_DEMAND, ACTIVE
+
+// IAM role: include inference-profile/* (for update_agent in Step 2)
+resources: [
+  `arn:aws:bedrock:${cdk.Aws.REGION}::foundation-model/*`,
+  'arn:aws:bedrock:*:*:inference-profile/*',
+],
+```
+
+```python
+# Step 2: post-deploy — update to an inference profile via the API
+import boto3
+client = boto3.client('bedrock-agent', region_name='ap-northeast-1')
+client.update_agent(
+    agentId='AGENT_ID',
+    agentName='...',
+    foundationModel='jp.anthropic.claude-haiku-4-5-20251001-v1:0',
+    instruction='...',
+    agentResourceRoleArn='...',
+)
+client.prepare_agent(agentId='AGENT_ID')
+# Update the alias routing to the latest version
+client.update_agent_alias(
+    agentId='AGENT_ID', agentAliasId='ALIAS_ID',
+    agentAliasName='updated', routingConfiguration=[]
+)
+```
+
+### Agent Alias Version Update
+
+After changing `foundationModel`, responses do not reflect the change if the Alias still points to an old version:
+
+```python
+# An empty routingConfiguration automatically creates and references the latest DRAFT version
+client.update_agent_alias(
+    agentId='AGENT_ID',
+    agentAliasId='ALIAS_ID',
+    agentAliasName='updated-alias',
+    routingConfiguration=[]  # Automatically creates the latest version
+)
+```
+
+### Inference Profiles Available in ap-northeast-1 (as of 2026-07)
+
+```
+jp.anthropic.claude-haiku-4-5-20251001-v1:0    # Haiku 4.5 (recommended: for Agents)
+jp.anthropic.claude-sonnet-4-5-20250929-v1:0   # Sonnet 4.5
+apac.anthropic.claude-sonnet-4-20250514-v1:0   # Sonnet 4
+jp.anthropic.claude-sonnet-4-6                  # Sonnet 4.6 (recommended: for Smart Routing)
+jp.anthropic.claude-opus-4-8                    # Opus 4.8 (recommended: for full-context)
+```
+
+### On-Demand Models Usable for Agent Creation in CFn (ap-northeast-1)
+
+```
+amazon.nova-lite-v1:0       # Recommended: lightweight, fast, for Agent creation
+amazon.nova-2-sonic-v1:0    # Voice support
+mistral.mistral-large-3-675b-instruct  # High accuracy
+```
+
+> **Important**: From 2026-07, all ACTIVE Anthropic models support `INFERENCE_PROFILE` only.
+> Anthropic models cannot be used with CFn `AWS::Bedrock::Agent` (on-demand not supported).
+> Create the Agent with an on-demand non-Anthropic model, then update it to an Anthropic inference profile via the API.
+
+---
+
+## 24. Agent Alias Routing Update (Workaround Without create_agent_version)
+
+### Symptoms
+
+After updating an Agent's `foundationModel` via the API, invoking it through the Alias still runs the old model. The `create_agent_version` API is not available in boto3/AWS CLI.
+
+### Cause
+
+An Agent Alias references a specific version number (for example, v1). Even after the DRAFT model is updated, the Alias routing keeps pointing to the existing version.
+
+### Solution
+
+Passing an **empty `routingConfiguration`** to `update_agent_alias` makes Bedrock automatically create a new version from DRAFT and attach it to the Alias:
+
+```python
+import boto3
+
+client = boto3.client('bedrock-agent', region_name='ap-northeast-1')
+
+# Step 1: Update the Agent's foundationModel
+agent = client.get_agent(agentId='AGENT_ID')['agent']
+client.update_agent(
+    agentId='AGENT_ID',
+    agentName=agent['agentName'],
+    foundationModel='anthropic.claude-3-haiku-20240307-v1:0',  # new model
+    instruction=agent['instruction'],
+    agentResourceRoleArn=agent['agentResourceRoleArn'],
+    # For a Supervisor: keep agentCollaboration='SUPERVISOR_ROUTER'
+)
+client.prepare_agent(agentId='AGENT_ID')
+
+# Step 2: Empty the Alias routing (automatic version creation)
+alias = client.get_agent_alias(agentId='AGENT_ID', agentAliasId='ALIAS_ID')
+client.update_agent_alias(
+    agentId='AGENT_ID',
+    agentAliasId='ALIAS_ID',
+    agentAliasName=alias['agentAlias']['agentAliasName'],
+    routingConfiguration=[]  # empty → Bedrock creates a new version from DRAFT
+)
+
+# Verify: the new version is reflected in the routing
+import time
+time.sleep(10)
+updated = client.get_agent_alias(agentId='AGENT_ID', agentAliasId='ALIAS_ID')
+print(updated['agentAlias']['routingConfiguration'])
+# → [{'agentVersion': '2'}] (new version number)
+```
+
+### Notes
+
+- `routingConfiguration=['DRAFT']` is rejected (DRAFT cannot be set on an Alias)
+- An empty list `[]` is accepted and the latest version is created automatically
+- For Multi-Agent, the Alias of each Collaborator must be updated in the same way
+- An Alias of a Collaborator that is in use (associated with a Supervisor) cannot be deleted (ConflictException)
+
+---
+
+## 25. CDK synth Uses Stale Compiled Output
+
+### Symptoms
+
+After editing a `.ts` file and running `cdk synth`, the template still contains old values.
+
+### Cause
+
+CDK runs TypeScript directly with `ts-node`, but it may prefer an existing `.js` file. If a `.js` file compiled earlier with `npx tsc` remains in a stale state, `cdk synth` loads it.
+
+### Solution
+
+```bash
+# Recompile TypeScript, then synth
+npx tsc && rm -rf cdk.out && npx cdk synth --quiet
+
+# Verify: the template reflects the correct values
+grep "FoundationModel" cdk.out/<stack-name>.template.json | sort -u
+```
+
+### Prevention
+
+- Always run `npx tsc` before `cdk synth`
+- In CI/CD pipelines, run `npx tsc && npx cdk synth` as a pair
+- Compare the timestamps of the `.js` and `.ts` files
+- Check the `outDir` setting in `tsconfig.json`: if it is not set, `.js` files are generated in the same directory as the `.ts` files. If `"outDir": "./dist"` is set, check under `dist/`. This project does not set `outDir` (because CDK runs through `ts-node`), but running `npx tsc` may leave `.js` files directly under the root
+
+---
+
+## 26. S3 Access Points Creation Fails (FAILED) on an AD-joined SVM (Verified 2026-07-19)
+
+### Symptoms
+
+After running `create-and-attach-s3-access-point`, the S3 Access Points Lifecycle moves from `CREATING` to `FAILED`. It fails for both WINDOWS users and UNIX users.
+
+### Cause
+
+On an AD-joined SVM, Amazon FSx for NetApp ONTAP (FSx for ONTAP) attempts to connect to the AD DC when creating S3 Access Points. If the AD DC is unreachable (deleted, IP changed, blocked by a security group, and so on), the creation of the S3 Access Points itself fails.
+
+**How to tell:**
+
+```bash
+# Check the AD configuration of the SVM
+aws fsx describe-storage-virtual-machines \
+  --storage-virtual-machine-ids svm-XXXX \
+  --query 'StorageVirtualMachines[0].ActiveDirectoryConfiguration' \
+  --region ap-northeast-1
+
+# If an AD DC IP is returned, check whether that IP is reachable
+# Check that TCP 53/88/389/445/636 are open in the security group
+```
+
+### Solution
+
+| Situation | Action |
+|-----------|--------|
+| The AD DC exists and is reachable | Create the S3 Access Points with a WINDOWS user (no domain prefix: `Admin`) |
+| The AD DC is unreachable (deleted/rebuilt) | Use another SVM that is not joined to AD, or force-delete CIFS from the SVM to leave AD (procedure: see the "CIFS Force-Delete and AD Re-Join" section of [operations-runbook.md](operations-runbook.md)) |
+| You want to test in a new environment | Deploy with CDK without setting `adPassword` → an SVM without AD is created → create the S3 Access Points with a UNIX user |
+
+### Relation to the Deployment Guide
+
+When specifying `existingSvmId` in `cdk.context.json`, check the AD join state of the SVM beforehand:
+
+```bash
+# Check the AD join state
+aws fsx describe-storage-virtual-machines \
+  --storage-virtual-machine-ids svm-XXXX \
+  --query 'StorageVirtualMachines[0].ActiveDirectoryConfiguration.SelfManagedActiveDirectoryConfiguration.DomainName' \
+  --output text --region ap-northeast-1
+# "None" → not joined to AD → a UNIX user is fine
+# A domain name is returned → joined to AD → check AD DC reachability
+```
+
+### CDK context Parameters
+
+| SVM state | Recommended `s3apUserType` | Recommended `s3apUserName` |
+|-----------|---------------------------|---------------------------|
+| Not joined to AD | `UNIX` (default) | `root` (default) |
+| Joined to AD + DC reachable | `WINDOWS` | `Admin` (no domain prefix) |
+| Joined to AD + DC unreachable | — | Use another SVM or leave AD |
+
+---
+
+## 27. Deployment Stops on cdk-nag AwsSolutions Errors (Finding of 2026-07-19)
+
+### Symptoms
+
+`npx cdk deploy --all` stops with `Found errors`, and no CloudFormation changeset is created.
+
+```
+[Error at /...-AI/AgentRole/Resource] AwsSolutions-IAM5[Resource::arn:aws:bedrock:*:*:inference-profile/*]:
+The IAM entity contains wildcard permissions...
+Found errors
+```
+
+### Cause
+
+`AwsSolutionsChecks` of `cdk-nag` is enabled, and an IAM wildcard is used without a NagSuppression, so synth fails.
+
+### Solution
+
+**Recommended for production**: add a NagSuppression to each resource:
+
+```typescript
+import { NagSuppressions } from 'cdk-nag';
+
+NagSuppressions.addResourceSuppressions(agentRole, [
+  {
+    id: 'AwsSolutions-IAM5',
+    reason: 'Agent needs access to all inference profiles for model invocation',
+    appliesTo: ['Resource::arn:aws:bedrock:*:*:inference-profile/*'],
+  },
+], true);
+```
+
+**Temporary workaround**: disable cdk-nag in `bin/demo-app.ts` (for testing and PoC purposes only):
+
+```typescript
+// Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+```
+
+> **Note**: In production, keep cdk-nag enabled and state the reason in each NagSuppression.

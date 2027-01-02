@@ -213,9 +213,33 @@ Der Anmeldebildschirm zeigt dynamisch Schaltflächen basierend auf den aktiviert
 | + OIDC | + "Mit {providerName} anmelden"-Schaltfläche |
 | + SAML + OIDC | + Beide Schaltflächen angezeigt |
 
+Der Anzeigename der Schaltfläche richtet sich nach dem Wert von `oidcProviderConfig.providerName`:
+
+| Wert von `providerName` | Schaltflächenanzeige |
+|----------------------|-----------|
+| `Auth0` | "Mit Auth0 anmelden" |
+| `Keycloak` | "Mit Keycloak anmelden" |
+| `Okta` | "Mit Okta anmelden" |
+| `EntraID` | "Mit EntraID anmelden" |
+
+
 > **Welche Schaltfläche sollten LDAP-Benutzer wählen?**
 >
 > Wählen Sie die Schaltfläche "Mit {providerName} anmelden". LDAP ist für die "Berechtigungsabfrage" zuständig, nicht für die "Authentifizierung". Benutzer müssen LDAP nicht kennen.
+>
+> ```
+> Authentifizierung (Benutzeraktion):  Anmeldung beim OIDC-IdP (Auth0/Keycloak/Okta usw.)
+>                              ↓
+> Berechtigungsabfrage (automatisch, transparent):  Identity Sync Lambda → LDAP Connector → OpenLDAP
+>                              ↓
+> Ergebnis:                  uid/gid/Gruppen werden automatisch in DynamoDB gespeichert
+> ```
+>
+> Das E-Mail/Passwort-Formular ist für Benutzer gedacht, die direkt in Cognito angelegt wurden. Melden sich OIDC/LDAP-Benutzer darüber an, wird der LDAP-Berechtigungsabfragepfad nicht ausgeführt.
+
+Anmeldebildschirm bei aktivierter AD Federation und OIDC Federation (SAML + OIDC Hybridkonfiguration):
+
+![Anmeldeseite (SAML + OIDC Hybrid)](../screenshots/signin-page-saml-oidc-hybrid.png)
 
 ### Muster C: OIDC + LDAP (OpenLDAP/FreeIPA + Keycloak)
 

@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../ui-specification.md) | **English** | [한국어](../ko/ui-specification.md) | [简体中文](../zh-CN/ui-specification.md) | [繁體中文](../zh-TW/ui-specification.md) | [Français](../fr/ui-specification.md) | [Deutsch](../de/ui-specification.md) | [Español](../es/ui-specification.md)
 
-<!-- i18n:abridged -->
 > **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../ui-specification.md) for the complete content.
 
 **Created**: 2026-03-26  
@@ -463,9 +462,27 @@ Response + Citation display
 
 ### Overview
 
-A feature that displays a card grid in the initial state of the chat area (when no user messages exist). In KB mode, 14 purpose-specific cards (document search, summary creation, etc.) are presented, and in Agent mode, 14 workflow cards (financial analysis, project management, presentation creation, etc.) are presented, allowing users to input prompts with a single click.
+A feature that displays a card grid in the initial state of the chat area (when no user messages exist). In KB mode, it presents 14 purpose-specific cards (document search, summary creation, etc.) and the industry-specific cards (21 industries × 3 cards, `INDUSTRY_CARDS`) that change with the "Industry" selection above the card list. In Agent mode, it presents 14 workflow cards (financial analysis, project management, presentation creation, etc.). Users can enter a prompt with one click.
 
 ![KB Mode Card Grid](../screenshots/kb-mode-cards-full.png)
+
+Selecting an industry switches the grid to that industry's 3 cards (find, draft, check). The next images were taken on a local development server (`next dev`) with mocked authentication. They are not from a deployed environment, and the accessible directories show 0 items.
+
+![Industry selector (general)](../screenshots/industry-selector-general-ja.png)
+
+![Industry cards (legal, Japanese)](../screenshots/industry-cards-legal-ja.png)
+
+![Industry cards (manufacturing, English)](../screenshots/industry-cards-manufacturing-en.png)
+
+These screens were taken in a deployed environment (ap-northeast-1, 2026-11-14) with the legal pack loaded by `demo-data/scripts/load-industry-pack.sh`. When the Legal department demo user asks for an NDA template from the "Extract contract clauses" card, `nda-template-standard.md`, which is limited to the Legal department and Domain Admins, is cited with a "Restricted" badge.
+
+![Industry cards (legal, deployed environment)](../screenshots/industry-live-legal-cards-ja.png)
+
+![Answer and citation for a Legal department user](../screenshots/industry-live-legal-allowed-ja.png)
+
+When a Development department demo user asks the same question, the only citation is `contract-review-guidelines.md`, which is open to everyone, and the answer says the NDA template was not found.
+
+![Answer and citation for a Development department user](../screenshots/industry-live-legal-denied-ja.png)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -1600,10 +1617,63 @@ See the [authentication and user management guide](auth-and-user-management.md#g
 
 | File | Role |
 |------|------|
-| `docker/nextjs/components/login-form.tsx` | Sign-in form (AD button added) |
+| `docker/nextjs/src/app/[locale]/signin/page.tsx` | Sign-in page (AdSignInSection integrated) |
+| `docker/nextjs/src/app/api/auth/ad-config/route.ts` | AD Federation configuration API (returns server-side environment variables) |
 | `docker/nextjs/src/app/api/auth/callback/route.ts` | OAuth callback API |
+| `docker/nextjs/src/app/api/auth/signin/route.ts` | Cognito USER_PASSWORD_AUTH sign-in API |
 | `docker/nextjs/src/messages/{locale}.json` | Translation files (`signin` namespace) |
 
+### Deployment Verification Notes (verification completed 2026-04-01)
+
+Implementation points confirmed by deployment verification in an actual AWS environment are summarized below.
+
+#### Retrieving the AD configuration through an API
+
+The settings needed to display the AD sign-in button (`COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, etc.) are retrieved through a server-side API (`/api/auth/ad-config`), not through `NEXT_PUBLIC_*` environment variables. In the Lambda Web Adapter environment, `NEXT_PUBLIC_*` values are not included in the client bundle, so the settings are fetched from the API at runtime.
+
+```typescript
+// AdSignInSection: fetch the configuration through the API in useEffect
+useEffect(() => {
+  fetch('/api/auth/ad-config')
+    .then(res => res.ok ? res.json() : null)
+    .then(data => { if (data?.enabled) setAdConfig(data); })
+    .catch(() => {});
+}, []);
+```
+
+#### CALLBACK_URL environment variable for the OAuth callback
+
+In the Lambda Web Adapter environment, `request.url` is `http://0.0.0.0:3000/...`, so `NextResponse.redirect(new URL("/path", request.url))` redirects to `0.0.0.0:3000`. The redirect target is built from the base URL in the `CALLBACK_URL` environment variable.
+
+```typescript
+// callback/route.ts
+const baseUrl = CALLBACK_URL
+  ? new URL(CALLBACK_URL).origin
+  : new URL(request.url).origin;
+```
+
+#### USER_PASSWORD_AUTH + SECRET_HASH
+
+With `enableAdFederation=true`, the User Pool Client is created with `generateSecret: true`, so the USER_PASSWORD_AUTH flow must also send `SECRET_HASH`. It is calculated with HMAC-SHA256 from the `COGNITO_CLIENT_SECRET` environment variable.
+
+```typescript
+// signin/route.ts
+const clientSecret = process.env.COGNITO_CLIENT_SECRET;
+if (clientSecret) {
+  secretHash = crypto
+    .createHmac('sha256', clientSecret)
+    .update(username + clientId)
+    .digest('base64');
+}
+```
+
+#### Compiling the Post-Auth Trigger Lambda with esbuild
+
+If the AD Sync Lambda (TypeScript) is deployed as-is with `lambda.Code.fromAsset`, the Node.js runtime cannot run the `.ts` file and fails with `Cannot find module 'index'`. Either add esbuild bundling options to the CDK `Code.fromAsset`, or precompile with the following command.
+
+```bash
+npx esbuild index.ts --bundle --platform=node --target=node22 --outfile=index.js --external:@aws-sdk/*
+```
 
 ---
 

@@ -138,7 +138,7 @@ Laut Dokumentation fügt die aufrufende Anwendung, wenn ein KB eine Zugriffskont
 
 ### 4.2 Verifizierungspunkte (vor der Migration zu bestätigen)
 
-Alle folgenden Punkte sind **nicht verifiziert** und bestimmen die Migrationsfähigkeit. Project-context-Annahmen sind daneben vermerkt.
+**[hypothesis]** Alle folgenden Punkte sind **nicht verifiziert** und bestimmen die Migrationsfähigkeit. Die daneben vermerkten Annahmen sind die Überlegungen dieses Projekts, keine Messungen. Die Bedeutung der Kategorien steht in der [Richtlinie zu Evidenzkategorien](../evidence-policy.md).
 
 | # | Verifizierungselement | Projektannahme | Risiko |
 |---|----------------------|----------------|--------|

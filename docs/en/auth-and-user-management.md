@@ -259,6 +259,10 @@ The button label is determined by the `oidcProviderConfig.providerName` value:
 >
 > The email/password form is for users created directly in Cognito. If OIDC/LDAP users sign in via this form, the LDAP permission retrieval path will not execute.
 
+When both AD Federation and OIDC Federation are enabled, the sign-in page (SAML + OIDC hybrid configuration):
+
+![Sign-in page (SAML + OIDC Hybrid)](../screenshots/signin-page-saml-oidc-hybrid.png)
+
 ### Pattern C: OIDC + LDAP (OpenLDAP/FreeIPA + Keycloak)
 
 ```json

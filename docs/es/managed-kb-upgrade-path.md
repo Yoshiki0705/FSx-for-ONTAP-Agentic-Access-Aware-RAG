@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | [English](../en/managed-kb-upgrade-path.md) | [한국어](../ko/managed-kb-upgrade-path.md) | [简体中文](../zh-CN/managed-kb-upgrade-path.md) | [繁體中文](../zh-TW/managed-kb-upgrade-path.md) | [Français](../fr/managed-kb-upgrade-path.md) | [Deutsch](../de/managed-kb-upgrade-path.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../managed-kb-upgrade-path.md) para el contenido completo.
 
 **Fecha de creación**: 2026-06-18
 **Región objetivo**: ap-northeast-1 (Tokio) — Managed KB está disponible en la región de Tokio (GA 2026-06-17)
@@ -280,7 +278,49 @@ Para los detalles de los requisitos de auditoría, vea [Diseño de gobernanza y 
 
 ---
 
-## 6. Lista de verificación (resumen)
+## 6. Actualización del estado de la validación (2026-07-19)
+
+### Hallazgos de la validación E2E de la configuración actual
+
+La validación E2E de despliegue del 2026-07-19 confirmó lo siguiente. Esto afecta a las condiciones previas al considerar la migración a Managed KB.
+
+| Hallazgo | Impacto en Managed KB |
+|----------|------------------------|
+| **S3 AP + SVM unida a AD**: la creación del S3 AP falla (FAILED) cuando el AD DC es inalcanzable | Es muy probable que el conector S3 de Managed KB tenga la misma restricción. Considerarlo en la validación V1 |
+| **Permission Filter (Fail-Closed)**: un documento sin el metadato `allowed_group_sids` se rechaza de inmediato | También con Managed KB debe mantenerse el Fail-Closed del lado de la aplicación. Aunque se use `listContains` en el lado del KB, se conserva la capa de reautorización del lado de la aplicación |
+| **Inference Profile obligatorio**: todos los modelos Anthropic ACTIVE solo admiten `INFERENCE_PROFILE` | Managed KB + Agentic Retriever también requieren un Inference Profile para invocar el modelo. Incluya `inference-profile/*` en la política IAM |
+| **API Retrieve de Bedrock KB**: los metadatos se devuelven en `retrievalResults[].metadata` | El `managedSearchConfiguration.filter` de Managed KB y la verificación actual del lado de la aplicación pueden usarse de forma complementaria |
+
+### Estado actual de la decisión de migración
+
+```
+Phase A (validación de conexión): V1 FAIL
+  - V1 S3 AP → conector S3 de Managed KB: ❌ FAIL (validado 2026-07-19)
+    → Managed KB (type=MANAGED) no acepta el tipo de fuente de datos S3
+    → Error: "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB solo admite su propio conector Managed Data Source
+  - V2 preservación del metadato allowed_group_sids: ❓ no se puede validar por el FAIL de V1
+Phase B (validación de autorización): bloqueada (V1 FAIL)
+Phase C (validación de auditoría): bloqueada (V1 FAIL)
+```
+
+**Decisión (2026-07-19)**: **V1 FAIL — conservar la configuración actual**
+
+Managed KB no puede usar directamente un FSx for ONTAP S3 Access Point como fuente de datos.
+Esto es incompatible con la arquitectura básica de este proyecto (FSx for ONTAP → S3 AP → KB).
+
+**Opciones futuras**:
+
+1. **Conservar la configuración actual (recomendado)**: Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + filtrado SID del lado de la aplicación
+2. **Investigar el conector de datos de Managed KB**: hacer seguimiento de si Managed KB admitirá S3 AP en el futuro
+3. **Configuración híbrida**: usar Managed KB para algunas consultas (multi-hop, razonamiento complejo) y sincronizar los datos de FSx con DataSync. Sin embargo, DataSync tiene un retardo de sincronización de minutos (ejecución programada: intervalo mínimo de 1 hora; duración de la tarea: de varios minutos a decenas de minutos según el volumen de datos), por lo que no es adecuado para casos de uso que requieren tiempo real. La propagación oportuna de los cambios de ACL también es un reto
+
+> **Note**: El propio Managed KB funciona con normalidad (se confirmó que un KB creado con `type: MANAGED` pasa al estado ACTIVE).
+> La restricción existe únicamente en la "compatibilidad del tipo de fuente de datos".
+
+---
+
+## 7. Lista de verificación (resumen)
 
 Supere todos los siguientes elementos antes de la decisión de viabilidad de la migración.
 
@@ -298,7 +338,7 @@ Supere todos los siguientes elementos antes de la decisión de viabilidad de la 
 
 ---
 
-## 7. Documentos relacionados
+## 8. Documentos relacionados
 
 | Documento | Contenido |
 |-----------|-----------|
