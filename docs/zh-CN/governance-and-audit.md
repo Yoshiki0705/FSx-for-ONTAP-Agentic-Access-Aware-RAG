@@ -21,6 +21,7 @@
 
 所有 RAG 搜索请求记录以下信息。
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -77,6 +78,7 @@
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Agent 模式审计日志
 
@@ -180,6 +182,7 @@
 
 ### Guardrails 示例策略
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -215,6 +218,7 @@
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### 按数据分类的控制
 

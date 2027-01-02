@@ -23,6 +23,7 @@ Dieses Dokument organisiert das Audit-Log-Design, das Governance-Framework und d
 
 Die folgenden Informationen werden für alle RAG-Suchanfragen aufgezeichnet.
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -79,6 +80,7 @@ Die folgenden Informationen werden für alle RAG-Suchanfragen aufgezeichnet.
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Agent-Modus-Audit-Log
 
@@ -182,6 +184,7 @@ Guardrails-Konfiguration aktiviert mit `enableGuardrails=true`:
 
 ### Guardrails-Beispielrichtlinie
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -217,6 +220,7 @@ Guardrails-Konfiguration aktiviert mit `enableGuardrails=true`:
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Kontrollen nach Datenklassifizierung
 

@@ -154,6 +154,9 @@ aws bedrock-agent get-ingestion-job \
 
 ### 검증 쿼리
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 샘플 문서가 일본어이므로 질의도 일본어 그대로 둡니다: `糖尿病の臨床ガイドライン`는 「당뇨병 임상 가이드라인」라는 뜻입니다.
+
 ```bash
 # 업종별 검색 테스트
 aws bedrock-agent-runtime retrieve \
@@ -163,6 +166,7 @@ aws bedrock-agent-runtime retrieve \
   --retrieval-configuration '{"vectorSearchConfiguration":{"numberOfResults":3}}' \
   --query 'retrievalResults[].metadata.allowed_group_sids'
 ```
+<!-- allow:source-language:end -->
 
 ### 대상 업종과 SID 매핑
 

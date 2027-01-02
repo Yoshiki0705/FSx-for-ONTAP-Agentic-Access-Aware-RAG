@@ -233,6 +233,9 @@ aws dynamodb get-item --table-name ${USER_ACCESS_TABLE} \
 
 ### 透過 curl 進行 SID 過濾驗證
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`会社の売上はいくらですか？` 的意思是「公司的營收是多少？」。
+
 ```bash
 LAMBDA_URL=$(aws cloudformation describe-stacks --stack-name ${STACK_PREFIX}-WebApp --region ap-northeast-1 \
   --query 'Stacks[0].Outputs[?OutputKey==`LambdaFunctionUrl`].OutputValue' --output text)
@@ -253,6 +256,7 @@ curl -s -X POST "${LAMBDA_URL}api/bedrock/kb/retrieve" \
   -d '{"query":"会社の売上はいくらですか？","userId":"user@example.com","knowledgeBaseId":"'${KB_ID}'"}' \
   | python3 -c "import sys,json;fl=json.load(sys.stdin).get('filterLog',{});print(f'  {fl.get(\"allowedDocuments\",0)}/{fl.get(\"totalDocuments\",0)} documents allowed')"
 ```
+<!-- allow:source-language:end -->
 
 ### 錄製重點
 

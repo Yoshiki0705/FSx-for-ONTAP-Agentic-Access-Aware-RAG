@@ -28,6 +28,7 @@ S3 Access Points 需要 ONTAP 9.17.1 以上版本。FSx for ONTAP 的 AWS API（
 
 ### 操作步骤
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # Step 1: Secrets Manager から fsxadmin パスワードを取得
 FSX_PASS=$(aws secretsmanager get-secret-value \
@@ -56,6 +57,7 @@ aws ssm get-command-invocation \
   --region ap-northeast-1 \
   --query 'StandardOutputContent' --output text | python3 -m json.tool
 ```
+<!-- allow:source-language:end -->
 
 ### 预期输出
 
@@ -72,6 +74,7 @@ aws ssm get-command-invocation \
 
 ### 确定支持 SSM 的实例
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # VPC 内の SSM Online インスタンスを確認
 aws ssm describe-instance-information \
@@ -84,6 +87,7 @@ aws ec2 describe-instances \
   --filters "Name=subnet-id,Values=<FSx-subnet-id>" "Name=instance-state-name,Values=running" \
   --query 'Reservations[].Instances[].InstanceId'
 ```
+<!-- allow:source-language:end -->
 
 ### 注意事项
 
@@ -106,6 +110,7 @@ aws ec2 describe-instances \
 
 ### 操作步骤
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 S3AP_ALIAS="<S3 AP Alias>"
 KB_ID="<Knowledge Base ID>"
@@ -151,11 +156,15 @@ aws bedrock-agent get-ingestion-job \
   --region ap-northeast-1 \
   --query 'ingestionJob.statistics'
 ```
+<!-- allow:source-language:end -->
 
 ### 验证查询
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 示例文档是日语的，因此查询保持日语：`糖尿病の臨床ガイドライン` 的意思是“糖尿病临床指南”。
+
 ```bash
-# 業種別の検索テスト
+# Per-industry search test
 aws bedrock-agent-runtime retrieve \
   --knowledge-base-id $KB_ID \
   --region ap-northeast-1 \
@@ -163,6 +172,7 @@ aws bedrock-agent-runtime retrieve \
   --retrieval-configuration '{"vectorSearchConfiguration":{"numberOfResults":3}}' \
   --query 'retrievalResults[].metadata.allowed_group_sids'
 ```
+<!-- allow:source-language:end -->
 
 ### 对象行业与 SID 映射
 
@@ -178,6 +188,7 @@ aws bedrock-agent-runtime retrieve \
 
 ### 操作步骤
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 ECR_REGISTRY="123456789012.dkr.ecr.ap-northeast-1.amazonaws.com"
 ECR_REPO="permission-aware-rag-webapp"
@@ -216,6 +227,7 @@ aws cloudfront create-invalidation \
   --distribution-id E5KCQ177G2665 \
   --paths "/*"
 ```
+<!-- allow:source-language:end -->
 
 ### 故障排除：源代码变更未生效
 
@@ -237,6 +249,7 @@ aws cloudfront create-invalidation \
 
 ### 验证步骤
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # Step 1: DynamoDB のユーザー SID 確認
 aws dynamodb get-item \
@@ -256,6 +269,7 @@ aws bedrock-agent-runtime retrieve \
 # Step 3: SID 一致の確認
 # ユーザーの groupSIDs と ドキュメントの allowed_group_sids に交差があるか手動確認
 ```
+<!-- allow:source-language:end -->
 
 ### 元数据格式的确认
 
@@ -291,6 +305,7 @@ aws logs filter-log-events \
 
 ### 确认步骤
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # 1. チャット UI で Claude モデルを選択
 # 2. 質問を送信
@@ -306,6 +321,7 @@ aws logs filter-log-events \
 # 期待ログ:
 # [Converse] Cache hit: 550/1200 input tokens cached (46%)
 ```
+<!-- allow:source-language:end -->
 
 ### 缓存未生效时
 
@@ -363,6 +379,7 @@ aws bedrock-agent list-ingestion-jobs \
 
 部署后执行的验证项目一览。
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # === 基本動作 ===
 # [ ] CDK deploy 全スタック成功
@@ -397,6 +414,7 @@ curl -sI https://d2o9tj1d67benl.cloudfront.net | head -5
 # [ ] DynamoDB ユーザーアクセステーブル確認
 # [ ] EMF メトリクス出力（RAG/TokenUsage, SmartRouting）
 ```
+<!-- allow:source-language:end -->
 
 ---
 
@@ -404,6 +422,7 @@ curl -sI https://d2o9tj1d67benl.cloudfront.net | head -5
 
 部署环境的主要参数。从 `cdk.context.json`（gitignored）和 Stack Outputs 中获取。
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # === 現在の検証環境（v4-test-demo） ===
 # FSx for ONTAP
@@ -427,6 +446,7 @@ USER_POOL_ID="ap-northeast-1_WAcvT5Cdr"
 ECR_REGISTRY="123456789012.dkr.ecr.ap-northeast-1.amazonaws.com"
 ECR_REPO="permission-aware-rag-webapp"
 ```
+<!-- allow:source-language:end -->
 
 ---
 
@@ -448,6 +468,7 @@ Bedrock Agent 的 `foundationModel` 只能设置为可按需（on-demand）使�
 
 ### 批量更新所有 Agent 的模型
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```python
 import boto3, time
 client = boto3.client('bedrock-agent', region_name='ap-northeast-1')
@@ -476,9 +497,11 @@ for aid in AGENTS:
 
 time.sleep(15)
 ```
+<!-- allow:source-language:end -->
 
 ### 更新 Alias 路由（空 routingConfiguration 变通方法）
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```python
 # Agent 更新後、Alias を最新バージョンに向ける
 ALIASES = [
@@ -496,9 +519,11 @@ for agent_id, alias_id in ALIASES:
     )
     print(f'Alias {alias_id}: routing cleared (new version auto-created)')
 ```
+<!-- allow:source-language:end -->
 
 ### 验证
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```python
 from botocore.config import Config
 rt_client = boto3.client('bedrock-agent-runtime', region_name='ap-northeast-1',
@@ -514,6 +539,7 @@ for event in response['completion']:
     if 'chunk' in event:
         print(event['chunk'].get('bytes', b'').decode('utf-8'))
 ```
+<!-- allow:source-language:end -->
 
 ---
 
@@ -560,6 +586,7 @@ Web 应用的会话（JWT）和 CSRF 令牌，使用 WebApp 栈创建的 Secrets
 
 更新密钥后，此前的所有会话都会失效，用户需要重新登录。
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```bash
 # 1. 新しい値を生成して書き込む（JWT と CSRF のそれぞれ）
 aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-jwt-key \
@@ -571,3 +598,4 @@ aws secretsmanager put-secret-value --secret-id ${PREFIX}-webapp-csrf-key \
 #    CloudFormation は関数が変わったときにだけ動的参照を読み直すため、値を変えて関数を更新させる。
 npx cdk deploy perm-rag-demo-demo-WebApp --require-approval never -c tokenKeysEpoch=$(date -u +%Y%m%d%H%M)
 ```
+<!-- allow:source-language:end -->

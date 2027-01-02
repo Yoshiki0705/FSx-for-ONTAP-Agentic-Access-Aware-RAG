@@ -24,7 +24,7 @@
 ### 架构
 
 ```
-ブラウザ → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.js (standalone)
+Browser → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.js (standalone)
 ```
 
 ### 技术栈
@@ -524,19 +524,19 @@ Agent 模式的 Agent 运行在 Amazon Bedrock AgentCore Runtime 上。Agent 的
 ### 架构
 
 ```
-Agent Directory / チャット画面
-  -> /api/bedrock/*（応答の形は以前と同じ。画面の変更なし）
-     作成・編集・削除: DynamoDB ${prefix}-agent-definitions（状態は常に PREPARED）
-     実行: InvokeAgentRuntime（定義・メッセージ・ログイン中の userId を payload で渡す）
+Agent Directory / chat screen
+  -> /api/bedrock/* (same response shapes as before; no screen changes)
+     create, edit, delete: DynamoDB ${prefix}-agent-definitions (status is always PREPARED)
+     run: InvokeAgentRuntime (definition, message, signed-in userId in the payload)
   -> AgentCore Runtime（docker/agentcore-agent、Python / Strands Agents、arm64）
-       Strands Agent（定義のモデルと指示）
-       +-- search_documents(query, max_results)   ← モデルが見る引数はこの 2 つだけ
+       Strands Agent (model and instruction from the definition)
+       +-- search_documents(query, max_results)   <- the only arguments the model sees
             -> SigV4 -> agent-tools Gateway（AWS_IAM、MCP）
             -> permission-search Lambda
-                 +-- KB Retrieve（max_results の 3 倍を取得）
-                 +-- DynamoDB user-access（ユーザーの SID）
-                 +-- filterByPermissions（sid-filter.ts、KB モードと同じ実装）
-                 +-- 許可された文書だけを返す
+                 +-- KB Retrieve (3x max_results)
+                 +-- DynamoDB user-access (the user's SIDs)
+                 +-- filterByPermissions (sid-filter.ts, same code as KB mode)
+                 +-- return allowed documents only
 ```
 
 多 Agent（`enableMultiAgent`）通过 Strands 的 agents-as-tools 运行。团队的监督 Agent 把各协作 Agent（默认团队为检索、分析、输出 3 个）作为工具调用。团队定义保存在 DynamoDB `${prefix}-agent-teams` 中。
@@ -834,12 +834,12 @@ MonitoringConstruct (in WebAppStack)
 作为 `DemoWebAppStack` 内的 `MonitoringConstruct` 实现。仅在 `enableMonitoring=true` 时创建资源。
 
 ```bash
-# 監視機能を有効化してデプロイ
+# Deploy with monitoring enabled
 npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableMonitoring=true \
   -c monitoringEmail=ops@example.com
 
-# AgentCore Observabilityも有効化
+# Also enable AgentCore Observability
 npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableMonitoring=true \
   -c monitoringEmail=ops@example.com \
@@ -948,11 +948,11 @@ Authentication Flow
 ### 架构
 
 ```
-ブラウザ (Registry Tab)
-  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry データプレーン (Agent_Registry_Region)
-  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry データプレーン
-  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry データプレーン + Bedrock Agent API (デプロイリージョン)
-  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry コントロールプレーン
+Browser (Registry Tab)
+  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry data plane (Agent_Registry_Region)
+  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry data plane
+  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry data plane + Bedrock Agent API (deployment Region)
+  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry control plane
 ```
 
 ### 数据流
@@ -1000,7 +1000,7 @@ Registry 标签页通过 React Error Boundary 和独立的 Zustand 存储（`use
 ```
 cdk.context.json                    CDK Deploy Time
   embeddingModel ──────► EmbeddingModelRegistry ──► KBConfigStrategy
-  multimodalKbMode ─┘        (モデルカタログ)          (モデル非依存KB構成)
+  multimodalKbMode ─┘        (model catalog)          (model-independent KB config)
                                                           │
                               ┌───────────────────────────┤
                               ▼                           ▼
@@ -1060,8 +1060,8 @@ cdk.context.json                    CDK Deploy Time
 Runtime (Lambda / Next.js)
   User Input ──► Bedrock API (with guardrailIdentifier)
                     │
-                    ├─► Standalone Guardrails チェック
-                    └─► Organizational Safeguards チェック（自動適用）
+                    ├─► Standalone Guardrails check
+                    └─► Organizational Safeguards check (applied automatically)
                     │
                     ▼
               guardrailTrace
@@ -1114,9 +1114,9 @@ Guardrails 服务发生故障时采用 Fail-Open 策略，优先保证聊天功�
 ### 架构（Phase 1: 基于 REST）
 
 ```
-ブラウザ (マイク) → POST /api/voice/stream → Bedrock Converse API (音声→テキスト)
-                                              → KB/Agent RAG パイプライン
-                                              → テキスト + 音声レスポンス → ブラウザ
+Browser (microphone) → POST /api/voice/stream → Bedrock Converse API (speech → text)
+                                              → KB/Agent RAG pipeline
+                                              → text + audio response → Browser
 ```
 
 ### 主要组件
@@ -1153,10 +1153,10 @@ Guardrails 服务发生故障时采用 Fail-Open 策略，优先保证聊天功�
 ### 架构
 
 ```
-Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Policy API
-                         ↓ allowed=true → アクション実行
-                         ↓ allowed=false → ブロック + 違反ログ（EMF）
-                         ↓ エラー → fail-open: 実行継続 / fail-closed: ブロック
+Before an Agent action → PolicyEvaluationMiddleware → AgentCore Policy API
+                         ↓ allowed=true → run the action
+                         ↓ allowed=false → block + violation log (EMF)
+                         ↓ error → fail-open: continue / fail-closed: block
 ```
 
 ### 主要组件
@@ -1198,8 +1198,8 @@ Lambda 不进行 NFS 挂载，只通过 ONTAP REST API / FSx API 进行操作。
 ```
 EventBridge Scheduler (5分間隔)
   └→ Lambda: capacity_monitor
-       ├→ ONTAP REST API: ボリューム使用率取得
-       ├→ FSx API: ファイルシステム容量取得
+       ├→ ONTAP REST API: get volume utilization
+       ├→ FSx API: get file system capacity
        └→ 閾値超過 → 自動拡張 + SNS 通知
 
 手動 / API Gateway
@@ -1207,18 +1207,18 @@ EventBridge Scheduler (5分間隔)
        ├→ Lambda: discover (SnapMirror 関係検出)
        ├→ Lambda: discover_shares (CIFS/NFS 共有検出)
        ├→ Lambda: final_transfer → check_transfer (Map: 並列)
-       ├→ Lambda: break (SnapMirror ブレーク)
+       ├→ Lambda: break (SnapMirror break)
        ├→ Lambda: recreate_shares (DR 側共有再作成)
        └→ Lambda: validate (状態検証)
 
-手動 / アプリ
+Manual / application
   └→ Lambda: ontap_api_executor
-       └→ ONTAP REST API: 任意の管理操作 (セキュリティ制御付き)
+       └→ ONTAP REST API: arbitrary management operations (with security controls)
 
-EventBridge / アプリ
+EventBridge / application
   └→ Lambda: data_preprocessor
-       ├→ S3 Access Point: ソースデータ一覧
-       ├→ ONTAP REST API: メタデータ (ACL等) 収集
+       ├→ S3 Access Point: list source data
+       ├→ ONTAP REST API: collect metadata (ACLs etc.)
        └→ S3: 処理結果出力
 ```
 
@@ -1339,7 +1339,7 @@ Gateway 与 KB 检索用的 Gateway 分开建立（`DemoSfnToolsGatewayStack`）
 npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
   -c enableSfnTools=true \
   -c sfnFailoverArn=arn:aws:states:<region>:<account>:stateMachine:<standard-workflow>
-# 書き込みを有効化し、operator ロールだけに許可する場合
+# To enable write ops for an operator role only:
 #   -c enableSfnWriteOps=true -c sfnWriteOpsRolePattern=snapmirror-operator
 ```
 

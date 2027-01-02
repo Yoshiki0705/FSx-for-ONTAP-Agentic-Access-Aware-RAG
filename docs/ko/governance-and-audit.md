@@ -23,6 +23,7 @@
 
 모든 RAG 검색 요청에 대해 다음 정보가 기록됩니다.
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -79,6 +80,7 @@
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Agent 모드 감사 로그
 
@@ -182,6 +184,7 @@
 
 ### Guardrails 샘플 정책
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -217,6 +220,7 @@
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### 데이터 분류별 제어
 

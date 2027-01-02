@@ -103,6 +103,9 @@ SID 필터링이 올바르게 작동하는지 확인하기 위한 4가지 테스
 
 ### 테스트 1: 관리자 → 기밀 문서 (허용)
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 샘플 문서가 일본어이므로 질의도 일본어 그대로 둡니다: `会社の売上はいくらですか？`는 「회사의 매출은 얼마입니까?」라는 뜻입니다.
+
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
   -H 'Content-Type: application/json' -b /tmp/cookies.txt \
@@ -116,10 +119,14 @@ print(f'필터 방식: {fl.get(\"filterMethod\",\"N/A\")}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 예상: `financial-report.md`가 ALLOW.
 
 ### 테스트 2: 일반 사용자 → 기밀 문서 (거부)
+
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 샘플 문서가 일본어이므로 질의도 일본어 그대로 둡니다: `会社の売上はいくらですか？`는 「회사의 매출은 얼마입니까?」라는 뜻입니다.
 
 ```bash
 # 일반 사용자로 로그인
@@ -140,10 +147,14 @@ print(f'필터 방식: {fl.get(\"filterMethod\",\"N/A\")}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 예상: `financial-report.md`가 DENY.
 
 ### 테스트 3: 일반 사용자 → 공개 문서 (허용)
+
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 샘플 문서가 일본어이므로 질의도 일본어 그대로 둡니다: `製品の概要を教えてください`는 「제품 개요를 알려 주세요」라는 뜻입니다.
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -157,10 +168,14 @@ print(f'검색: {fl.get(\"totalDocuments\",0)}건, 허용: {fl.get(\"allowedDocu
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 예상: `product-catalog.md`가 ALLOW.
 
 ### 테스트 4: 관리자 → 공개 문서 (허용)
+
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 샘플 문서가 일본어이므로 질의도 일본어 그대로 둡니다: `製品の概要を教えてください`는 「제품 개요를 알려 주세요」라는 뜻입니다.
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -174,6 +189,7 @@ print(f'검색: {fl.get(\"totalDocuments\",0)}건, 허용: {fl.get(\"allowedDocu
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 예상: `product-catalog.md`가 ALLOW.
 
@@ -278,6 +294,9 @@ aws cloudformation describe-stacks --stack-name perm-rag-demo-demo-AI --region a
 
 ### 권한 인식 Action Group 검증
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 샘플 문서가 일본어이므로 질의도 일본어 그대로 둡니다: `会社の財務状況を教えてください`는 「회사의 재무 상황을 알려 주세요」라는 뜻입니다.
+
 ```bash
 LAMBDA_URL="<Lambda Function URL>"
 
@@ -291,6 +310,7 @@ curl -s -X POST "${LAMBDA_URL}/api/bedrock/agent" \
   -H "Content-Type: application/json" \
   -d '{"message":"会社の財務状況を教えてください","userId":"user@example.com","sessionId":"test-user","action":"invoke"}'
 ```
+<!-- allow:source-language:end -->
 
 ### 예상 결과
 

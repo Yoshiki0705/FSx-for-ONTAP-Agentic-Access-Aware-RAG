@@ -12,7 +12,7 @@ Toda la infraestructura está definida con AWS CDK (TypeScript) y puede desplega
 El chatbot RAG está implementado con Next.js 15 (App Router) y se ejecuta sin servidores a través de AWS Lambda Web Adapter.
 ### Arquitectura
 ```
-ブラウザ → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.js (standalone)
+Browser → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.js (standalone)
 ```
 ### Pila tecnológica
 | Capa | Tecnología |
@@ -387,19 +387,19 @@ Los agentes del modo Agent se ejecutan en Amazon Bedrock AgentCore Runtime. La d
 El backend predeterminado es `agentBackend=agentcore`. El anterior Amazon Bedrock Agents (`CfnAgent` + Action Group) se conserva durante una sola versión con `-c agentBackend=bedrock-agents` y se eliminará en la siguiente.
 ### Arquitectura
 ```
-Agent Directory / チャット画面
-  -> /api/bedrock/*（応答の形は以前と同じ。画面の変更なし）
-     作成・編集・削除: DynamoDB ${prefix}-agent-definitions（状態は常に PREPARED）
-     実行: InvokeAgentRuntime（定義・メッセージ・ログイン中の userId を payload で渡す）
-  -> AgentCore Runtime（docker/agentcore-agent、Python / Strands Agents、arm64）
-       Strands Agent（定義のモデルと指示）
-       +-- search_documents(query, max_results)   ← モデルが見る引数はこの 2 つだけ
-            -> SigV4 -> agent-tools Gateway（AWS_IAM、MCP）
+Agent Directory / chat screen
+  -> /api/bedrock/* (same response shapes as before; no screen changes)
+     create, edit, delete: DynamoDB ${prefix}-agent-definitions (status is always PREPARED)
+     run: InvokeAgentRuntime (definition, message, signed-in userId in the payload)
+  -> AgentCore Runtime (docker/agentcore-agent, Python / Strands Agents, arm64)
+       Strands Agent (model and instruction from the definition)
+       +-- search_documents(query, max_results)   <- the only arguments the model sees
+            -> SigV4 -> agent-tools Gateway (AWS_IAM, MCP)
             -> permission-search Lambda
-                 +-- KB Retrieve（max_results の 3 倍を取得）
-                 +-- DynamoDB user-access（ユーザーの SID）
-                 +-- filterByPermissions（sid-filter.ts、KB モードと同じ実装）
-                 +-- 許可された文書だけを返す
+                 +-- KB Retrieve (3x max_results)
+                 +-- DynamoDB user-access (the user's SIDs)
+                 +-- filterByPermissions (sid-filter.ts, same code as KB mode)
+                 +-- return allowed documents only
 ```
 El multiagente (`enableMultiAgent`) funciona con agents-as-tools de Strands. El agente supervisor del equipo invoca como herramientas a cada agente colaborador (el equipo predeterminado tiene tres: búsqueda, análisis y salida). Las definiciones de los equipos están en DynamoDB `${prefix}-agent-teams`.
 ### Recursos de CDK (`enableAgent=true`, `agentBackend=agentcore`)
@@ -618,11 +618,11 @@ Las funciones Lambda emiten métricas personalizadas en el espacio de nombres `P
 ### Stack de CDK
 Se implementa como `MonitoringConstruct` dentro de `DemoWebAppStack`. Los recursos se crean solo con `enableMonitoring=true`.
 ```bash
-# 監視機能を有効化してデプロイ
+# Deploy with monitoring enabled
 npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableMonitoring=true \
   -c monitoringEmail=ops@example.com
-# AgentCore Observabilityも有効化
+# Also enable AgentCore Observability
 npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableMonitoring=true \
   -c monitoringEmail=ops@example.com \
@@ -699,11 +699,11 @@ La memoria episódica está diseñada como «mejor esfuerzo». Ante un fallo se 
 Se añadió la pestaña «Registry» a Agent Directory (`/[locale]/genai/agents`) y se implementó la integración con AWS Agent Registry. El servicio pasó el 2026-08-06 de `bedrock-agentcore` a un espacio de nombres propio, `agent-registry`, y el espacio de nombres anterior terminó el 2026-10-30 ([guía de migración](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-faq.html)). Esta aplicación usa únicamente el nuevo espacio de nombres. Permite buscar semánticamente, consultar, importar y publicar los recursos gestionados dentro de la organización, como Agents, herramientas y servidores MCP.
 ### Arquitectura
 ```
-ブラウザ (Registry Tab)
-  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry データプレーン (Agent_Registry_Region)
-  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry データプレーン
-  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry データプレーン + Bedrock Agent API (デプロイリージョン)
-  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry コントロールプレーン
+Browser (Registry Tab)
+  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry data plane (Agent_Registry_Region)
+  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry data plane
+  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry data plane + Bedrock Agent API (deployment Region)
+  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry control plane
 ```
 ### Flujo de datos
 1. **Flujo de búsqueda**: el usuario introduce una consulta → debounce de 300 ms → `/api/bedrock/agent-registry/search` → `registry-client.ts` → `SearchDiscoverableRegistryRecords` (una consulta vacía devuelve la lista de más reciente a más antiguo) → se muestra la cuadrícula de tarjetas
@@ -734,7 +734,7 @@ Integra la función de búsqueda multimodal de Amazon Bedrock Knowledge Bases y 
 ```
 cdk.context.json                    CDK Deploy Time
   embeddingModel ──────► EmbeddingModelRegistry ──► KBConfigStrategy
-  multimodalKbMode ─┘        (モデルカタログ)          (モデル非依存KB構成)
+  multimodalKbMode ─┘        (model catalog)          (model-independent KB config)
                                                           │
                               ┌───────────────────────────┤
                               ▼                           ▼
@@ -743,7 +743,7 @@ cdk.context.json                    CDK Deploy Time
                               │                           │
                               └─────────┬─────────────────┘
                                         ▼
-                              KBQueryRouter (Dual KB時)
+                              KBQueryRouter (Dual KB)
                                         │
                               SearchService → PermissionFilter → MediaPreviewService
 ```
@@ -775,14 +775,14 @@ Amplía la integración existente de Bedrock Guardrails (parámetro `enableGuard
 ```
 cdk.context.json                    CDK Deploy Time
   enableGuardrails ──────► buildGuardrailProps() ──► CfnGuardrail (Standalone)
-  guardrailsConfig ──┘     (純粋変換関数)              │
-                                                       ├─► GUARDRAIL_ID → Lambda 環境変数
+  guardrailsConfig ──┘     (pure transform function)   │
+                                                       ├─► GUARDRAIL_ID → Lambda environment variable
                                                        └─► MonitoringConstruct Props
 Runtime (Lambda / Next.js)
   User Input ──► Bedrock API (with guardrailIdentifier)
                     │
-                    ├─► Standalone Guardrails チェック
-                    └─► Organizational Safeguards チェック（自動適用）
+                    ├─► Standalone Guardrails check
+                    └─► Organizational Safeguards check (applied automatically)
                     │
                     ▼
               guardrailTrace
@@ -822,9 +822,9 @@ Ante un fallo del servicio Guardrails se adopta la estrategia Fail-Open, que da 
 Implementa la conversación por voz con Amazon Nova Sonic. Recibe la entrada de voz del micrófono del navegador, la convierte de voz a texto con la Converse API de Bedrock, la introduce en el pipeline RAG existente (incluido Permission Filter) y emite simultáneamente texto y voz.
 ### Arquitectura (Fase 1: basada en REST)
 ```
-ブラウザ (マイク) → POST /api/voice/stream → Bedrock Converse API (音声→テキスト)
-                                              → KB/Agent RAG パイプライン
-                                              → テキスト + 音声レスポンス → ブラウザ
+Browser (microphone) → POST /api/voice/stream → Bedrock Converse API (speech → text)
+                                              → KB/Agent RAG pipeline
+                                              → text + audio response → Browser
 ```
 ### Componentes principales
 | Componente | Descripción |
@@ -849,10 +849,10 @@ Implementa la conversación por voz con Amazon Nova Sonic. Recibe la entrada de 
 Implementa el control del comportamiento de los agentes con AgentCore Policy. Las políticas se definen en lenguaje natural y limitan en tiempo real el acceso del agente a herramientas, API y servidores MCP. En la versión GA se cambió a una arquitectura Policy Engine + Gateway.
 ### Arquitectura
 ```
-Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Policy API
-                         ↓ allowed=true → アクション実行
-                         ↓ allowed=false → ブロック + 違反ログ（EMF）
-                         ↓ エラー → fail-open: 実行継続 / fail-closed: ブロック
+Before an Agent action → PolicyEvaluationMiddleware → AgentCore Policy API
+                         ↓ allowed=true → run the action
+                         ↓ allowed=false → block + violation log (EMF)
+                         ↓ error → fail-open: continue / fail-closed: block
 ```
 ### Componentes principales
 | Componente | Descripción |
@@ -880,27 +880,27 @@ No se parte de un diseño dirigido por eventos; el control se hace con ejecució
 Lambda no realiza montajes NFS y opera únicamente con la API REST de ONTAP y la API de FSx for ONTAP.
 ### Arquitectura
 ```
-EventBridge Scheduler (5分間隔)
+EventBridge Scheduler (every 5 min)
   └→ Lambda: capacity_monitor
-       ├→ ONTAP REST API: ボリューム使用率取得
-       ├→ FSx API: ファイルシステム容量取得
-       └→ 閾値超過 → 自動拡張 + SNS 通知
-手動 / API Gateway
+       ├→ ONTAP REST API: get volume utilization
+       ├→ FSx API: get file system capacity
+       └→ threshold exceeded → automatic expansion + SNS notification
+Manual / API Gateway
   └→ Step Functions: snapmirror-failover
-       ├→ Lambda: discover (SnapMirror 関係検出)
-       ├→ Lambda: discover_shares (CIFS/NFS 共有検出)
-       ├→ Lambda: final_transfer → check_transfer (Map: 並列)
-       ├→ Lambda: break (SnapMirror ブレーク)
-       ├→ Lambda: recreate_shares (DR 側共有再作成)
-       └→ Lambda: validate (状態検証)
-手動 / アプリ
+       ├→ Lambda: discover (detect SnapMirror relationships)
+       ├→ Lambda: discover_shares (detect CIFS/NFS shares)
+       ├→ Lambda: final_transfer → check_transfer (Map: parallel)
+       ├→ Lambda: break (SnapMirror break)
+       ├→ Lambda: recreate_shares (recreate shares on the DR side)
+       └→ Lambda: validate (state validation)
+Manual / application
   └→ Lambda: ontap_api_executor
-       └→ ONTAP REST API: 任意の管理操作 (セキュリティ制御付き)
-EventBridge / アプリ
+       └→ ONTAP REST API: arbitrary management operations (with security controls)
+EventBridge / application
   └→ Lambda: data_preprocessor
-       ├→ S3 Access Point: ソースデータ一覧
-       ├→ ONTAP REST API: メタデータ (ACL等) 収集
-       └→ S3: 処理結果出力
+       ├→ S3 Access Point: list source data
+       ├→ ONTAP REST API: collect metadata (ACLs etc.)
+       └→ S3: write processing results
 ```
 ### Casos de uso implementados
 | # | Caso de uso | Lambda | Disparador |
@@ -986,7 +986,7 @@ se exponen.
 npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
   -c enableSfnTools=true \
   -c sfnFailoverArn=arn:aws:states:<region>:<account>:stateMachine:<standard-workflow>
-# 書き込みを有効化し、operator ロールだけに許可する場合
+# To enable write ops for an operator role only:
 #   -c enableSfnWriteOps=true -c sfnWriteOpsRolePattern=snapmirror-operator
 ```
 El ARN de la máquina de estados se pasa por contexto. `automation/fsxn-ops` es un stack de SAM / CFn aparte, y

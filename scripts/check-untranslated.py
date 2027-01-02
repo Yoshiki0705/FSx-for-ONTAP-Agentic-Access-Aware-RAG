@@ -15,8 +15,8 @@
 行ごとの除外ではなく領域にしたのは、表の行の中に HTML コメントを置くと
 読者に見えてしまうため。
 
-対象は `docs/en/` のみ。ティア 3（ko / zh-CN / zh-TW / fr / de / es）は部分訳が
-方針なので、この検査の範囲外であることを実行時に出力する。
+対象は 7 言語すべて。コードフェンスの中（コメント、出力ラベル、図の文字）も見る。
+日本語のまま残す例（日本語のサンプル文書に合わせたクエリなど）は、フェンスごと領域で囲む。
 
 使用方法:
     python3 scripts/check-untranslated.py
@@ -69,12 +69,13 @@ def check_file(path: str, lines: list[str], pattern: re.Pattern = CJK) -> list[s
         if ALLOW_END in line:
             in_allow = False
             continue
-        if in_fence or in_allow:
+        if in_allow:
             continue
         # 言語スイッチャは他言語名を含む
         if '🌐' in line:
             continue
-        # リンクの表示名（[日本語](...) など）は除いて判定する
+        # リンクの表示名（[日本語](...) など）は除いて判定する。
+        # コードフェンスの中も見る（コメントや出力ラベルが日本語のまま残る形を検出するため）。
         if pattern.search(LINK_TEXT.sub('', line)):
             problems.append(f'{path}:{n}: 未翻訳の原文が残っています: {line.strip()[:80]}')
     # 閉じ忘れた許可領域は、以降のすべてを検査対象から外す。
@@ -104,7 +105,9 @@ def selftest() -> int:
     cases = {
         '英語だけなら通る': (['# Title', 'This is English.'], 0),
         '日本語の地の文は落ちる': (['# Title', 'これは日本語です。'], 1),
-        'コードフェンス内の日本語は対象外': (['```', '# 日本語のコメント', '```'], 0),
+        'コードフェンス内の日本語も落ちる': (['```', '# 日本語のコメント', '```'], 1),
+        '許可領域で囲んだフェンスは通る':
+            ([f'<!-- {ALLOW_START} -->', '```', '# 日本語のクエリ', '```', f'<!-- {ALLOW_END} -->'], 0),
         'リンクの表示名は対象外': (['See [日本語版](../x.md) for details.'], 0),
         '許可領域の中は対象外':
             ([f'<!-- {ALLOW_START} -->', '| key | ADでサインイン | Sign in |',

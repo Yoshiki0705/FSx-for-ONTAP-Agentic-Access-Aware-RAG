@@ -63,7 +63,7 @@ Where source-language text is intentional — i18n key tables, language names sh
 <!-- allow:source-language:end -->
 ```
 
-A region rather than a per-line marker, because an HTML comment inside a table row is visible to readers. **An unclosed region is itself a violation**: leaving it open excludes everything after it and the detector goes quiet.
+A region rather than a per-line marker, because an HTML comment inside a table row is visible to readers. The check also reads the inside of code fences (comments, output labels, diagram text); text that must stay Japanese, such as a query matching the Japanese sample documents, is wrapped together with its whole fence. **An unclosed region is itself a violation**: leaving it open excludes everything after it and the detector goes quiet.
 
 `--report` prints per-language coverage. **That table is not written into a document as a fixed value:** it would then depend on a human to update, and nobody would notice when it went stale.
 

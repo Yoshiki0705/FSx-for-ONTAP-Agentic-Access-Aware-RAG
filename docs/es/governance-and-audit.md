@@ -22,6 +22,7 @@ Este documento organiza el diseño de registros de auditoría, el marco de gober
 
 La siguiente información se registra para todas las solicitudes de búsqueda RAG.
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -78,6 +79,7 @@ La siguiente información se registra para todas las solicitudes de búsqueda RA
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Registro de auditoría del modo Agent
 
@@ -181,6 +183,7 @@ Configuración de Guardrails habilitada con `enableGuardrails=true`:
 
 ### Política de muestra de Guardrails
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -216,6 +219,7 @@ Configuración de Guardrails habilitada con `enableGuardrails=true`:
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Controles por clasificación de datos
 

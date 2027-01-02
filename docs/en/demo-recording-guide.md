@@ -233,9 +233,8 @@ aws dynamodb get-item --table-name ${USER_ACCESS_TABLE} \
 
 ### SID Filtering Verification via curl
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `会社の売上はいくらですか？` means "What is the company's revenue?".
-<!-- allow:source-language:end -->
 
 ```bash
 LAMBDA_URL=$(aws cloudformation describe-stacks --stack-name ${STACK_PREFIX}-WebApp --region ap-northeast-1 \
@@ -257,6 +256,7 @@ curl -s -X POST "${LAMBDA_URL}api/bedrock/kb/retrieve" \
   -d '{"query":"会社の売上はいくらですか？","userId":"user@example.com","knowledgeBaseId":"'${KB_ID}'"}' \
   | python3 -c "import sys,json;fl=json.load(sys.stdin).get('filterLog',{});print(f'  {fl.get(\"allowedDocuments\",0)}/{fl.get(\"totalDocuments\",0)} documents allowed')"
 ```
+<!-- allow:source-language:end -->
 
 ### Recording Points
 

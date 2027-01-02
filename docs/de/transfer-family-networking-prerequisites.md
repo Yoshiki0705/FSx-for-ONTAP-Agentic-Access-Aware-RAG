@@ -55,11 +55,11 @@ Wenn nicht angegeben, ist der Zugriff von `0.0.0.0/0` zugelassen.
 ### Partner-Zugriffspfad
 
 ```
-外部パートナー
+External Partner
     │
-    ▼ (インターネット)
+    ▼ (Internet)
 ┌─────────────────────┐
-│ AWS VPN / Direct    │  ← パートナーVPN接続
+│ AWS VPN / Direct    │  ← Partner VPN connection
 │ Connect             │
 └──────────┬──────────┘
            │
@@ -87,9 +87,9 @@ Wenn nicht angegeben, ist der Zugriff von `0.0.0.0/0` zugelassen.
 ### Partner-Zugriffspfad
 
 ```
-外部パートナー
+External Partner
     │
-    ▼ (インターネット)
+    ▼ (Internet)
 ┌─────────────────────┐
 │ Transfer Family     │
 │ PUBLIC Endpoint     │
@@ -148,8 +148,8 @@ Kommunikation zwischen Transfer Family und dem FSx for ONTAP S3 Access Point:
 │                                  ▼                                        │
 │  ┌──────────────────────────────────────────────────────────────────┐    │
 │  │ S3 Access Point (v4testkbsync-...-ext-s3alias)                    │    │
-│  │ • S3 互換 API インターフェース                                      │    │
-│  │ • データは FSx for ONTAP 上に存在（S3 にコピーされない）                 │    │
+│  │ • S3-compatible API interface                                      │    │
+│  │ • Data resides on FSx for ONTAP (not copied to S3)                    │    │
 │  └──────────────────────────────┬───────────────────────────────────┘    │
 │                                  │ FSx for ONTAP Data Plane                   │
 │                                  ▼                                        │
@@ -163,7 +163,7 @@ Kommunikation zwischen Transfer Family und dem FSx for ONTAP S3 Access Point:
 │  └──────────────────────────────────────────────────────────────────┘    │
 │                                                                            │
 │  ┌──────────────────────────────────────────────────────────────────┐    │
-│  │ Lambda Functions (同一 VPC 内に配置)                               │    │
+│  │ Lambda Functions (deployed in the same VPC)                        │    │
 │  │                                                                    │    │
 │  │  ┌─────────────────────┐    ┌─────────────────────────────┐      │    │
 │  │  │ Ingestion Trigger   │    │ Metadata Generator          │      │    │

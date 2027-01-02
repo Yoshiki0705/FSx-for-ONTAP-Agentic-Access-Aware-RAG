@@ -84,8 +84,8 @@ Records what was learned from implementing and verifying Bedrock Prompt Caching 
 
 **Verification method**:
 ```bash
-# Anthropic Token Counter API（利用可能な場合）
-# または手動でテキストを count_tokens エンドポイントに送信
+# Anthropic Token Counter API (where available)
+# Or send the text to the count_tokens endpoint by hand
 ```
 
 #### Hypothesis 2: Limits of cacheControl support in the Converse API
@@ -94,8 +94,8 @@ Records what was learned from implementing and verifying Bedrock Prompt Caching 
 
 **Verification method**:
 ```bash
-# 直接 InvokeModel API (Messages API 形式) で cache point を指定して呼び出し
-# Converse API ではなく Messages API での検証
+# Call the InvokeModel API directly (Messages API format) with a cache point
+# Verify with the Messages API, not the Converse API
 ```
 
 #### Hypothesis 3: Cache key mismatch in the stateless Lambda environment
@@ -117,9 +117,9 @@ In particular:
 
 **Verification method**:
 ```bash
-# us-east-1 リージョンで直接 anthropic.claude-sonnet-4-6 を呼び出し
-# (us-east-1 では on-demand が可能な場合がある)
-# 結果を比較
+# Call anthropic.claude-sonnet-4-6 directly in us-east-1
+# (on-demand may be possible in us-east-1)
+# Compare the results
 ```
 
 ---

@@ -621,21 +621,21 @@ interface InfoBannerProps {
 {
   "cards": {
     "categories": {
-      "all": "すべて",
+      "all": "All",
       "search": "検索",
       "summary": "要約",
       "learning": "学習",
       "analysis": "分析",
       "output": "資料作成",
       "financial": "財務",
-      "project": "プロジェクト",
+      "project": "Project",
       "hr": "人事",
       "presentation": "資料作成",
       "approval": "申請・稟議",
       "minutes": "議事録",
-      "report": "レポート",
+      "report": "Report",
       "contract": "契約",
-      "onboarding": "オンボーディング"
+      "onboarding": "Onboarding"
     },
     "kb": {
       "docSearch": { "title": "...", "description": "...", "prompt": "..." },
@@ -670,23 +670,23 @@ interface InfoBannerProps {
       "onboarding": { "title": "...", "description": "...", "prompt": "..." }
     },
     "infoBanner": {
-      "directoriesCount": "{count}個のディレクトリにアクセス可能",
-      "showDetails": "詳細を表示",
-      "hideDetails": "詳細を隠す",
-      "user": "ユーザー",
-      "role": "ロール",
+      "directoriesCount": "Access to {count} directories",
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "user": "User",
+      "role": "Role",
       "sid": "SID",
-      "directories": "ディレクトリ",
+      "directories": "Directories",
       "permissions": "権限",
-      "read": "読み取り",
-      "write": "書き込み",
+      "read": "Read",
+      "write": "Write",
       "execute": "実行",
       "available": "可能",
       "unavailable": "不可"
     },
     "favorites": {
-      "addToFavorites": "お気に入りに追加",
-      "removeFromFavorites": "お気に入りから削除"
+      "addToFavorites": "Add to favorites",
+      "removeFromFavorites": "Remove from favorites"
     }
   }
 }
@@ -877,11 +877,11 @@ function extractFilePath(s3Uri: string, fileName: string): string {
 function getAccessLevelLabel(accessLevel: string): string {
   switch (accessLevel) {
     case 'public':
-      return '全員アクセス可';
+      return 'Accessible to all';
     case 'confidential':
-      return '管理者のみ';
+      return 'Admins only';
     case 'restricted':
-      return '特定グループ';
+      return 'Specific groups';
     // 新增存取等級:
     case 'internal':
       return '社内限定';
@@ -1117,11 +1117,11 @@ AgentDirectoryPage (page.tsx)
 可在 CDK 部署時以選用參數啟用的企業級 Agent 管理功能群。
 ### 啟用方式
 ```bash
-# Agent共有機能を有効化
+# Enable Agent sharing feature
 npx cdk deploy --all -c enableAgentSharing=true
-# Agent定期実行機能を有効化
+# Enable Agent scheduled execution feature
 npx cdk deploy --all -c enableAgentSchedules=true
-# 両方を有効化
+# Enable both
 npx cdk deploy --all -c enableAgent=true -c enableAgentSharing=true -c enableAgentSchedules=true
 ```
 ### 5 項功能
@@ -1245,7 +1245,7 @@ https://{COGNITO_DOMAIN}.auth.{COGNITO_REGION}.amazoncognito.com/oauth2/authoriz
 #### 經由 API 取得 AD 設定
 顯示 AD 登入按鈕所需的設定（`COGNITO_DOMAIN`、`COGNITO_CLIENT_ID` 等），不是以 `NEXT_PUBLIC_*` 環境變數，而是經由伺服器端 API（`/api/auth/ad-config`）取得。在 Lambda Web Adapter 環境中，`NEXT_PUBLIC_*` 不會包含在用戶端 bundle 內，因此採用在執行階段從 API 取得的方式。
 ```typescript
-// AdSignInSection: useEffectでAPI経由で設定を取得
+// AdSignInSection: fetch the configuration through the API in useEffect
 useEffect(() => {
   fetch('/api/auth/ad-config')
     .then(res => res.ok ? res.json() : null)

@@ -11,7 +11,7 @@ This document describes the procedures for verifying that the system is function
 Confirm that all 6 stacks are in `CREATE_COMPLETE` or `UPDATE_COMPLETE` status.
 
 ```bash
-# projectNameに合わせてプレフィックスを変更（例: perm-rag-demo）
+# Change the prefix to match projectName (for example: perm-rag-demo)
 aws cloudformation list-stacks \
   --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE \
   --query 'StackSummaries[?starts_with(StackName, `perm-rag-demo`)].{Name:StackName,Status:StackStatus}' \
@@ -34,7 +34,7 @@ aws cloudformation list-stacks \
 After deployment, retrieve the resource IDs from CloudFormation outputs for use in subsequent verification steps.
 
 ```bash
-# スタックプレフィックス（cdk.context.jsonのprojectName-environmentに合わせる）
+# Stack prefix (match projectName-environment in cdk.context.json)
 STACK_PREFIX="perm-rag-demo-demo"
 
 # CloudFront URL
@@ -68,11 +68,11 @@ echo "KB ID:      ${KB_ID}"
 ## 3. Web Application HTTP Verification
 
 ```bash
-# サインインページが200を返すことを確認
+# Confirm that the sign-in page returns 200
 curl -s -o /dev/null -w "HTTP %{http_code}, Size: %{size_download} bytes\n" \
   "${LAMBDA_URL}/ja/signin"
 
-# CloudFront経由
+# Through CloudFront
 curl -s -o /dev/null -w "HTTP %{http_code}\n" "${CF_URL}/ja/signin"
 ```
 
@@ -83,13 +83,13 @@ Expected result: `HTTP 200` with a non-zero Content-Length.
 ## 4. Authentication Verification
 
 ```bash
-# サインイン（admin）
+# Sign in (admin)
 curl -s -X POST "${CF_URL}/api/auth/signin" \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin@example.com","password":"DemoAdmin123!"}' \
   -c /tmp/cookies.txt | python3 -m json.tool
 
-# セッション確認
+# Check the session
 curl -s "${CF_URL}/api/auth/session" -b /tmp/cookies.txt | python3 -m json.tool
 ```
 
@@ -103,9 +103,8 @@ Four test cases to confirm that SID filtering is working correctly.
 
 ### Test 1: Administrator → Confidential Document (ALLOW)
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `会社の売上はいくらですか？` means "What is the company's revenue?".
-<!-- allow:source-language:end -->
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -115,22 +114,22 @@ curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
 import sys, json
 r = json.load(sys.stdin)
 fl = r.get('filterLog', {})
-print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocuments\",0)}件, 拒否: {fl.get(\"deniedDocuments\",0)}件')
-print(f'フィルタ方式: {fl.get(\"filterMethod\",\"N/A\")}')
+print(f'Retrieved: {fl.get(\"totalDocuments\",0)}, Allowed: {fl.get(\"allowedDocuments\",0)}, Denied: {fl.get(\"deniedDocuments\",0)}')
+print(f'Filter method: {fl.get(\"filterMethod\",\"N/A\")}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 Expected: `financial-report.md` is ALLOW.
 
 ### Test 2: General User → Confidential Document (DENY)
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `会社の売上はいくらですか？` means "What is the company's revenue?".
-<!-- allow:source-language:end -->
 
 ```bash
-# 一般ユーザーでサインイン
+# Sign in as a regular user
 curl -s -X POST "${CF_URL}/api/auth/signin" \
   -H 'Content-Type: application/json' \
   -d '{"username":"user@example.com","password":"DemoUser123!"}' \
@@ -143,19 +142,19 @@ curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
 import sys, json
 r = json.load(sys.stdin)
 fl = r.get('filterLog', {})
-print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocuments\",0)}件, 拒否: {fl.get(\"deniedDocuments\",0)}件')
-print(f'フィルタ方式: {fl.get(\"filterMethod\",\"N/A\")}')
+print(f'Retrieved: {fl.get(\"totalDocuments\",0)}, Allowed: {fl.get(\"allowedDocuments\",0)}, Denied: {fl.get(\"deniedDocuments\",0)}')
+print(f'Filter method: {fl.get(\"filterMethod\",\"N/A\")}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 Expected: `financial-report.md` is DENY.
 
 ### Test 3: General User → Public Document (ALLOW)
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `製品の概要を教えてください` means "Tell me about the product overview".
-<!-- allow:source-language:end -->
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -165,18 +164,18 @@ curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
 import sys, json
 r = json.load(sys.stdin)
 fl = r.get('filterLog', {})
-print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocuments\",0)}件, 拒否: {fl.get(\"deniedDocuments\",0)}件')
+print(f'Retrieved: {fl.get(\"totalDocuments\",0)}, Allowed: {fl.get(\"allowedDocuments\",0)}, Denied: {fl.get(\"deniedDocuments\",0)}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 Expected: `product-catalog.md` is ALLOW.
 
 ### Test 4: Administrator → Public Document (ALLOW)
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `製品の概要を教えてください` means "Tell me about the product overview".
-<!-- allow:source-language:end -->
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -186,10 +185,11 @@ curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
 import sys, json
 r = json.load(sys.stdin)
 fl = r.get('filterLog', {})
-print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocuments\",0)}件')
+print(f'Retrieved: {fl.get(\"totalDocuments\",0)}, Allowed: {fl.get(\"allowedDocuments\",0)}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 Expected: `product-catalog.md` is ALLOW.
 
@@ -221,18 +221,18 @@ With the combination of CloudFront OAC + Lambda Function URL IAM authentication,
 Procedure for updating the Lambda container image after frontend code changes.
 
 ```bash
-# 変数設定（環境に合わせて変更）
+# Set variables (change to match your environment)
 ACCOUNT_ID="<ACCOUNT_ID>"
 FUNCTION_NAME="<LAMBDA_FUNCTION_NAME>"
 DISTRIBUTION_ID="<CLOUDFRONT_DISTRIBUTION_ID>"
 IMAGE_TAG="v$(date +%Y%m%d-%H%M%S)"
 
-# 1. ECR認証
+# 1. Authenticate to ECR
 aws ecr get-login-password --region ap-northeast-1 | \
   docker login --username AWS --password-stdin \
   ${ACCOUNT_ID}.dkr.ecr.ap-northeast-1.amazonaws.com
 
-# 2. Dockerイメージビルド & プッシュ
+# 2. Build and push the Docker image
 docker build --no-cache \
   -t permission-aware-rag-webapp:${IMAGE_TAG} \
   -f docker/nextjs/Dockerfile docker/nextjs/
@@ -243,7 +243,7 @@ docker tag permission-aware-rag-webapp:${IMAGE_TAG} \
 docker push \
   ${ACCOUNT_ID}.dkr.ecr.ap-northeast-1.amazonaws.com/permission-aware-rag-webapp:${IMAGE_TAG}
 
-# 3. Lambda関数のイメージ更新
+# 3. Update the Lambda function image
 aws lambda update-function-code \
   --function-name ${FUNCTION_NAME} \
   --image-uri ${ACCOUNT_ID}.dkr.ecr.ap-northeast-1.amazonaws.com/permission-aware-rag-webapp:${IMAGE_TAG} \
@@ -252,7 +252,7 @@ aws lambda update-function-code \
 aws lambda wait function-updated \
   --function-name ${FUNCTION_NAME} --region ap-northeast-1
 
-# 4. コンテナリフレッシュ（古いコンテナキャッシュを強制更新）
+# 4. Refresh the containers (force-replace the old container cache)
 aws lambda put-function-concurrency \
   --function-name ${FUNCTION_NAME} --region ap-northeast-1 \
   --reserved-concurrent-executions 0
@@ -260,7 +260,7 @@ sleep 15
 aws lambda delete-function-concurrency \
   --function-name ${FUNCTION_NAME} --region ap-northeast-1
 
-# 5. CloudFrontキャッシュ無効化
+# 5. Invalidate the CloudFront cache
 aws cloudfront create-invalidation \
   --distribution-id ${DISTRIBUTION_ID} --paths "/*"
 ```
@@ -287,30 +287,30 @@ Implementation: `docker/nextjs/src/app/api/bedrock/kb/retrieve/route.ts`
 ### Verifying Agent Creation
 
 ```bash
-# Agent IDとAlias IDを取得
+# Get the Agent ID and Alias ID
 aws cloudformation describe-stacks --stack-name perm-rag-demo-demo-AI --region ap-northeast-1 \
   --query 'Stacks[0].Outputs[?contains(OutputKey, `Agent`)].{Key:OutputKey,Value:OutputValue}' --output table
 ```
 
 ### Permission-aware Action Group Verification
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `会社の財務状況を教えてください` means "Tell me about the company's financial situation".
-<!-- allow:source-language:end -->
 
 ```bash
 LAMBDA_URL="<Lambda Function URL>"
 
-# 管理者テスト（全ドキュメントアクセス可能）
+# Administrator test (can access all documents)
 curl -s -X POST "${LAMBDA_URL}/api/bedrock/agent" \
   -H "Content-Type: application/json" \
   -d '{"message":"会社の財務状況を教えてください","userId":"admin@example.com","sessionId":"test-admin","action":"invoke"}'
 
-# 一般ユーザーテスト（公開ドキュメントのみ）
+# Regular user test (public documents only)
 curl -s -X POST "${LAMBDA_URL}/api/bedrock/agent" \
   -H "Content-Type: application/json" \
   -d '{"message":"会社の財務状況を教えてください","userId":"user@example.com","sessionId":"test-user","action":"invoke"}'
 ```
+<!-- allow:source-language:end -->
 
 ### Expected Results
 
@@ -322,7 +322,7 @@ curl -s -X POST "${LAMBDA_URL}/api/bedrock/agent" \
 ### Checking Action Group Lambda Logs
 
 ```bash
-# 最新のログを確認
+# Check the latest log
 aws logs get-log-events \
   --log-group-name /aws/lambda/perm-rag-demo-demo-perm-search \
   --log-stream-name $(aws logs describe-log-streams \

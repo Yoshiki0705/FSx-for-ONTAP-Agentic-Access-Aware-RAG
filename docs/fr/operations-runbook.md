@@ -153,6 +153,9 @@ aws bedrock-agent get-ingestion-job \
 
 ### Requête de vérification
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> Les documents d'exemple sont en japonais, donc la requête reste en japonais : `糖尿病の臨床ガイドライン` signifie « recommandations cliniques sur le diabète ».
+
 ```bash
 # Search test per industry
 aws bedrock-agent-runtime retrieve \
@@ -162,6 +165,7 @@ aws bedrock-agent-runtime retrieve \
   --retrieval-configuration '{"vectorSearchConfiguration":{"numberOfResults":3}}' \
   --query 'retrievalResults[].metadata.allowed_group_sids'
 ```
+<!-- allow:source-language:end -->
 
 ### Secteurs couverts et correspondance des SID
 

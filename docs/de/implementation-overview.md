@@ -949,11 +949,11 @@ Das episodische Gedächtnis ist als „Best Effort“ ausgelegt. Bei Störungen 
 Im Agent Directory (`/[locale]/genai/agents`) gibt es den zusätzlichen Tab „Registry“, der die Anbindung an die AWS Agent Registry umsetzt. Der Service wurde am 2026-08-06 von `bedrock-agentcore` in den eigenen Namespace `agent-registry` verschoben, der alte Namespace wurde am 2026-10-30 eingestellt ([Migrationsleitfaden](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-faq.html)). Die Anwendung verwendet ausschließlich den neuen Namespace. Im Unternehmen verwaltete Ressourcen wie Agents, Tools und MCP-Server lassen sich semantisch suchen, ansehen, importieren und veröffentlichen.
 ### Architektur
 ```
-ブラウザ (Registry Tab)
-  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry データプレーン (Agent_Registry_Region)
-  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry データプレーン
-  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry データプレーン + Bedrock Agent API (デプロイリージョン)
-  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry コントロールプレーン
+Browser (Registry Tab)
+  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry data plane (Agent_Registry_Region)
+  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry data plane
+  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry data plane + Bedrock Agent API (deployment Region)
+  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry control plane
 ```
 ### Datenfluss
 1. **Suchablauf**: Der Benutzer gibt eine Suchanfrage ein → 300 ms Debounce → `/api/bedrock/agent-registry/search` → `registry-client.ts` → `SearchDiscoverableRegistryRecords` (eine leere Anfrage liefert eine Liste, neueste zuerst) → Anzeige als Kartenraster
@@ -984,7 +984,7 @@ Die Multimodal-Suchfunktion von Amazon Bedrock Knowledge Bases ist integriert un
 ```
 cdk.context.json                    CDK Deploy Time
   embeddingModel ──────► EmbeddingModelRegistry ──► KBConfigStrategy
-  multimodalKbMode ─┘        (モデルカタログ)          (モデル非依存KB構成)
+  multimodalKbMode ─┘        (model catalog)          (model-independent KB config)
                                                           │
                               ┌───────────────────────────┤
                               ▼                           ▼
@@ -993,7 +993,7 @@ cdk.context.json                    CDK Deploy Time
                               │                           │
                               └─────────┬─────────────────┘
                                         ▼
-                              KBQueryRouter (Dual KB時)
+                              KBQueryRouter (Dual KB)
                                         │
                               SearchService → PermissionFilter → MediaPreviewService
 ```
@@ -1025,14 +1025,14 @@ Die bestehende Integration von Bedrock Guardrails (Parameter `enableGuardrails`)
 ```
 cdk.context.json                    CDK Deploy Time
   enableGuardrails ──────► buildGuardrailProps() ──► CfnGuardrail (Standalone)
-  guardrailsConfig ──┘     (純粋変換関数)              │
-                                                       ├─► GUARDRAIL_ID → Lambda 環境変数
+  guardrailsConfig ──┘     (pure transform function)   │
+                                                       ├─► GUARDRAIL_ID → Lambda environment variable
                                                        └─► MonitoringConstruct Props
 Runtime (Lambda / Next.js)
   User Input ──► Bedrock API (with guardrailIdentifier)
                     │
-                    ├─► Standalone Guardrails チェック
-                    └─► Organizational Safeguards チェック（自動適用）
+                    ├─► Standalone Guardrails check
+                    └─► Organizational Safeguards check (applied automatically)
                     │
                     ▼
               guardrailTrace
@@ -1072,9 +1072,9 @@ Bei einem Ausfall des Guardrails-Service gilt die Fail-Open-Strategie, die die V
 Der Sprachdialog mit Amazon Nova Sonic ist implementiert. Die Spracheingabe kommt vom Mikrofon des Browsers und wird mit der Bedrock Converse API von Sprache in Text umgewandelt. Der Text geht in die bestehende RAG-Pipeline (einschließlich Permission Filter), und die Ausgabe erfolgt gleichzeitig als Text und als Sprache.
 ### Architektur (Phase 1: REST-basiert)
 ```
-ブラウザ (マイク) → POST /api/voice/stream → Bedrock Converse API (音声→テキスト)
-                                              → KB/Agent RAG パイプライン
-                                              → テキスト + 音声レスポンス → ブラウザ
+Browser (microphone) → POST /api/voice/stream → Bedrock Converse API (speech → text)
+                                              → KB/Agent RAG pipeline
+                                              → text + audio response → Browser
 ```
 ### Hauptkomponenten
 | Komponente | Beschreibung |
@@ -1099,10 +1099,10 @@ Der Sprachdialog mit Amazon Nova Sonic ist implementiert. Die Spracheingabe komm
 Die Steuerung des Agent-Verhaltens über AgentCore Policy ist implementiert. Richtlinien werden in natürlicher Sprache definiert und beschränken den Zugriff des Agents auf Tools, APIs und MCP-Server in Echtzeit. In der GA-Version wurde die Architektur auf Policy Engine + Gateway umgestellt.
 ### Architektur
 ```
-Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Policy API
-                         ↓ allowed=true → アクション実行
-                         ↓ allowed=false → ブロック + 違反ログ（EMF）
-                         ↓ エラー → fail-open: 実行継続 / fail-closed: ブロック
+Before an Agent action → PolicyEvaluationMiddleware → AgentCore Policy API
+                         ↓ allowed=true → run the action
+                         ↓ allowed=false → block + violation log (EMF)
+                         ↓ error → fail-open: continue / fail-closed: block
 ```
 ### Hauptkomponenten
 | Komponente | Beschreibung |
