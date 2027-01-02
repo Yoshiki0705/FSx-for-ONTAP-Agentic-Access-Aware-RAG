@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | [English](../en/governance-and-audit.md) | [한국어](../ko/governance-and-audit.md) | [简体中文](../zh-CN/governance-and-audit.md) | [繁體中文](../zh-TW/governance-and-audit.md) | **Français** | [Deutsch](../de/governance-and-audit.md) | [Español](../es/governance-and-audit.md)
 
-<!-- i18n:abridged -->
 > **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../governance-and-audit.md) pour le contenu complet.
 
 **Créé le** : 2026-05-21  
@@ -14,6 +13,8 @@
 ## Aperçu
 
 Ce document organise la conception des journaux d'audit, le cadre de gouvernance et les directives d'implémentation de l'IA responsable pour le système RAG sensible aux permissions. L'objectif est de rendre le système explicable : « qui, quand, sur la base de quels documents, a reçu quelles réponses. »
+
+> **⚠ Avertissement** : ce document est une référence pour la conception de la gouvernance. Il ne remplace pas un jugement juridique ou réglementaire. Pour la conformité aux réglementations propres à un secteur (FISC, ISMAP, HIPAA, etc.), consultez impérativement le service juridique, le service conformité ou un expert.
 
 ---
 
@@ -365,6 +366,42 @@ Flux d'approbation lorsque l'accès aux données très secrètes est requis :
 
 ---
 
+## Tableau de correspondance des exigences réglementaires
+> **⚠ Important** : ce tableau est une référence sur l'état de la prise en charge technique. Il ne garantit pas la conformité juridique ou réglementaire. Pour une utilisation avec des charges de travail réglementées, réalisez impérativement une évaluation juridique et de conformité propre à l'utilisateur.
+### Loi sur la protection des informations personnelles (Japon)
+| Exigence | Prise en charge technique du système | Périmètre de responsabilité de l'utilisateur |
+|----------|--------------------------------------|----------------------------------------------|
+| Spécification et notification de la finalité d'utilisation | — | Élaboration des conditions d'utilisation et de la politique de confidentialité |
+| Mesures de gestion de la sécurité | Chiffrement KMS, VPC endpoints, WAF, défense en 6 couches | Mise en œuvre des mesures de sécurité organisationnelles et humaines |
+| Contrôle d'accès | Filtrage SID/UID/GID, conception Fail-Closed | Configuration appropriée des droits d'accès et revue périodique |
+| Gestion des sous-traitants | IAM au moindre privilège, journaux d'audit CloudTrail | Conclusion des contrats de sous-traitance, mise en place d'un dispositif de supervision |
+| Signalement des fuites | CloudWatch Alarm, notifications SNS | Mise en place du dispositif de signalement, signalement à la Commission de protection des informations personnelles |
+| Demandes de divulgation, de rectification et de suppression | — | Mise en place du processus de traitement des demandes |
+### Informations de santé (selon les directives conjointes des trois ministères et deux directives)
+| Exigence | Prise en charge technique du système | Périmètre de responsabilité de l'utilisateur |
+|----------|--------------------------------------|----------------------------------------------|
+| Garantie de la confidentialité des informations | Filtrage des permissions, chiffrement, isolation VPC | Classification des informations de santé, conception des droits d'accès |
+| Garantie de l'intégrité des informations | Journaux d'audit DynamoDB, CloudTrail | Mise en place d'un dispositif de détection de falsification |
+| Garantie de la disponibilité des informations | Sauvegardes automatiques d'Amazon FSx for NetApp ONTAP, Multi-AZ (optionnel) | Élaboration du plan de reprise après sinistre, définition du RTO/RPO |
+| Piste d'audit | Journaux d'audit structurés (JSON), analyse Athena | Mise en place du dispositif d'audit, revue périodique |
+| Stockage externe | Région AWS Asie-Pacifique (Tokyo) (au Japon) | Élaboration du règlement interne de l'établissement sur le stockage externe |
+### Finance (selon les normes de sécurité FISC)
+| Exigence | Prise en charge technique du système | Périmètre de responsabilité de l'utilisateur |
+|----------|--------------------------------------|----------------------------------------------|
+| Gestion des accès | IAM + Cognito + filtrage SID | Élaboration de la politique de gestion des accès |
+| Chiffrement | KMS CMK, TLS 1.2+ | Élaboration de la politique de gestion des clés de chiffrement |
+| Journaux d'audit | CloudTrail + table d'audit DynamoDB | Décision de la durée de conservation des journaux (7 ans, etc.) |
+| Mesures contre les pannes | CloudWatch Alarm, récupération automatique | Élaboration du plan BCP/DR |
+| Gestion des sous-traitants | Modèle de responsabilité partagée AWS | Élaboration de la politique de gestion des sous-traitants |
+### Secteur public (exigences de sécurité des systèmes d'information gouvernementaux)
+| Exigence | Prise en charge technique du système | Périmètre de responsabilité de l'utilisateur |
+|----------|--------------------------------------|----------------------------------------------|
+| Classification des informations | Classification par métadonnées (public/confidential/restricted) | Élaboration des critères de classification des informations |
+| Contrôle d'accès | Filtrage des permissions par bureau × grade | Conception et approbation des droits d'accès |
+| Audit | Journaux structurés, analyse Athena | Élaboration du plan d'audit, réalisation d'audits périodiques |
+| Localisation des données | Région AWS Asie-Pacifique (Tokyo) | Vérification des exigences de localisation des données |
+| Utilisation de l'IA | Guardrails, Responsible AI Statement | Élaboration des directives d'utilisation de l'IA |
+---
 ## Documents associés
 
 | Document | Description |
@@ -372,4 +409,6 @@ Flux d'approbation lorsque l'accès aux données très secrètes est requis :
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Liste de vérification pour la mise en production |
 | [permission-consistency.md](permission-consistency.md) | Modèle de cohérence des métadonnées de permission |
 | [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | Architecture de filtrage SID |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | Modèle d'évaluation de la préparation des données |
+| [threat-model.md](threat-model.md) | Modèle de menaces |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | Guide d'expérimentation sécurisée |

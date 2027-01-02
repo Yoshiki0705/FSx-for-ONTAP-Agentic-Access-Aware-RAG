@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../auth-and-user-management.md) | [English](../en/auth-and-user-management.md) | [한국어](../ko/auth-and-user-management.md) | [简体中文](../zh-CN/auth-and-user-management.md) | [繁體中文](../zh-TW/auth-and-user-management.md) | [Français](../fr/auth-and-user-management.md) | **Deutsch** | [Español](../es/auth-and-user-management.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../auth-and-user-management.md).
 
 **Erstellungsdatum**: 2026-04-02
 **Version**: 3.4.0
@@ -215,9 +213,33 @@ Der Anmeldebildschirm zeigt dynamisch Schaltflächen basierend auf den aktiviert
 | + OIDC | + "Mit {providerName} anmelden"-Schaltfläche |
 | + SAML + OIDC | + Beide Schaltflächen angezeigt |
 
+Der Anzeigename der Schaltfläche richtet sich nach dem Wert von `oidcProviderConfig.providerName`:
+
+| Wert von `providerName` | Schaltflächenanzeige |
+|----------------------|-----------|
+| `Auth0` | "Mit Auth0 anmelden" |
+| `Keycloak` | "Mit Keycloak anmelden" |
+| `Okta` | "Mit Okta anmelden" |
+| `EntraID` | "Mit EntraID anmelden" |
+
+
 > **Welche Schaltfläche sollten LDAP-Benutzer wählen?**
 >
 > Wählen Sie die Schaltfläche "Mit {providerName} anmelden". LDAP ist für die "Berechtigungsabfrage" zuständig, nicht für die "Authentifizierung". Benutzer müssen LDAP nicht kennen.
+>
+> ```
+> Authentifizierung (Benutzeraktion):  Anmeldung beim OIDC-IdP (Auth0/Keycloak/Okta usw.)
+>                              ↓
+> Berechtigungsabfrage (automatisch, transparent):  Identity Sync Lambda → LDAP Connector → OpenLDAP
+>                              ↓
+> Ergebnis:                  uid/gid/Gruppen werden automatisch in DynamoDB gespeichert
+> ```
+>
+> Das E-Mail/Passwort-Formular ist für Benutzer gedacht, die direkt in Cognito angelegt wurden. Melden sich OIDC/LDAP-Benutzer darüber an, wird der LDAP-Berechtigungsabfragepfad nicht ausgeführt.
+
+Anmeldebildschirm bei aktivierter AD Federation und OIDC Federation (SAML + OIDC Hybridkonfiguration):
+
+![Anmeldeseite (SAML + OIDC Hybrid)](../screenshots/signin-page-saml-oidc-hybrid.png)
 
 ### Muster C: OIDC + LDAP (OpenLDAP/FreeIPA + Keycloak)
 
@@ -287,6 +309,24 @@ Der Anmeldebildschirm zeigt dynamisch Schaltflächen basierend auf den aktiviert
 }
 ```
 
+### Ablauf der Berechtigungsabfrage der Identity Sync Lambda
+
+```
+Post-Auth Trigger Event
+  │
+  ├─ Authentifizierungsquelle bestimmen (SAML / OIDC / Direct)
+  │
+  ├─ SAML → bestehende AD-Sync-Verarbeitung (Abwärtskompatibilität bleibt erhalten)
+  │
+  └─ OIDC → ldapConfig gesetzt?
+       │
+       ├─ Ja → Benutzersuche über LDAP Connector
+       │         ├─ objectSid abrufen → SID-basiert speichern (source: OIDC-LDAP)
+       │         └─ uidNumber/gidNumber abrufen → UID/GID-basiert speichern (source: OIDC-LDAP)
+       │
+       └─ Nein → Gruppeninformationen aus OIDC-Claims abrufen (source: OIDC-Claims)
+```
+
 ### CDK-Parameterliste (OIDC/LDAP)
 
 | Parameter | Typ | Standard | Beschreibung |
@@ -306,10 +346,107 @@ Der Anmeldebildschirm zeigt dynamisch Schaltflächen basierend auf den aktiviert
 | `ontapNameMappingEnabled` | boolean | `false` | ONTAP Name-Mapping-Integration |
 
 > **Hinweise zum CDK-Deployment**:
-> - Wenn für `clientSecret` ein Secrets Manager ARN angegeben wird, löst CDK den Secret-Wert beim Deployment automatisch auf.
-> - Benutzerdefinierte Cognito-Attribute können nach der Erstellung nicht geändert oder gelöscht werden (CloudFormation-Einschränkung). Aus diesem Grund wird `oidc_groups` von der CDK User Pool-Definition ausgeschlossen.
-> - Nach einem CDK-Deployment kann die OIDC-Anmeldung vorübergehend fehlschlagen, während Cognito die OIDC-Endpunkte neu auflöst (1–2 Minuten).
-> - Die `AdminGetUser`-Berechtigung verwendet einen Wildcard-ARN, um zirkuläre Abhängigkeiten zu vermeiden.
+> - Wenn für `clientSecret` ein ARN im Format `arn:aws:secretsmanager:...` angegeben wird, liest CDK den Wert beim Deployment automatisch aus Secrets Manager und setzt ihn im Cognito IdP. Da kein Klartext-Secret in `cdk.context.json` stehen muss, wird in Produktionsumgebungen die Angabe eines ARN empfohlen.
+> - Benutzerdefinierte Attribute des Cognito User Pools (z. B. `custom:oidc_groups`) können nach der Erstellung wegen einer CloudFormation-Einschränkung weder geändert noch gelöscht werden. Der CDK-Code schließt das Attribut `oidc_groups` aus der User-Pool-Definition aus und nutzt den Mechanismus, dass Cognito es beim Erstellen des OIDC IdP automatisch hinzufügt.
+> - Unmittelbar nachdem ein CDK-Deployment den OIDC IdP aktualisiert hat, kann die OIDC-Anmeldung vorübergehend fehlschlagen, bis Cognito die Endpunkte neu aufgelöst hat (normalerweise nach 1–2 Minuten behoben).
+> - Die Berechtigung `cognito-idp:AdminGetUser` der Identity Sync Lambda ist mit einem ARN-Wildcard auf Basis von Region und Konto (`arn:aws:cognito-idp:{region}:{account}:userpool/*`) gesetzt, um zirkuläre Abhängigkeiten zu vermeiden.
+
+### Erweitertes DynamoDB-Schema
+
+Bei OIDC/LDAP Federation werden zusätzlich zum bestehenden Schema die folgenden Felder hinzugefügt:
+
+```json
+{
+  "userId": "OIDCProvider_user@example.com",
+  "userSID": "",
+  "groupSIDs": [],
+  "uid": 1001,
+  "gid": 1001,
+  "unixGroups": [
+    { "name": "developers", "gid": 1001 },
+    { "name": "docker", "gid": 999 }
+  ],
+  "oidcGroups": ["developers", "project-alpha"],
+  "email": "user@example.com",
+  "displayName": "User Name",
+  "source": "OIDC-LDAP",
+  "authSource": "oidc",
+  "retrievedAt": 1705750800000,
+  "ttl": 1705837200
+}
+```
+
+| Feld | Typ | Beschreibung | Bedingung |
+|------|-----|--------------|-----------|
+| `uid` | Number | UNIX-UID | Wenn LDAP-POSIX-Attribute abgerufen wurden |
+| `gid` | Number | Primäre UNIX-GID | Wenn LDAP-POSIX-Attribute abgerufen wurden |
+| `unixGroups` | List | Array der UNIX-Gruppen `[{name, gid}]` | Wenn LDAP-POSIX-Attribute abgerufen wurden |
+| `oidcGroups` | List | Werte des Gruppen-Claims im OIDC-Token | Bei OIDC-Authentifizierung |
+| `authSource` | String | Authentifizierungsquelle (`saml`, `oidc`, `direct`) | Alle Datensätze |
+
+### Hinweise zum LDAP Connector in OpenLDAP-Umgebungen
+
+Wenn der LDAP Connector mit OpenLDAP verwendet wird, sind die folgenden Punkte zu beachten.
+
+| Element | Details |
+|---------|---------|
+| memberOf-Overlay | Der LDAP Connector liest Gruppen aus dem Attribut `memberOf` des Benutzereintrags. Im einfachen OpenLDAP wird `memberOf` nicht automatisch vergeben. Daher müssen in `slapd.conf` `moduleload memberof` und `overlay memberof` ergänzt und `groupOfNames`-Einträge angelegt werden |
+| posixGroup und groupOfNames | `posixGroup` (Attribut `memberUid`) und `groupOfNames` (Attribut `member`) haben unterschiedliche Strukturklassen und können nicht im selben Eintrag gemischt werden. Das `memberOf`-Overlay benötigt `groupOfNames`. Deshalb werden die `groupOfNames`-Einträge in einer separaten OU (z. B. `ou=roles`) angelegt |
+| Einschränkung bei unixGroups | Der LDAP Connector extrahiert Gruppennamen aus den `memberOf`-DNs, führt aber keine zweite Suche nach dem `gidNumber` jeder Gruppe durch. Das Feld `unixGroups` lautet daher `[{name: "groupname"}]` (ohne `gid`), und die UID/GID-Filterung verwendet nur die primäre GID |
+| groupSearchFilter | `groupSearchFilter` in `cdk.context.json` wird von der aktuellen Implementierung des LDAP Connectors nicht verwendet. Gruppeninformationen stammen aus dem Attribut `memberOf` des Benutzereintrags |
+| Secrets Manager | Das Bind-Passwort wird als Klartext-String gespeichert (kein JSON-Format nötig) |
+| VPC-Platzierung | Bei Angabe von `ldapConfig` platziert CDK die Lambda automatisch im VPC und erstellt eine Sicherheitsgruppe für LDAP (ausgehend Ports 389/636/443) |
+
+### OpenLDAP-Einrichtungsskripte
+
+Es stehen Skripte bereit, die im VPC eine OpenLDAP-Testumgebung aufbauen:
+
+```bash
+# OpenLDAP-Server aufbauen (EC2 + Testbenutzer/-gruppen)
+bash demo-data/scripts/setup-openldap.sh
+
+# LDAP-Integration verifizieren
+bash demo-data/scripts/verify-ldap-integration.sh
+```
+
+### Integration mit ONTAP Name-Mapping
+
+Wenn `ontapNameMappingEnabled=true` gesetzt ist, ruft die Permission Resolver Lambda die Name-Mapping-Regeln über die ONTAP REST API ab und übersetzt UNIX-Benutzernamen in Windows-Benutzernamen.
+
+```bash
+# ONTAP Name-Mapping einrichten
+bash demo-data/scripts/setup-ontap-namemapping.sh
+
+# Verifizieren
+bash demo-data/scripts/verify-ontap-namemapping.sh
+```
+
+Details siehe [Einrichtungsanleitung für FSx for ONTAP](../../demo-data/guides/ontap-setup-guide.md).
+
+---
+
+## Vergabe der Administratorrolle
+
+Änderungen an Objekten, die alle Benutzer gemeinsam nutzen, darf nur ein Benutzer mit der Administratorrolle (`administrator`) vornehmen. Dazu gehören: Erstellen, Aktualisieren und Löschen von Agents sowie das Verknüpfen von Knowledge Bases, Teams, Vorlagen, Zeitpläne, Richtlinien, Hochladen und Importieren von Freigabeeinstellungen sowie Veröffentlichen in und Importieren aus der Agent Registry. Auch die Einsicht in die Audit-Protokolle ist Administratoren vorbehalten. Ruft ein Nicht-Administrator diese Funktionen auf, antwortet die API mit 403, und die Oberfläche blendet die Schaltflächen für diese Aktionen aus. Agents nutzen, chatten und Einstellungen als JSON herunterladen dürfen alle Benutzer.
+
+Die Rolle wird bei der Anmeldung aus Gruppen bestimmt, die nur Administratoren setzen können.
+
+| Benutzerart | Ausgewertete Gruppen |
+|---|---|
+| E-Mail/Passwort (Cognito) | Gruppen des User Pools (`cognito:groups` im ID-Token) |
+| SAML-/OIDC-Federation | Zusätzlich die vom IdP gesendeten Gruppen (`custom:ad_groups`, `custom:oidc_groups`). Cognito überschreibt diese Werte bei jeder Federation-Anmeldung, daher werden sie nur für Federation-Benutzer gelesen |
+
+Stimmt ein Gruppenname mit einem Eintrag in `adminGroupNames` (CDK-Context, kommagetrennt, Standard `admins`) überein, gilt der Benutzer als Administrator. Groß- und Kleinschreibung wird nicht unterschieden; eine Teilübereinstimmung genügt nicht. Auch die Form der E-Mail-Adresse spielt keine Rolle. Den ersten Namen legt CDK als Gruppe im User Pool an. Die weiteren Namen dienen für Gruppen, die nur der IdP sendet (z. B. AD-Gruppen mit Leerzeichen).
+
+```bash
+# E-Mail/Passwort-Benutzer zum Administrator machen (post-deploy-setup.sh führt dies für admin@example.com aus)
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# AD-Gruppe Domain Admins ebenfalls als Administratoren behandeln
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+
+Die Rolle steckt im Token der Sitzung. Gruppenänderungen wirken daher erst ab der nächsten Anmeldung.
 
 ---
 
@@ -390,45 +527,38 @@ Match -> ALLOW, No match -> DENY
 
 ### CDK Synth + Deployment-Verifizierung (v3.4.0)
 
-- CDK synth/deploy: ✅ Erfolgreich
-- Cognito OIDC IdP-Registrierung: ✅ Auth0
-- Anmeldeseite: ✅ SAML + OIDC Hybrid
-- OIDC-Authentifizierungsfluss: ✅ End-to-End erfolgreich
-- Post-Auth Trigger: ✅ PostConfirmation
-- DynamoDB automatische Speicherung: ✅ OIDC-Claims
+Verifizierungsergebnisse nach dem Hinzufügen der OIDC/LDAP-Federation-Funktion:
+
+- CDK synth: ✅ Erfolgreich (CloudFormation-Template korrekt erzeugt)
+- CDK-Deployment: ✅ SecurityStack + WebAppStack UPDATE_COMPLETE
+- Registrierung des Cognito OIDC IdP: ✅ Auth0 (`UserPoolIdentityProviderOidc`)
+- Anmeldeseite: ✅ Beide Schaltflächen „Mit AD anmelden“ und „Mit Auth0 anmelden“ werden angezeigt (SAML + OIDC Hybrid)
+- OIDC-Authentifizierungsfluss: ✅ Auth0-Authentifizierung → Cognito OAuth-Callback → Chat-Seite (End-to-End erfolgreich)
+- Automatische Erstellung des Cognito-Benutzers: ✅ `Auth0_auth0|...` (Status: EXTERNAL_PROVIDER)
+- Auth0 SSO: ✅ Bei der zweiten Anmeldung ist keine erneute Authentifizierung nötig
+- Post-Auth Trigger: ✅ Durch den hinzugefügten PostConfirmation-Trigger wird die Identity Sync Lambda auch bei der ersten Anmeldung über den OIDC IdP ausgelöst
+- Automatische Speicherung in DynamoDB: ✅ Datensatz mit `source: "OIDC-Claims"`, `authSource: "oidc"` erstellt (bestätigt)
 - OIDC-Gruppen-Claim-Pipeline: ✅ Auth0 Post Login Action → Claim mit Namespace (`https://rag-system/groups`) → Cognito `custom:oidc_groups` → Identity Sync Lambda → DynamoDB `oidcGroups: ["developers","rag-users"]`
-- Cognito AdminGetUser API-Fallback: ✅ Wenn das PostConfirmation-Trigger-Ereignis keine benutzerdefinierten Attribute enthält, ruft Lambda diese über die Cognito-API ab
-- Unit-Tests: ✅ 130 bestanden
-- Property-Tests: ✅ 52 bestanden
-- LDAP Live-Umgebungstest: ✅ OpenLDAP (EC2 im VPC) → LDAP Connector → DynamoDB (uid:10001, gid:5001, source:OIDC-LDAP)
-- ONTAP Name-Mapping Live-Umgebungstest: ✅ ONTAP REST API Verbindung → 3 Name-Mapping-Regeln erstellt/abgerufen → resolveWindowsUser verifiziert
+- Cognito AdminGetUser API-Fallback: ✅ Wenn das PostConfirmation-Trigger-Ereignis keine benutzerdefinierten Attribute enthält, ruft die Lambda diese direkt über die Cognito-API ab und arbeitet korrekt
+- Abwärtskompatibilität: ✅ Die bestehende SAML-AD-Federation-Anmeldung funktioniert weiterhin
+- Unit-Tests: ✅ Alle 130 Tests bestanden
+- Property-Tests: ✅ Alle 52 Tests bestanden (17 Properties, numRuns=20)
+- LDAP-Test in Live-Umgebung: ✅ OpenLDAP (EC2 im VPC) → LDAP Connector → DynamoDB (uid:10001, gid:5001, source:OIDC-LDAP)
+- ONTAP Name-Mapping-Test in Live-Umgebung: ✅ ONTAP REST API Verbindung → 3 Name-Mapping-Regeln erstellt/abgerufen → resolveWindowsUser verifiziert
+
+Anmeldeseite in der SAML + OIDC Hybrid-Konfiguration:
 
 ![Anmeldeseite (SAML + OIDC Hybrid)](../screenshots/signin-page-saml-oidc-hybrid.png)
 
+Auth0 OIDC-Anmeldeseite:
+
 ![Auth0 OIDC-Anmeldeseite](../screenshots/oidc-auth0-login-page.png)
+
+Chat-Seite nach erfolgreicher Auth0-OIDC-Anmeldung:
 
 ![Chat-Seite nach erfolgreicher OIDC-Anmeldung](../screenshots/oidc-auth0-signin-success.png)
 
 ---
-
-
-### LDAP Connector Überlegungen für OpenLDAP
-
-| Element | Details |
-|---------|---------|
-| memberOf Overlay | Standard-OpenLDAP füllt `memberOf` nicht automatisch aus. Sie müssen `moduleload memberof` und `overlay memberof` in `slapd.conf` hinzufügen und `groupOfNames`-Einträge erstellen |
-| posixGroup vs groupOfNames | Unterschiedliche Strukturklassen, können nicht im selben Eintrag koexistieren |
-| Secrets Manager | Das Bind-Passwort wird als Klartext-String gespeichert |
-| VPC-Platzierung | Bei Angabe von `ldapConfig` platziert CDK das Lambda automatisch im VPC |
-
-### Einrichtungs- und Überprüfungsskripte
-
-```bash
-bash demo-data/scripts/setup-openldap.sh
-bash demo-data/scripts/verify-ldap-integration.sh
-bash demo-data/scripts/setup-ontap-namemapping.sh
-bash demo-data/scripts/verify-ontap-namemapping.sh
-```
 
 ## Verwandte Dokumente
 

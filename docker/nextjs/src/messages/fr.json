@@ -196,6 +196,27 @@
         "unavailable": "❌ FSx indisponible : Affichage des répertoires de secours",
         "unknown": "❓ Inconnu : Affichage des répertoires par défaut"
       }
+    },
+    "showSessionAttributes": "Afficher les attributs de session",
+    "guardrailsStatus": {
+      "safe": "Sûr",
+      "filtered": "Filtré",
+      "blocked": "Bloqué",
+      "checkUnavailable": "Vérification indisponible",
+      "tooltipTitle": "Détails des Guardrails",
+      "inputAssessment": "Vérification de l’entrée",
+      "outputAssessment": "Vérification de la sortie",
+      "filteredCategories": "Catégories filtrées",
+      "passed": "Validé",
+      "categories": {
+        "SEXUAL": "Contenu sexuel",
+        "VIOLENCE": "Violence",
+        "HATE": "Haine",
+        "INSULTS": "Insultes",
+        "MISCONDUCT": "Inconduite",
+        "PROMPT_ATTACK": "Attaque par prompt",
+        "PII": "Informations personnelles"
+      }
     }
   },
   "chatbot": {
@@ -427,7 +448,28 @@
     "createAgent": "🤖 Créer un Agent",
     "newSession": "Nouvelle session",
     "kbFeatures": "Fonctionnalités KB",
-    "regionSelection": "Sélection de région"
+    "regionSelection": "Sélection de région",
+    "guardrailsPanel": {
+      "title": "Guardrails",
+      "enabled": "Activé",
+      "disabled": "Désactivé",
+      "guardrailId": "ID du Guardrail",
+      "accountGuardrails": "Guardrails du compte",
+      "orgGuardrails": "Guardrails de l’organisation",
+      "orgEnabled": "Guardrails de l’organisation : activés",
+      "orgNotConfigured": "Guardrails de l’organisation : non configurés",
+      "orgUnavailable": "Guardrails de l’organisation : indisponibles",
+      "contentFilters": "Filtres de contenu",
+      "piiDetection": "Détection des PII",
+      "topicPolicies": "Politiques de sujets",
+      "contextualGrounding": "Vérification de l’ancrage contextuel",
+      "filterStrength": {
+        "NONE": "Aucune",
+        "LOW": "Faible",
+        "MEDIUM": "Moyenne",
+        "HIGH": "Élevée"
+      }
+    }
   },
   "theme": {
     "dark": "Mode sombre",

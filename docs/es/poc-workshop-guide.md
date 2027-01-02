@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | [English](../en/poc-workshop-guide.md) | [한국어](../ko/poc-workshop-guide.md) | [简体中文](../zh-CN/poc-workshop-guide.md) | [繁體中文](../zh-TW/poc-workshop-guide.md) | [Français](../fr/poc-workshop-guide.md) | [Deutsch](../de/poc-workshop-guide.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../poc-workshop-guide.md) para el contenido completo.
 
 **Fecha de creación**: 2026-05-21  
 **Estado**: Borrador  
@@ -173,6 +171,55 @@ aws cloudformation describe-stacks \
 - [ ] La misma pregunta devuelve respuestas diferentes
 - [ ] Las Citations muestran insignias de nivel de acceso
 - [ ] Las Citations de documentos confidenciales no se muestran al usuario general
+
+---
+
+## 3.5 Wow Moment: reflejo en tiempo real de los cambios de permisos (5 minutos)
+
+### Demo: un cambio de SID en DynamoDB cambia al instante los resultados de búsqueda
+
+1. Iniciar sesión con `user@example.com`
+2. Preguntar "Cuéntame la hoja de ruta del proyecto"
+3. **Resultado esperado**: acceso denegado (los documentos restricted no se muestran)
+4. **Añadir el permiso** (ejecutar en otra terminal):
+
+```bash
+# Añadir el grupo Engineering a user
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+
+5. Esperar 5 minutos (caduca el TTL de la caché) o vaciar manualmente la caché de permisos
+6. Volver a escribir la misma pregunta
+7. **Resultado esperado**: ¡se muestran los documentos de Engineering (hoja de ruta)!
+
+> **Punto clave**: permite comprobar que un cambio de permisos en el servidor de archivos se refleja en tiempo real en los resultados de búsqueda de la IA.
+
+---
+
+## 3.6 Opcional: ingesta por SFTP con Transfer Family
+
+> **Requisito previo**: solo se puede realizar si se desplegó con `enableTransferFamily=true`
+
+### Demo: se sube un archivo por SFTP y se puede buscar unos minutos después
+
+```bash
+# 1. Subir el archivo por SFTP
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+
+# 2. Esperar unos minutos (KB Auto-Sync detecta el cambio de archivo)
+
+# 3. En el chat, preguntar "Cuéntame el contenido de new-document"
+# → El documento subido aparece en los resultados de búsqueda
+```
+
+> **Punto clave**: basta con que la empresa socia suba documentos por SFTP para que los metadatos de permisos se generen automáticamente y se reflejen en la búsqueda de IA. Es adecuado para la colaboración con organizaciones externas que no pueden usar la interfaz web.
 
 ---
 

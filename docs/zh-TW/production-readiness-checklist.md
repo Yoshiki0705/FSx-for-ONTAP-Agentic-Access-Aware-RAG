@@ -2,12 +2,11 @@
 
 **🌐 Language:** [日本語](../production-readiness-checklist.md) | [English](../en/production-readiness-checklist.md) | [한국어](../ko/production-readiness-checklist.md) | [简体中文](../zh-CN/production-readiness-checklist.md) | **繁體中文** | [Français](../fr/production-readiness-checklist.md) | [Deutsch](../de/production-readiness-checklist.md) | [Español](../es/production-readiness-checklist.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../production-readiness-checklist.md)。
-
 **建立日期**: 2026-05-21  
+
 **狀態**: 草案  
-**目標讀者**: 考慮從 PoC 遷移至生產環境的團隊
+
+**對象**: 考慮從 PoC 遷移至正式環境的團隊
 
 ---
 
@@ -31,24 +30,29 @@
 
 ### 認證與 ID 聯合
 
-- [ ] 將 Cognito User Pool 連接至客戶 IdP（OIDC / SAML / LDAP）
-- [ ] 確認測試使用者可成功 SSO 登入
-- [ ] 確認自動 SID / UID+GID 取得正常運作
-- [ ] 將 `authFailureMode` 設為 `fail-closed` 並確認權限取得失敗時的阻擋行為
+| 檢查項目 | 核准者 | 完成 |
+|---------|--------|------|
+| 將 Cognito User Pool 連接至客戶的 IdP（OIDC / SAML / LDAP） | 技術負責人 | ☐ |
+| 確認測試使用者可成功 SSO 登入 | 技術負責人 | ☐ |
+| 確認 SID / UID+GID 的自動取得運作正常 | 資安負責人 | ☐ |
+| 將 `authFailureMode` 設為 `fail-closed`，並確認權限取得失敗時的阻擋行為 | 資安負責人 | ☐ |
 
 ### 資料匯入
 
-- [ ] 將實際檔案（10–100 個）放置於 FSx for ONTAP 磁碟區
-- [ ] 確認 `.metadata.json` 正確產生
-- [ ] 確認 Bedrock KB 資料來源同步成功完成
-- [ ] 確認不同權限的使用者搜尋結果正確過濾
+| 檢查項目 | 核准者 | 完成 |
+|---------|--------|------|
+| 將實際檔案（10–100 個）放置於 FSx for ONTAP 磁碟區 | 資料擁有者 | ☐ |
+| 確認 `.metadata.json` 正確產生 | 技術負責人 | ☐ |
+| 確認 Bedrock KB 資料來源同步完成 | 技術負責人 | ☐ |
+| 確認權限不同的使用者搜尋結果被正確過濾 | 資安負責人 | ☐ |
 
 ### 評估
 
-- [ ] 回答準確度的定性評估（10 個以上問題）
-- [ ] 確認零權限違規
-- [ ] 測量回應時間（P50 / P95 / P99）
-
+| 檢查項目 | 核准者 | 完成 |
+|---------|--------|------|
+| 回答準確度的定性評估（10 個以上問題） | 評估負責人 | ☐ |
+| 確認權限違規為零 | 資安負責人 | ☐ |
+| 測量回應時間（P50 / P95 / P99） | 技術負責人 | ☐ |
 
 ---
 
@@ -153,6 +157,34 @@
 - [ ] 安全性測試（滲透測試）
 - [ ] DR 測試（容錯移轉 / 容錯回復）
 - [ ] 權限變更傳播測試（ACL 變更 → 搜尋結果反映）
+- [ ] 威脅模型檢視（確認 [threat-model.md](threat-model.md) 中 10 個威脅類別的對策）
+
+### 9. 模型生命週期管理
+
+- [ ] 掌握使用中模型的 EOL（End of Life）日程（訂閱 AWS Health Dashboard）
+- [ ] 定義模型更新時的品質閘門流程：
+  - Permission-matrix 31 情境回歸測試（必須 100% 通過）
+  - RAGAS 評估（Faithfulness ≥ 0.85、Answer Relevancy ≥ 0.80、Context Precision ≥ 0.75）
+  - 與基準比較（品質下降不得超過 5%）
+- [ ] 決定模型的層級（`modelFamily*`）與推論設定檔的選擇方式（`modelProfilePreference`）。不寫入模型 ID。新模型的發佈與停用會在執行時反映（`docker/nextjs/src/lib/model-catalog`）
+- [ ] `make model-ids` 在 CI 中通過（檢查應用程式碼中沒有直接寫入模型 ID）
+- [ ] 每月模型盤點：確認使用中模型的可用狀態、成本與效能
+- [ ] 啟用 Prompt Caching 時：確認模型變更後快取會自動失效
+- [ ] 確認 Smart Routing 各 Tier 的模型可在預期區域（ap-northeast-1）使用
+- [ ] 建立模型緊急切換程序文件（API 故障時切換至備援模型）
+
+### 10. AgentCore Gateway 維運（`enableAgentCoreGateway=true` 時）
+
+- [ ] 設定 Gateway Interceptor Lambda 的延遲監控（P99 < 200ms 警報）
+- [ ] 設定 Permission 拒絕率的閾值警報（DENY 率 > 30% 時發出異常通知，以偵測大量未授權存取嘗試）
+- [ ] Interceptor Fail-safe 觸發警報（因 DynamoDB 錯誤而全部 DENY，需立即處理）
+- [ ] 定義 Gateway CloudWatch Logs 的查詢模式：
+  - `fields @timestamp, toolName, userId, decision | filter decision = "DENY"` — 被拒絕的請求清單
+  - `stats count(*) by toolName, decision | sort count desc` — 各工具的使用統計
+- [ ] 設定 Interceptor Lambda 的並行執行數上限（防止 DynamoDB 過載）
+- [ ] 定期檢視 `TOOL_PERMISSION_RULES`（防止新增工具時遺漏更新規則）
+- [ ] Gateway 故障時的因應措施：Gateway 繞過程序（僅限緊急時，必須留下稽核日誌）
+- [ ] 設定 Interceptor Lambda 的 Dead Letter Queue（記錄逾時的事件）
 
 ---
 

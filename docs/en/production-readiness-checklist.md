@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../production-readiness-checklist.md) | **English** | [한국어](../ko/production-readiness-checklist.md) | [简体中文](../zh-CN/production-readiness-checklist.md) | [繁體中文](../zh-TW/production-readiness-checklist.md) | [Français](../fr/production-readiness-checklist.md) | [Deutsch](../de/production-readiness-checklist.md) | [Español](../es/production-readiness-checklist.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../production-readiness-checklist.md) for the complete content.
 
 **Created**: 2026-05-21  
 **Status**: Draft  
@@ -30,24 +28,27 @@ This document provides a checklist of items to verify when migrating the Permiss
 ## L1 → L2 (Demo → PoC) Checklist
 
 ### Authentication & ID Federation
-
-- [ ] Connect Cognito User Pool to customer IdP (OIDC / SAML / LDAP)
-- [ ] Confirm successful SSO sign-in with test users
-- [ ] Confirm automatic SID / UID+GID retrieval is working
-- [ ] Set `authFailureMode` to `fail-closed` and confirm blocking behavior on permission retrieval failure
+| Check item | Approver | Done |
+|------------|----------|------|
+| Connect Cognito User Pool to customer IdP (OIDC / SAML / LDAP) | Tech lead | ☐ |
+| Confirm successful SSO sign-in with test users | Tech lead | ☐ |
+| Confirm automatic SID / UID+GID retrieval is working | Security owner | ☐ |
+| Set `authFailureMode` to `fail-closed` and confirm blocking behavior on permission retrieval failure | Security owner | ☐ |
 
 ### Data Ingestion
-
-- [ ] Place real files (10–100) on FSx for ONTAP volume
-- [ ] Confirm `.metadata.json` is generated correctly
-- [ ] Confirm Bedrock KB data source sync completes successfully
-- [ ] Confirm search results are correctly filtered for users with different permissions
+| Check item | Approver | Done |
+|------------|----------|------|
+| Place real files (10–100) on FSx for ONTAP volume | Data owner | ☐ |
+| Confirm `.metadata.json` is generated correctly | Tech lead | ☐ |
+| Confirm Bedrock KB data source sync completes successfully | Tech lead | ☐ |
+| Confirm search results are correctly filtered for users with different permissions | Security owner | ☐ |
 
 ### Evaluation
-
-- [ ] Qualitative evaluation of answer accuracy (10+ questions)
-- [ ] Confirm zero permission violations
-- [ ] Measure response times (P50 / P95 / P99)
+| Check item | Approver | Done |
+|------------|----------|------|
+| Qualitative evaluation of answer accuracy (10+ questions) | Evaluation owner | ☐ |
+| Confirm zero permission violations | Security owner | ☐ |
+| Measure response times (P50 / P95 / P99) | Tech lead | ☐ |
 
 ---
 
@@ -152,6 +153,30 @@ This document provides a checklist of items to verify when migrating the Permiss
 - [ ] Security testing (penetration testing)
 - [ ] DR testing (failover / failback)
 - [ ] Permission change propagation testing (ACL change → search result reflection)
+- [ ] Threat model review (confirm countermeasures against the 10 threat categories in [threat-model.md](../threat-model.md))
+### 9. Model Lifecycle Management
+- [ ] Track the EOL (End of Life) dates of models in use (subscribe to AWS Health Dashboard)
+- [ ] Define a quality-gate process for model updates:
+  - Permission-matrix 31-scenario regression test (100% pass required)
+  - RAGAS evaluation (Faithfulness ≥ 0.85, Answer Relevancy ≥ 0.80, Context Precision ≥ 0.75)
+  - Baseline comparison (no quality drop of 5% or more)
+- [ ] Decide the model tiers (`modelFamily*`) and how inference profiles are chosen (`modelProfilePreference`). Do not write model IDs. Newly released and retired models are reflected at run time (`docker/nextjs/src/lib/model-catalog`)
+- [ ] Confirm `make model-ids` passes in CI (a check that no model ID is hardcoded in application code)
+- [ ] Monthly model inventory: review availability, cost, and performance of models in use
+- [ ] With Prompt Caching enabled: confirm the cache is invalidated automatically after a model change
+- [ ] Confirm the model of each Smart Routing tier is available in the intended Region (ap-northeast-1)
+- [ ] Write a procedure for emergency model switching (switch to a fallback model during an API outage)
+### 10. AgentCore Gateway Operations (when `enableAgentCoreGateway=true`)
+- [ ] Set up latency monitoring for the Gateway Interceptor Lambda (alarm at P99 < 200 ms)
+- [ ] Set a threshold alarm on the permission denial rate (notify on DENY rate > 30% — detects a large number of unauthorized access attempts)
+- [ ] Set an alarm for the Interceptor fail-safe firing (all requests denied because of a DynamoDB error — immediate action required)
+- [ ] Define Gateway CloudWatch Logs query patterns:
+  - `fields @timestamp, toolName, userId, decision | filter decision = "DENY"` — list of denied requests
+  - `stats count(*) by toolName, decision | sort count desc` — usage statistics per tool
+- [ ] Set a concurrency limit on the Interceptor Lambda (prevents overloading DynamoDB)
+- [ ] Review `TOOL_PERMISSION_RULES` regularly (prevents missed rule updates when a tool is added)
+- [ ] Workaround for a Gateway outage: Gateway bypass procedure (emergency only, audit log required)
+- [ ] Configure a dead-letter queue for the Interceptor Lambda (records events on timeout)
 
 ---
 

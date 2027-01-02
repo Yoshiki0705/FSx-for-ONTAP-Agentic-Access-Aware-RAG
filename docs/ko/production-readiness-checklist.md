@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../production-readiness-checklist.md) | [English](../en/production-readiness-checklist.md) | **한국어** | [简体中文](../zh-CN/production-readiness-checklist.md) | [繁體中文](../zh-TW/production-readiness-checklist.md) | [Français](../fr/production-readiness-checklist.md) | [Deutsch](../de/production-readiness-checklist.md) | [Español](../es/production-readiness-checklist.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../production-readiness-checklist.md)을 참조하십시오.
 
 **작성일**: 2026-05-21  
 **상태**: 초안  
@@ -31,23 +29,29 @@
 
 ### 인증 & ID 페더레이션
 
-- [ ] Cognito User Pool을 고객 IdP에 연결 (OIDC / SAML / LDAP)
-- [ ] 테스트 사용자로 SSO 로그인 성공 확인
-- [ ] 자동 SID / UID+GID 검색이 작동하는지 확인
-- [ ] `authFailureMode`를 `fail-closed`로 설정하고 권한 검색 실패 시 차단 동작 확인
+| 확인 항목 | 승인자 | 완료 |
+|-------------|--------|------|
+| Cognito User Pool을 고객 IdP에 연결 (OIDC / SAML / LDAP) | 기술 리드 | ☐ |
+| 테스트 사용자로 SSO 로그인 성공 확인 | 기술 리드 | ☐ |
+| 자동 SID / UID+GID 검색이 작동하는지 확인 | 보안 담당 | ☐ |
+| `authFailureMode`를 `fail-closed`로 설정하고 권한 검색 실패 시 차단 동작 확인 | 보안 담당 | ☐ |
 
 ### 데이터 수집
 
-- [ ] FSx for ONTAP 볼륨에 실제 파일(10~100개) 배치
-- [ ] `.metadata.json`이 올바르게 생성되는지 확인
-- [ ] Bedrock KB 데이터 소스 동기화가 성공적으로 완료되는지 확인
-- [ ] 다른 권한을 가진 사용자에 대해 검색 결과가 올바르게 필터링되는지 확인
+| 확인 항목 | 승인자 | 완료 |
+|-------------|--------|------|
+| FSx for ONTAP 볼륨에 실제 파일(10~100개) 배치 | 데이터 소유자 | ☐ |
+| `.metadata.json`이 올바르게 생성되는지 확인 | 기술 리드 | ☐ |
+| Bedrock KB 데이터 소스 동기화가 성공적으로 완료되는지 확인 | 기술 리드 | ☐ |
+| 다른 권한을 가진 사용자에 대해 검색 결과가 올바르게 필터링되는지 확인 | 보안 담당 | ☐ |
 
 ### 평가
 
-- [ ] 답변 정확도 정성 평가 (10개 이상의 질문)
-- [ ] 권한 위반 제로 확인
-- [ ] 응답 시간 측정 (P50 / P95 / P99)
+| 확인 항목 | 승인자 | 완료 |
+|-------------|--------|------|
+| 답변 정확도 정성 평가 (10개 이상의 질문) | 평가 담당 | ☐ |
+| 권한 위반 제로 확인 | 보안 담당 | ☐ |
+| 응답 시간 측정 (P50 / P95 / P99) | 기술 리드 | ☐ |
 
 ---
 
@@ -152,6 +156,34 @@
 - [ ] 보안 테스트 (침투 테스트)
 - [ ] DR 테스트 (페일오버 / 페일백)
 - [ ] 권한 변경 전파 테스트 (ACL 변경 → 검색 결과 반영)
+- [ ] 위협 모델 리뷰 ([threat-model.md](threat-model.md)의 10개 위협 카테고리에 대한 대책 확인)
+
+### 9. 모델 라이프사이클 관리
+
+- [ ] 사용 중인 모델의 EOL(End of Life) 일정 파악 (AWS Health Dashboard 구독)
+- [ ] 모델 업데이트 시 품질 게이트 프로세스 정의:
+  - Permission-matrix 31개 시나리오 회귀 테스트 (100% pass 필수)
+  - RAGAS 평가 (Faithfulness ≥ 0.85, Answer Relevancy ≥ 0.80, Context Precision ≥ 0.75)
+  - 베이스라인 비교 (품질이 5% 이상 저하되지 않을 것)
+- [ ] 모델의 단(`modelFamily*`)과 추론 프로파일 선택 방식(`modelProfilePreference`)을 결정한다. 모델 ID는 기재하지 않는다. 새 모델의 공개와 폐지는 실행 시점에 반영된다 (`docker/nextjs/src/lib/model-catalog`)
+- [ ] `make model-ids`가 CI에서 통과할 것 (애플리케이션 코드에 모델 ID가 직접 기재되어 있지 않은지 검사)
+- [ ] 월간 모델 점검: 사용 중인 모델의 이용 가능 상태, 비용, 성능 확인
+- [ ] Prompt Caching 활성화 시: 모델 변경 후 캐시가 자동으로 무효화되는지 확인
+- [ ] Smart Routing 각 Tier의 모델이 대상 리전(ap-northeast-1)에서 이용 가능한지 확인
+- [ ] 모델 긴급 전환 절차서 작성 (API 장애 시 폴백 모델로 전환)
+
+### 10. AgentCore Gateway 운영 (`enableAgentCoreGateway=true` 시)
+
+- [ ] Gateway Interceptor Lambda의 지연 시간 모니터링 설정 (P99 < 200ms 알람)
+- [ ] Permission 거부율 임계값 알람 설정 (DENY 비율 > 30%에서 이상 알림. 대량의 부정 접근 시도를 감지)
+- [ ] Interceptor Fail-safe 발동 알람 (DynamoDB 오류로 인한 전체 DENY. 즉시 대응 필요)
+- [ ] Gateway CloudWatch Logs의 쿼리 패턴 정의:
+  - `fields @timestamp, toolName, userId, decision | filter decision = "DENY"`: 거부된 요청 목록
+  - `stats count(*) by toolName, decision | sort count desc`: 도구별 이용 통계
+- [ ] Interceptor Lambda의 동시 실행 수 제한 설정 (DynamoDB 과부하 방지)
+- [ ] `TOOL_PERMISSION_RULES`의 정기 리뷰 (새 도구 추가 시 규칙 갱신 누락 방지)
+- [ ] Gateway 장애 시 우회 방법: Gateway 바이패스 절차 (긴급 시에만, 감사 로그 필수)
+- [ ] Interceptor Lambda의 데드 레터 큐 설정 (타임아웃 시 이벤트 기록)
 
 ---
 

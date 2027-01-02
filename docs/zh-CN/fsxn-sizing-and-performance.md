@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../fsxn-sizing-and-performance.md) | [English](../en/fsxn-sizing-and-performance.md) | [한국어](../ko/fsxn-sizing-and-performance.md) | **简体中文** | [繁體中文](../zh-TW/fsxn-sizing-and-performance.md) | [Français](../fr/fsxn-sizing-and-performance.md) | [Deutsch](../de/fsxn-sizing-and-performance.md) | [Español](../es/fsxn-sizing-and-performance.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../fsxn-sizing-and-performance.md)。
-
 **创建日期**: 2026-05-21  
 **状态**: 草案  
 **目标读者**: 基础设施架构师、存储管理员
@@ -23,37 +20,37 @@
 
 | 项目 | 推荐值 | 备注 |
 |------|--------|------|
-| FSx 吞吐量容量 | 128 MB/s | 最小配置 |
+| FSx for ONTAP 吞吐量容量 | 128 MB/s | 最小配置 |
 | SSD 存储容量 | 1,024 GiB | 最小配置 |
 | 容量池分层 | 启用 | 成本优化 |
 | 向量存储 | S3 Vectors | 低成本（每月数美元） |
 | KB Auto-Sync 间隔 | 15 分钟 | 默认值 |
 | 初始索引时间 | 5–15 分钟 | 取决于文档大小 |
-| 月度预估（仅 FSx） | ~$300–$500 | 吞吐量 + SSD |
+| 月度预估（仅 FSx for ONTAP） | ~$300–$500 | 吞吐量 + SSD |
 
 ### 中规模（10,000–100,000 个文件）— 业务部门 / 全公司使用
 
 | 项目 | 推荐值 | 备注 |
 |------|--------|------|
-| FSx 吞吐量容量 | 256–512 MB/s | 基于并发访问数 |
+| FSx for ONTAP 吞吐量容量 | 256–512 MB/s | 基于并发访问数 |
 | SSD 存储容量 | 2,048–10,240 GiB | 基于热数据量 |
 | 容量池分层 | 启用 | 自动将冷数据分层 |
 | 向量存储 | S3 Vectors 或 OpenSearch Serverless | 根据 QPS 需求选择 |
 | KB Auto-Sync 间隔 | 5–15 分钟 | 基于更新频率 |
 | 初始索引时间 | 30–120 分钟 | 可通过并行处理缩短 |
-| 月度预估（仅 FSx） | ~$1,000–$5,000 | 吞吐量 + SSD + 容量池 |
+| 月度预估（仅 FSx for ONTAP） | ~$1,000–$5,000 | 吞吐量 + SSD + 容量池 |
 
 ### 大规模（100,000–1,000,000 个文件）— 企业级
 
 | 项目 | 推荐值 | 备注 |
 |------|--------|------|
-| FSx 吞吐量容量 | 1,024–4,096 MB/s | Multi-AZ + 高吞吐量 |
+| FSx for ONTAP 吞吐量容量 | 1,024–4,096 MB/s | Multi-AZ + 高吞吐量 |
 | SSD 存储容量 | 10,240+ GiB | 基于热数据量 |
 | 容量池分层 | 启用 | 大部分数据在容量池中 |
 | 向量存储 | OpenSearch Serverless | 高 QPS、低延迟 |
 | KB Auto-Sync 间隔 | 需要增量同步设计 | 全量扫描不现实 |
 | 初始索引时间 | 数小时到 1 天 | 建议批次拆分 |
-| 月度预估（仅 FSx） | ~$5,000–$30,000+ | 高度依赖配置 |
+| 月度预估（仅 FSx for ONTAP） | ~$5,000–$30,000+ | 高度依赖配置 |
 
 ---
 
@@ -96,13 +93,13 @@ FSx for ONTAP 吞吐量容量在文件系统级别配置。
 
 ### 性能特征
 
-FSx for ONTAP 的 S3 Access Point 通过 S3 兼容接口暴露 FSx 卷上的文件。
+FSx for ONTAP 的 S3 Access Point 通过 S3 兼容接口暴露 FSx for ONTAP 卷上的文件。
 
 | 操作 | 延迟 | 吞吐量 | 备注 |
 |------|------|--------|------|
 | ListObjectsV2 | 数百毫秒 | — | 与文件数量成正比 |
 | GetObject（小文件） | 数十到数百毫秒 | — | 对于 SSD 层 |
-| GetObject（大文件） | 与文件大小成正比 | 取决于 FSx 吞吐量 | 流式传输 |
+| GetObject（大文件） | 与文件大小成正比 | 取决于 FSx for ONTAP 吞吐量 | 流式传输 |
 | HeadObject | 数十毫秒 | — | 仅元数据 |
 
 ### Bedrock KB 同步期间的负载
@@ -180,8 +177,8 @@ Bedrock KB Role → S3 Access Point Policy (IAM) → FSx NTFS ACL (File System)
 
 ### 初始索引注意事项
 
-1. **临时增加 FSx 吞吐量**：初始索引期间读取负载高，考虑临时增加吞吐量容量
-2. **S3 Access Point 并发连接**：Bedrock KB 并行读取文件，注意 FSx 并发连接限制
+1. **临时增加 FSx for ONTAP 吞吐量**：初始索引期间读取负载高，考虑临时增加吞吐量容量
+2. **S3 Access Point 并发连接**：Bedrock KB 并行读取文件，注意 FSx for ONTAP 并发连接限制
 3. **预先准备 `.metadata.json`**：开始同步前确认所有文档都有 `.metadata.json`
 4. **同步期间的文件变更**：同步期间修改文件可能导致不一致。建议初始同步期间冻结变更
 
@@ -221,7 +218,7 @@ EventBridge Scheduler（5–15 分钟间隔）
 
 ## QoS（服务质量）设计
 
-当多个租户或工作负载共享 FSx 时，可以使用 QoS 策略控制性能。
+当多个租户或工作负载共享 FSx for ONTAP 时，可以使用 QoS 策略控制性能。
 
 ### 推荐 QoS 设置
 
@@ -288,6 +285,72 @@ aws fsx update-file-system \
 ### 3. 利用 S3 Vectors
 
 对于中小规模环境，使用 S3 Vectors（每月数美元）以避免 OpenSearch Serverless 成本（$700+/月）。当性能需求增加时可一键导出。
+
+---
+
+## FlexCache + S3 Access Points 的限制与替代路径
+
+### 当前限制（截至 2026 年 5 月）
+
+| 项目 | 状态 | 影响 |
+|------|------|------|
+| FlexCache Cache 卷上的 S3 Access Points | **不支持** | 无法通过 S3 API 访问经由 FlexCache 的数据 |
+| FlexCache Origin 卷上的 S3 Access Points | **支持** | 可直接在 Origin 卷上挂接 S3 Access Points |
+| 经由 S3 Access Points 的文件大小上限 | **5 GB** | 大文件需要分割 |
+| 经由 S3 Access Points 的 rename / append | **不支持** | 仅能通过 PutObject 新建 |
+
+### 替代路径
+
+将 FlexCache Cache 卷的数据导入 RAG 时：
+
+```
+模式 A: 经由 Embedding 服务器（CIFS 挂载）
+  FlexCache Cache Volume → CIFS 挂载 → Embedding EC2 → OpenSearch Serverless
+  ✅ 可利用 FlexCache 的读取加速
+  ❌ 需要 OpenSearch Serverless 配置（每月 $700+）
+模式 B: 在 Origin 卷上挂接 S3 Access Points
+  Origin Volume → S3 Access Point → Bedrock KB
+  ✅ 可使用 S3 Vectors（低成本）
+  ❌ RAG 路径不使用 FlexCache 的读取加速
+模式 C: 通过 DataSync 同步到 S3
+  FlexCache Cache Volume → DataSync → S3 Bucket → Bedrock KB
+  ✅ 可使用任意向量存储
+  ❌ 数据双重管理、同步延迟
+```
+
+### S3 Access Points 性能特征
+
+> **注记**: 以下是特定测试环境（ap-northeast-1、128 MB/s throughput、SINGLE_AZ_1）下的参考值。实际性能因文件系统配置、网络条件和并发访问数而异。生产环境请务必基于实测进行设计。
+
+| 操作 | 对象大小 | 参考延迟（P50） | 备注 |
+|------|---------|---------------|------|
+| ListObjectsV2 | — | 100-300ms | 取决于前缀内的对象数量 |
+| GetObject | 1 KB | 50-150ms | 小文件的开销占比相对较大 |
+| GetObject | 1 MB | 100-300ms | 取决于 throughput capacity |
+| PutObject | 1 KB | 100-200ms | 含元数据写入 |
+| PutObject | 100 MB | 1-5s | 取决于 throughput capacity |
+
+**与 NFS/SMB 共享吞吐量**：经由 S3 Access Points 的访问与 NFS/SMB 共享 FSx for ONTAP 的 throughput capacity。大量的 S3 Access Points 访问可能影响 NFS/SMB 的性能，因此请考虑峰值时的并发访问模式来设计 throughput capacity。
+
+### 数据新鲜度与 SnapMirror RPO
+
+反映到 RAG 检索结果之前的最大延迟是以下各项之和：
+
+```
+最大延迟 = SnapMirror 同步间隔 + KB Auto-Sync 轮询间隔 + 摄取处理时间
+示例（DR 读取路径分离配置）:
+  SnapMirror RPO: 15 分钟
+  KB Auto-Sync: 5 分钟
+  摄取: 1-5 分钟
+  → 最大延迟: 21-25 分钟
+示例（直接 S3 Access Points 访问配置）:
+  SnapMirror: 无（同一卷）
+  KB Auto-Sync: 5 分钟
+  摄取: 1-5 分钟
+  → 最大延迟: 6-10 分钟
+```
+
+向用户说明"从更新文件到反映到 RAG 的时间"时，请明确标出这一最大延迟。使用 CloudTrail 模式（事件驱动）可以减少相当于轮询间隔的延迟。
 
 ---
 

@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | [English](../en/partner-deployment-patterns.md) | [한국어](../ko/partner-deployment-patterns.md) | [简体中文](../zh-CN/partner-deployment-patterns.md) | [繁體中文](../zh-TW/partner-deployment-patterns.md) | [Français](../fr/partner-deployment-patterns.md) | [Deutsch](../de/partner-deployment-patterns.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../partner-deployment-patterns.md) para el contenido completo.
 
 **Creado**: 2026-05-21  
 **Estado**: Borrador  
@@ -197,6 +195,12 @@ Este documento organiza los patrones de arquitectura para empresas socias que de
 
 ## Despliegue automatizado con CDK
 
+### Incorporación de socios: ingesta por SFTP con Transfer Family
+
+Cuando la empresa socia no puede usar la interfaz web (bufetes de abogados, firmas de auditoría, organismos reguladores, etc.), puede enviar documentos a través de un servidor SFTP de AWS Transfer Family. Al activarlo con `enableTransferFamily=true`, se construye la canalización: carga por SFTP → FSx for ONTAP S3 Access Points → generación automática de metadatos de permisos → sincronización automática de Bedrock KB.
+
+Para los detalles, consulte [la sección Transfer Family del README.md](../../README.md).
+
 ### Patrón StackSets (para Patrón A)
 
 ```typescript
@@ -262,6 +266,8 @@ for (const tenant of tenants) {
 
 ## Plantilla de estimación de costos
 
+> **⚠ Nota sobre costos**: las estimaciones siguientes son valores de referencia basados en los precios públicos de la región ap-northeast-1 a mayo de 2026. El costo real varía según la región, el uso, los descuentos (Savings Plans / Reserved Instances) y los cambios de precios. Para los precios vigentes consulte [AWS Pricing](https://aws.amazon.com/pricing/).
+
 ### Estimación mensual (PoC de pequeña escala)
 
 | Recurso | Configuración | Estimación mensual |
@@ -293,6 +299,59 @@ for (const tenant of tenants) {
 
 ---
 
+## Escenario de propuesta de ingesta por SFTP
+
+### Retos del cliente
+
+Muchas empresas tienen dificultades para intercambiar documentos con socios externos (bufetes de abogados, firmas de auditoría, organismos reguladores, clientes y proveedores):
+
+- Los socios no pueden o no quieren usar una interfaz web ni la consola de AWS
+- Los adjuntos de correo tienen límites de tamaño y riesgos de seguridad
+- Registrar manualmente en la KB los documentos recibidos supone una carga operativa alta
+- Existe el riesgo de que se asignen permisos inadecuados a los documentos enviados por el socio
+
+### Historia de la propuesta
+
+```
+Cliente: "Cada mes recibimos informes de la firma de auditoría y los cargamos en el sistema
+       a mano. Queremos automatizarlo, pero no podemos hacer que la firma use la consola de AWS."
+Propuesta: "Ofrecemos un endpoint SFTP con AWS Transfer Family.
+       La firma de auditoría solo tiene que enviar los archivos con el cliente SFTP que ya usa.
+       Los metadatos de permisos se generan automáticamente según la configuración del administrador,
+       por lo que la firma no puede manipular los permisos.
+       Los documentos se pueden buscar con RAG en los 5 minutos siguientes a la carga."
+```
+
+### Puntos clave de la propuesta
+
+| Punto | Descripción |
+|-------|-------------|
+| **Coste de aprendizaje del socio** | Cero. Se usan tal cual los clientes SFTP existentes (FileZilla, WinSCP) |
+| **Seguridad** | IAM Deny impide sobrescribir `.metadata.json`. El sistema asigna los permisos automáticamente |
+| **Carga operativa** | Cero. Carga → generación de metadatos → ingesta en la KB es totalmente automático |
+| **Coste** | Transfer Family: ~$0.30/protocolo/hora + $0.04/GB transferido |
+| **Plazo de adopción** | Se activa con un solo parámetro de CDK (`enableTransferFamily=true`) |
+
+### Industrias aplicables y ejemplos
+
+| Industria | Socio | Ejemplos de documentos | Diseño de permisos |
+|-----------|-------|------------------------|--------------------|
+| Finanzas | Firma de auditoría | Informes de auditoría, evaluación de control interno | Solo Contabilidad + Comité de Auditoría |
+| Legal | Bufete de abogados | Borradores de contratos, dictámenes legales | Solo Asuntos Jurídicos + equipo del caso asignado |
+| Manufactura | Proveedor | Informes de inspección de calidad, albaranes | Solo Control de Calidad + Compras |
+| Salud | Laboratorio | Informes de resultados de análisis | Solo el médico responsable + Laboratorio |
+| Sector público | Consultoría | Propuestas de políticas, informes de estudios | Solo el departamento responsable |
+
+### Escenario de demostración (5 minutos)
+
+1. Cargar un archivo de prueba por SFTP
+2. Confirmar que `.metadata.json` se genera automáticamente en los 5 minutos siguientes
+3. Preguntar en el chat RAG: "¿Cuál es el contenido del documento cargado?"
+4. Confirmar que solo responde a los usuarios con permisos
+5. Confirmar que no responde a los usuarios sin permisos
+
+---
+
 ## Documentos relacionados
 
 | Documento | Descripción |
@@ -300,3 +359,5 @@ for (const tenant of tenants) {
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Lista de verificación de preparación para producción |
 | [governance-and-audit.md](governance-and-audit.md) | Diseño de gobernanza y auditoría |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | Dimensionamiento y rendimiento de FSx for ONTAP |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | Guía de incorporación de socios |
+| [partner-faq.md](partner-faq.md) | Preguntas frecuentes de socios |

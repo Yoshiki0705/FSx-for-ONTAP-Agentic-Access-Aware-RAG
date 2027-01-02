@@ -108,7 +108,7 @@ Utiliser **Cognito User Pool** comme hub, avec 5 modes commutables via paramètr
 1. Cognito s'intègre facilement avec CloudFront + Lambda Function URL (IAM Auth)
 2. Le Post-Authentication Trigger permet la récupération automatique SID/UID/GID et l'enregistrement DynamoDB
 3. `authFailureMode=fail-closed` bloque la connexion en cas d'échec de récupération des permissions
-4. Flexibilité pour sélectionner le mode selon l'IdP existant du client
+4. Flexibilité pour sélectionner le mode selon l'IdP existant de l'utilisateur
 
 ### Impact
 
@@ -213,7 +213,7 @@ Exécuter Next.js 15 en serverless avec **Lambda Web Adapter**, protégé par Cl
 ### Justification
 
 1. Dans le RAG d'entreprise, 60%+ des questions sont de simples vérifications factuelles (Haiku suffit)
-2. Le coût moyen pondéré ~$0.014/query améliore la qualité tout en maintenant un coût similaire au tout-Sonnet (~$0.01)
+2. Le coût moyen pondéré ~$0.005/query (60 % Haiku à $0.001 + 30 % Sonnet à $0.01 + 10 % Opus à $0.075) représente une réduction de coût d'environ 50 % par rapport à un modèle Sonnet unique (~$0.01/query), tout en appliquant un modèle de meilleure qualité aux requêtes complexes
 3. Les métriques CloudWatch EMF visualisent la distribution du routage, permettant l'ajustement des seuils
 4. Le mécanisme de repli (basculement automatique vers le niveau suivant quand le modèle est indisponible) assure la disponibilité
 

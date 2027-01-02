@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../production-readiness-checklist.md) | [English](../en/production-readiness-checklist.md) | [한국어](../ko/production-readiness-checklist.md) | [简体中文](../zh-CN/production-readiness-checklist.md) | [繁體中文](../zh-TW/production-readiness-checklist.md) | [Français](../fr/production-readiness-checklist.md) | **Deutsch** | [Español](../es/production-readiness-checklist.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../production-readiness-checklist.md).
 
 **Erstellt**: 2026-05-21  
 **Status**: Entwurf  
@@ -30,6 +28,12 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 ## L1 → L2 (Demo → PoC) Checkliste
 
 ### Authentifizierung & ID-Föderation
+| Prüfpunkt | Freigabe | Erledigt |
+|-------------|--------|------|
+| Cognito User Pool mit Kunden-IdP verbinden (OIDC / SAML / LDAP) | Technischer Leiter | ☐ |
+| Erfolgreiche SSO-Anmeldung mit Testbenutzern bestätigen | Technischer Leiter | ☐ |
+| Automatische SID / UID+GID-Abfrage funktioniert bestätigen | Sicherheitsverantwortlicher | ☐ |
+| `authFailureMode` auf `fail-closed` setzen und Blockierungsverhalten bei Berechtigungsabfragefehler bestätigen | Sicherheitsverantwortlicher | ☐ |
 
 - [ ] Cognito User Pool mit Kunden-IdP verbinden (OIDC / SAML / LDAP)
 - [ ] Erfolgreiche SSO-Anmeldung mit Testbenutzern bestätigen
@@ -37,6 +41,12 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 - [ ] `authFailureMode` auf `fail-closed` setzen und Blockierungsverhalten bei Berechtigungsabfragefehler bestätigen
 
 ### Datenaufnahme
+| Prüfpunkt | Freigabe | Erledigt |
+|-------------|--------|------|
+| Echte Dateien (10–100) auf FSx for ONTAP-Volume platzieren | Dateneigentümer | ☐ |
+| Korrekte Generierung von `.metadata.json` bestätigen | Technischer Leiter | ☐ |
+| Erfolgreichen Abschluss der Bedrock KB-Datenquellensynchronisierung bestätigen | Technischer Leiter | ☐ |
+| Korrekte Filterung der Suchergebnisse für Benutzer mit unterschiedlichen Berechtigungen bestätigen | Sicherheitsverantwortlicher | ☐ |
 
 - [ ] Echte Dateien (10–100) auf FSx for ONTAP-Volume platzieren
 - [ ] Korrekte Generierung von `.metadata.json` bestätigen
@@ -44,6 +54,11 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 - [ ] Korrekte Filterung der Suchergebnisse für Benutzer mit unterschiedlichen Berechtigungen bestätigen
 
 ### Evaluierung
+| Prüfpunkt | Freigabe | Erledigt |
+|-------------|--------|------|
+| Qualitative Bewertung der Antwortgenauigkeit (10+ Fragen) | Evaluierungsverantwortlicher | ☐ |
+| Null Berechtigungsverletzungen bestätigen | Sicherheitsverantwortlicher | ☐ |
+| Antwortzeiten messen (P50 / P95 / P99) | Technischer Leiter | ☐ |
 
 - [ ] Qualitative Bewertung der Antwortgenauigkeit (10+ Fragen)
 - [ ] Null Berechtigungsverletzungen bestätigen
@@ -152,6 +167,34 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 - [ ] Sicherheitstests (Penetrationstests)
 - [ ] DR-Tests (Failover / Failback)
 - [ ] Tests zur Berechtigungsänderungspropagierung (ACL-Änderung → Reflexion in Suchergebnissen)
+- [ ] Review des Bedrohungsmodells (Maßnahmen gegen die 10 Bedrohungskategorien in [threat-model.md](../threat-model.md) prüfen)
+
+### 9. Verwaltung des Modelllebenszyklus
+
+- [ ] EOL-Termine (End of Life) der verwendeten Modelle kennen (AWS Health Dashboard abonnieren)
+- [ ] Qualitätsgate-Prozess für Modellaktualisierungen definieren:
+  - Regressionstest mit den 31 Szenarien der Permission-Matrix (100 % Pass erforderlich)
+  - RAGAS-Evaluierung (Faithfulness ≥ 0.85, Answer Relevancy ≥ 0.80, Context Precision ≥ 0.75)
+  - Baseline-Vergleich (keine Qualitätsminderung von 5 % oder mehr)
+- [ ] Modellstufen (`modelFamily*`) und die Wahl des Inferenzprofils (`modelProfilePreference`) festlegen. Keine Modell-IDs notieren. Die Veröffentlichung neuer und die Abkündigung alter Modelle wirken sich zur Laufzeit aus (`docker/nextjs/src/lib/model-catalog`)
+- [ ] `make model-ids` läuft in der CI erfolgreich (Prüfung, dass im Anwendungscode keine Modell-IDs fest eingetragen sind)
+- [ ] Monatliche Modellinventur: Verfügbarkeit, Kosten und Leistung der verwendeten Modelle prüfen
+- [ ] Bei aktiviertem Prompt Caching: automatische Invalidierung des Caches nach einem Modellwechsel prüfen
+- [ ] Prüfen, dass die Modelle jeder Smart-Routing-Stufe in der vorgesehenen Region (ap-northeast-1) verfügbar sind
+- [ ] Runbook für den Notfallwechsel des Modells erstellen (Umschalten auf ein Fallback-Modell bei API-Ausfall)
+
+### 10. Betrieb von AgentCore Gateway (bei `enableAgentCoreGateway=true`)
+
+- [ ] Latenzüberwachung für die Gateway Interceptor Lambda einrichten (P99-Alarm < 200 ms)
+- [ ] Schwellenwertalarm für die Ablehnungsrate bei Berechtigungen einrichten (Meldung bei DENY-Rate > 30 % — erkennt eine große Zahl unberechtigter Zugriffsversuche)
+- [ ] Alarm für die Fail-safe-Auslösung des Interceptors einrichten (alle Anfragen DENY wegen DynamoDB-Fehlern — sofortige Reaktion nötig)
+- [ ] Abfragemuster für Gateway-CloudWatch-Logs definieren:
+  - `fields @timestamp, toolName, userId, decision | filter decision = "DENY"` — Liste abgelehnter Anfragen
+  - `stats count(*) by toolName, decision | sort count desc` — Nutzungsstatistik je Tool
+- [ ] Begrenzung der gleichzeitigen Ausführungen der Interceptor Lambda einrichten (Überlastung von DynamoDB verhindern)
+- [ ] `TOOL_PERMISSION_RULES` regelmäßig prüfen (verhindert vergessene Regelupdates bei neuen Tools)
+- [ ] Umgehung bei Gateway-Ausfall: Verfahren zum Umgehen des Gateways (nur im Notfall, Audit-Log zwingend)
+- [ ] Dead-Letter-Queue für die Interceptor Lambda einrichten (Ereignisse bei Timeout erfassen)
 
 ---
 

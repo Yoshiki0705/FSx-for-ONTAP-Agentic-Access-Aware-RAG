@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../fsxn-sizing-and-performance.md) | [English](../en/fsxn-sizing-and-performance.md) | [한국어](../ko/fsxn-sizing-and-performance.md) | [简体中文](../zh-CN/fsxn-sizing-and-performance.md) | [繁體中文](../zh-TW/fsxn-sizing-and-performance.md) | **Français** | [Deutsch](../de/fsxn-sizing-and-performance.md) | [Español](../es/fsxn-sizing-and-performance.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../fsxn-sizing-and-performance.md) pour le contenu complet.
-
 **Créé le** : 2026-05-21  
 **Statut** : Brouillon  
 **Public cible** : Architectes d'infrastructure, administrateurs de stockage
@@ -13,7 +10,7 @@
 
 ## Aperçu
 
-Ce document fournit des directives de dimensionnement et de conception de performance pour FSx for ONTAP dans le système RAG sensible aux permissions. Il organise les recommandations de configuration en fonction du nombre de fichiers, de la taille des fichiers, de la fréquence d'accès et de la fréquence de re-synchronisation.
+Ce document fournit des directives de dimensionnement et de conception de performance pour Amazon FSx for NetApp ONTAP (FSx for ONTAP) dans le système RAG sensible aux permissions. Il organise les recommandations de configuration en fonction du nombre de fichiers, de la taille des fichiers, de la fréquence d'accès et de la fréquence de re-synchronisation.
 
 ---
 
@@ -23,37 +20,37 @@ Ce document fournit des directives de dimensionnement et de conception de perfor
 
 | Élément | Valeur recommandée | Notes |
 |---------|-------------------|-------|
-| Capacité de débit FSx | 128 Mo/s | Configuration minimale |
+| Capacité de débit FSx for ONTAP | 128 Mo/s | Configuration minimale |
 | Capacité de stockage SSD | 1 024 Gio | Configuration minimale |
 | Tiering du pool de capacité | Activé | Optimisation des coûts |
 | Magasin vectoriel | S3 Vectors | Faible coût (quelques dollars/mois) |
 | Intervalle KB Auto-Sync | 15 min | Par défaut |
 | Temps d'indexation initiale | 5–15 min | Dépend de la taille des documents |
-| Estimation mensuelle (FSx uniquement) | ~300–500 $ | débit + SSD |
+| Estimation mensuelle (FSx for ONTAP uniquement) | ~300–500 $ | débit + SSD |
 
 ### Moyenne (10 000–100 000 fichiers) — Unité métier / Utilisation à l'échelle de l'entreprise
 
 | Élément | Valeur recommandée | Notes |
 |---------|-------------------|-------|
-| Capacité de débit FSx | 256–512 Mo/s | Basé sur le nombre d'accès simultanés |
+| Capacité de débit FSx for ONTAP | 256–512 Mo/s | Basé sur le nombre d'accès simultanés |
 | Capacité de stockage SSD | 2 048–10 240 Gio | Basé sur le volume de données chaudes |
 | Tiering du pool de capacité | Activé | Tiering automatique des données froides |
 | Magasin vectoriel | S3 Vectors ou OpenSearch Serverless | Choisir selon les exigences QPS |
 | Intervalle KB Auto-Sync | 5–15 min | Basé sur la fréquence de mise à jour |
 | Temps d'indexation initiale | 30–120 min | Peut être raccourci avec le traitement parallèle |
-| Estimation mensuelle (FSx uniquement) | ~1 000–5 000 $ | débit + SSD + pool de capacité |
+| Estimation mensuelle (FSx for ONTAP uniquement) | ~1 000–5 000 $ | débit + SSD + pool de capacité |
 
 ### Grande (100 000–1 000 000 fichiers) — Entreprise
 
 | Élément | Valeur recommandée | Notes |
 |---------|-------------------|-------|
-| Capacité de débit FSx | 1 024–4 096 Mo/s | Multi-AZ + haut débit |
+| Capacité de débit FSx for ONTAP | 1 024–4 096 Mo/s | Multi-AZ + haut débit |
 | Capacité de stockage SSD | 10 240+ Gio | Basé sur le volume de données chaudes |
 | Tiering du pool de capacité | Activé | La plupart des données dans le pool de capacité |
 | Magasin vectoriel | OpenSearch Serverless | QPS élevé, faible latence |
 | Intervalle KB Auto-Sync | Conception de synchronisation incrémentale requise | L'analyse complète est impraticable |
 | Temps d'indexation initiale | Plusieurs heures à 1 jour | Découpage en lots recommandé |
-| Estimation mensuelle (FSx uniquement) | ~5 000–30 000+ $ | Fortement dépendant de la configuration |
+| Estimation mensuelle (FSx for ONTAP uniquement) | ~5 000–30 000+ $ | Fortement dépendant de la configuration |
 
 ---
 
@@ -71,7 +68,7 @@ La capacité de débit de FSx for ONTAP est configurée au niveau du système de
 | 1 024 Mo/s | 80 000 | 20 000 | Jusqu'à 4,8 Go/s | Grande échelle |
 | 2 048 Mo/s | 160 000 | 40 000 | Jusqu'à 9,6 Go/s | Mission critique |
 
-> **Référence** : Amazon FSx for ONTAP prend en charge jusqu'à 72 Go/s de débit (configuration 12 paires HA).
+> **Référence** : FSx for ONTAP prend en charge jusqu'à 72 Go/s de débit (configuration 12 paires HA).
 
 ### Tiering de stockage (Capacity Pool Tiering)
 
@@ -96,13 +93,13 @@ La capacité de débit de FSx for ONTAP est configurée au niveau du système de
 
 ### Caractéristiques de performance
 
-Le S3 Access Point de FSx for ONTAP expose les fichiers sur les volumes FSx via une interface compatible S3.
+Le S3 Access Point de FSx for ONTAP expose les fichiers sur les volumes FSx for ONTAP via une interface compatible S3.
 
 | Opération | Latence | Débit | Notes |
 |-----------|---------|-------|-------|
 | ListObjectsV2 | Centaines de millisecondes | — | Proportionnel au nombre de fichiers |
 | GetObject (petits fichiers) | Dizaines à centaines de millisecondes | — | Pour le tier SSD |
-| GetObject (gros fichiers) | Proportionnel à la taille du fichier | Dépend du débit FSx | Streaming |
+| GetObject (gros fichiers) | Proportionnel à la taille du fichier | Dépend du débit de FSx for ONTAP | Streaming |
 | HeadObject | Dizaines de millisecondes | — | Métadonnées uniquement |
 
 ### Charge pendant la synchronisation Bedrock KB
@@ -180,8 +177,8 @@ La migration de S3 Vectors → OpenSearch Serverless peut être effectuée avec 
 
 ### Considérations pour l'indexation initiale
 
-1. **Augmentation temporaire du débit FSx** : La charge de lecture est élevée pendant l'indexation initiale, envisagez d'augmenter temporairement la capacité de débit
-2. **Connexions simultanées S3 Access Point** : Bedrock KB lit les fichiers en parallèle, soyez conscient des limites de connexions simultanées FSx
+1. **Augmentation temporaire du débit de FSx for ONTAP** : La charge de lecture est élevée pendant l'indexation initiale, envisagez d'augmenter temporairement la capacité de débit
+2. **Connexions simultanées S3 Access Point** : Bedrock KB lit les fichiers en parallèle, soyez conscient des limites de connexions simultanées de FSx for ONTAP
 3. **Préparer les `.metadata.json` à l'avance** : Confirmez que tous les documents ont un `.metadata.json` avant de démarrer la synchronisation
 4. **Modifications de fichiers pendant la sync** : Des incohérences peuvent survenir si des fichiers sont modifiés pendant la synchronisation. Un gel des modifications pendant la synchronisation initiale est recommandé
 
@@ -195,7 +192,7 @@ Mécanisme de synchronisation incrémentale activé avec `enableKbAutoSync=true`
 
 ```
 EventBridge Scheduler (intervalle 5–15 min)
-  → Lambda : Obtenir la liste des fichiers depuis S3 AP via ListObjectsV2
+  → Lambda : Obtenir la liste des fichiers depuis S3 Access Point via ListObjectsV2
   → DynamoDB : Comparer avec l'inventaire précédent
   → Uniquement en cas de détection de changement : Exécuter StartIngestionJob
   → Si un job IN_PROGRESS existe : Ignorer (déduplication)
@@ -207,7 +204,7 @@ EventBridge Scheduler (intervalle 5–15 min)
 |-------------------|---------|-------|
 | Nouveaux fichiers | Comparaison LastModified | Clés non présentes dans l'inventaire DynamoDB |
 | Fichiers mis à jour | Comparaison ETag / LastModified | Clés avec des valeurs modifiées |
-| Fichiers supprimés | Diff d'inventaire | Clés présentes dans DynamoDB mais pas dans S3 AP |
+| Fichiers supprimés | Diff d'inventaire | Clés présentes dans DynamoDB mais pas dans S3 Access Point |
 
 ### Défis de la synchronisation incrémentale à grande échelle
 
@@ -221,13 +218,13 @@ EventBridge Scheduler (intervalle 5–15 min)
 
 ## Conception QoS (Quality of Service)
 
-Lorsque plusieurs locataires ou charges de travail partagent FSx, les politiques QoS peuvent contrôler la performance.
+Lorsque plusieurs locataires ou charges de travail partagent FSx for ONTAP, les politiques QoS peuvent contrôler la performance.
 
 ### Paramètres QoS recommandés
 
 | Charge de travail | Priorité | Limite IOPS | Limite de débit |
 |-------------------|----------|-------------|-----------------|
-| Recherche RAG (via S3 AP) | Élevée | Illimité | Illimité |
+| Recherche RAG (via S3 Access Point) | Élevée | Illimité | Illimité |
 | Sync KB (lot) | Moyenne | 5 000 IOPS | 100 Mo/s |
 | Accès utilisateur CIFS/SMB | Élevée | Illimité | Illimité |
 | Sauvegarde / SnapMirror | Faible | 2 000 IOPS | 50 Mo/s |
@@ -288,6 +285,76 @@ aws fsx update-file-system \
 ### 3. Exploiter S3 Vectors
 
 Pour les environnements de petite à moyenne taille, utilisez S3 Vectors (quelques dollars/mois) pour éviter les coûts d'OpenSearch Serverless (700+ $/mois). L'export en un clic est disponible lorsque les exigences de performance augmentent.
+
+---
+
+## Contraintes de FlexCache + S3 Access Points et chemins alternatifs
+
+### Contraintes actuelles (à mai 2026)
+
+| Élément | État | Impact |
+|---------|------|--------|
+| S3 Access Points sur un volume Cache FlexCache | **Non pris en charge** | Les données servies via FlexCache ne sont pas accessibles avec l'API S3 |
+| S3 Access Points sur un volume Origin FlexCache | **Pris en charge** | Un S3 Access Point peut être attaché directement au volume Origin |
+| Taille maximale de fichier via S3 Access Points | **5 Go** | Les fichiers volumineux doivent être découpés |
+| rename / append via S3 Access Points | **Non pris en charge** | Uniquement la création par PutObject |
+
+### Chemins alternatifs
+
+Pour ingérer dans le RAG les données d'un volume Cache FlexCache :
+
+```
+Pattern A : via un serveur d'embedding (montage CIFS)
+  FlexCache Cache Volume → montage CIFS → Embedding EC2 → OpenSearch Serverless
+  ✅ Exploite l'accélération des lectures de FlexCache
+  ❌ Nécessite une configuration OpenSearch Serverless (700+ $/mois)
+
+Pattern B : attacher un S3 Access Point au volume Origin
+  Origin Volume → S3 Access Point → Bedrock KB
+  ✅ S3 Vectors (faible coût) utilisable
+  ❌ L'accélération des lectures de FlexCache n'est pas utilisée sur le chemin RAG
+
+Pattern C : synchroniser vers S3 avec DataSync
+  FlexCache Cache Volume → DataSync → S3 Bucket → Bedrock KB
+  ✅ Tout magasin vectoriel utilisable
+  ❌ Double gestion des données, délai de synchronisation
+```
+
+### Caractéristiques de performance des S3 Access Points
+
+> **Remarque** : les valeurs suivantes sont des valeurs de référence obtenues dans un environnement de test précis (ap-northeast-1, débit de 128 Mo/s, SINGLE_AZ_1). La performance réelle varie selon la configuration du système de fichiers, les conditions réseau et le nombre d'accès simultanés. En production, concevez toujours à partir de mesures réelles.
+
+| Opération | Taille de l'objet | Latence de référence (P50) | Notes |
+|-----------|-------------------|---------------------------|-------|
+| ListObjectsV2 | — | 100-300ms | Dépend du nombre d'objets dans le préfixe |
+| GetObject | 1 KB | 50-150ms | Pour les petits fichiers, la surcharge est relativement importante |
+| GetObject | 1 MB | 100-300ms | Dépend de la capacité de débit |
+| PutObject | 1 KB | 100-200ms | Inclut l'écriture des métadonnées |
+| PutObject | 100 MB | 1-5s | Dépend de la capacité de débit |
+
+**Débit partagé avec NFS/SMB** : l'accès via les S3 Access Points partage la capacité de débit de FSx for ONTAP avec NFS/SMB. Un grand nombre d'accès via les S3 Access Points peut affecter les performances de NFS/SMB ; dimensionnez la capacité de débit en tenant compte des schémas d'accès simultanés aux heures de pointe.
+
+### Fraîcheur des données et RPO SnapMirror
+
+Le délai maximal avant qu'une modification apparaisse dans les résultats de recherche RAG est la somme suivante :
+
+```
+Délai maximal = intervalle de synchronisation SnapMirror + intervalle de polling KB Auto-Sync + durée d'ingestion
+
+Exemple (configuration avec chemin de lecture DR séparé) :
+  RPO SnapMirror : 15 min
+  KB Auto-Sync : 5 min
+  Ingestion : 1-5 min
+  → Délai maximal : 21-25 min
+
+Exemple (configuration avec accès direct aux S3 Access Points) :
+  SnapMirror : aucun (même volume)
+  KB Auto-Sync : 5 min
+  Ingestion : 1-5 min
+  → Délai maximal : 6-10 min
+```
+
+Lorsque vous expliquez aux utilisateurs le temps entre la mise à jour d'un fichier et sa prise en compte par le RAG, indiquez ce délai maximal. Avec le mode CloudTrail (piloté par les événements), le délai correspondant à l'intervalle de polling peut être réduit.
 
 ---
 

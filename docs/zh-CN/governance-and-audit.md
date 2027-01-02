@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | [English](../en/governance-and-audit.md) | [한국어](../ko/governance-and-audit.md) | **简体中文** | [繁體中文](../zh-TW/governance-and-audit.md) | [Français](../fr/governance-and-audit.md) | [Deutsch](../de/governance-and-audit.md) | [Español](../es/governance-and-audit.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../governance-and-audit.md)。
-
 **创建日期**: 2026-05-21  
 **状态**: 草案  
 **目标读者**: 安全负责人、合规负责人、公共/医疗/金融行业
@@ -15,6 +12,7 @@
 
 本文档整理了 Permission-aware RAG 系统的审计日志设计、治理框架和负责任 AI 实施指南。目标是使其可解释："谁、在什么时候、基于哪些文档、收到了什么回答。"
 
+> **⚠ 免责声明**: 本文档是治理设计的参考信息，不能替代法律或监管方面的判断。关于是否符合行业特定法规（FISC、ISMAP、HIPAA 等），请务必征求法务/合规部门或专家的意见。
 ---
 
 ## 审计日志模式
@@ -363,11 +361,60 @@ ORDER BY total_denied DESC;
 
 ---
 
+## 法规要求映射表
+
+> **⚠ 重要**: 本表是技术对应情况的参考信息，不保证法律或合规层面的符合性。在受监管的工作负载中使用时，请务必实施用户自身的法务/合规评估。
+
+### 个人信息保护法（日本）
+
+| 要求 | 本系统的技术对应 | 用户的责任范围 |
+|------|----------------|--------------|
+| 明确并告知使用目的 | — | 制定使用条款和隐私政策 |
+| 安全管理措施 | KMS 加密、VPC 端点、WAF、6 层防御 | 实施组织性、人员性安全管理措施 |
+| 访问控制 | SID/UID/GID 过滤、Fail-Closed 设计 | 适当设置并盘点访问权限 |
+| 委托方管理 | IAM 最小权限、CloudTrail 审计日志 | 签订委托合同、建立监督体制 |
+| 泄露报告 | CloudWatch Alarm、SNS 通知 | 建立报告体制、向个人信息保护委员会报告 |
+| 披露、更正、删除请求 | — | 建立请求应对流程 |
+
+### 医疗信息（3 部 2 指南符合性的视角）
+
+| 要求 | 本系统的技术对应 | 用户的责任范围 |
+|------|----------------|--------------|
+| 确保信息的机密性 | 权限过滤、加密、VPC 隔离 | 医疗信息的分类、访问权限设计 |
+| 确保信息的完整性 | DynamoDB 审计日志、CloudTrail | 建立篡改检测体制 |
+| 确保信息的可用性 | FSx for ONTAP 自动备份、Multi-AZ（可选） | 制定 DR 计划、定义 RTO/RPO |
+| 审计轨迹 | 结构化审计日志（JSON）、Athena 分析 | 建立审计体制、定期审查 |
+| 外部保存 | AWS 东京区域（国内） | 制定关于外部保存的院内规程 |
+
+### 金融（FISC 安全对策标准的视角）
+
+| 要求 | 本系统的技术对应 | 用户的责任范围 |
+|------|----------------|--------------|
+| 访问管理 | IAM + Cognito + SID 过滤 | 制定访问管理规程 |
+| 加密 | KMS CMK、TLS 1.2+ | 制定加密密钥管理规程 |
+| 审计日志 | CloudTrail + DynamoDB 审计表 | 决定日志保管期限（7 年等） |
+| 故障对策 | CloudWatch Alarm、自动恢复 | 制定 BCP/DR 计划 |
+| 委托管理 | AWS 责任共担模型 | 制定委托方管理规程 |
+
+### 公共部门（政府信息系统的安全要求）
+
+| 要求 | 本系统的技术对应 | 用户的责任范围 |
+|------|----------------|--------------|
+| 信息分级 | 基于元数据的分类（public/confidential/restricted） | 制定信息分级标准 |
+| 访问控制 | 部门 × 职位的权限过滤 | 设计并批准访问权限 |
+| 审计 | 结构化日志、Athena 分析 | 制定审计计划、实施定期审计 |
+| 数据所在地 | AWS 东京区域 | 确认数据所在地要求 |
+| AI 使用 | Guardrails、Responsible AI Statement | 制定 AI 使用指南 |
+
+---
+
 ## 相关文档
 
 | 文档 | 描述 |
 |------|------|
 | [production-readiness-checklist.md](production-readiness-checklist.md) | 生产就绪检查清单 |
 | [permission-consistency.md](permission-consistency.md) | 权限元数据变更一致性模型 |
-| [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | SID 过滤架构 |
+| [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | SID 过滤设计 |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | 数据就绪评估模板 |
+| [threat-model.md](threat-model.md) | 威胁模型 |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | 安全实验指南 |

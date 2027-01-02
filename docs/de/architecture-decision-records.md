@@ -213,7 +213,7 @@ Next.js 15 serverless mit **Lambda Web Adapter** ausführen, geschützt durch Cl
 ### Begründung
 
 1. Im Enterprise RAG sind 60%+ der Fragen einfache Faktenprüfungen (Haiku reicht aus)
-2. Gewichtete Durchschnittskosten ~$0.014/Query verbessern die Qualität bei ähnlichen Kosten wie All-Sonnet (~$0.01)
+2. Gewichtete Durchschnittskosten ~$0.005/Query (60% Haiku $0.001 + 30% Sonnet $0.01 + 10% Opus $0.075) bedeuten gegenüber ~$0.01/Query bei reinem Sonnet rund 50% Kostenreduzierung, während komplexe Abfragen weiterhin ein höherwertiges Modell erhalten
 3. CloudWatch EMF-Metriken visualisieren die Routing-Verteilung und ermöglichen Schwellenwertanpassung
 4. Fallback-Mechanismus (automatischer Wechsel zur nächsten Stufe bei Modell-Nichtverfügbarkeit) sichert Verfügbarkeit
 

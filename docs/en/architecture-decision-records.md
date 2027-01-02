@@ -213,7 +213,7 @@ Run Next.js 15 serverlessly with **Lambda Web Adapter**, protected by CloudFront
 ### Rationale
 
 1. In enterprise RAG, 60%+ of questions are simple fact checks (Haiku is sufficient)
-2. Weighted average cost ~$0.014/query improves quality while maintaining similar cost to all-Sonnet (~$0.01)
+2. Weighted average cost ~$0.005/query (60% Haiku $0.001 + 30% Sonnet $0.01 + 10% Opus $0.075) is about 50% lower than fixed all-Sonnet (~$0.01/query), while complex queries still get the higher-quality model
 3. CloudWatch EMF metrics visualize routing distribution, enabling threshold adjustment
 4. Fallback mechanism (automatic switch to next tier when model unavailable) ensures availability
 

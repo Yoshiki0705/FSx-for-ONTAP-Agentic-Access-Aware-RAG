@@ -196,6 +196,27 @@
         "unavailable": "❌ FSx 不可用：顯示備用目錄",
         "unknown": "❓ 未知：顯示預設目錄"
       }
+    },
+    "showSessionAttributes": "顯示會話屬性",
+    "guardrailsStatus": {
+      "safe": "安全",
+      "filtered": "已過濾",
+      "blocked": "已封鎖",
+      "checkUnavailable": "無法檢查",
+      "tooltipTitle": "Guardrails 詳細資訊",
+      "inputAssessment": "輸入檢查",
+      "outputAssessment": "輸出檢查",
+      "filteredCategories": "過濾類別",
+      "passed": "通過",
+      "categories": {
+        "SEXUAL": "性相關內容",
+        "VIOLENCE": "暴力",
+        "HATE": "仇恨",
+        "INSULTS": "侮辱",
+        "MISCONDUCT": "不當行為",
+        "PROMPT_ATTACK": "提示攻擊",
+        "PII": "個人資訊"
+      }
     }
   },
   "chatbot": {

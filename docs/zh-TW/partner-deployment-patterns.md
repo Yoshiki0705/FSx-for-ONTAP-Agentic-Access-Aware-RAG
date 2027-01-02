@@ -2,12 +2,11 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | [English](../en/partner-deployment-patterns.md) | [한국어](../ko/partner-deployment-patterns.md) | [简体中文](../zh-CN/partner-deployment-patterns.md) | **繁體中文** | [Français](../fr/partner-deployment-patterns.md) | [Deutsch](../de/partner-deployment-patterns.md) | [Español](../es/partner-deployment-patterns.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../partner-deployment-patterns.md)。
-
 **建立日期**: 2026-05-21  
+
 **狀態**: 草案  
-**目標讀者**: 合作夥伴公司、SaaS 供應商、多租戶架構師
+
+**對象**: 合作夥伴公司、SaaS 業者、多租戶設計者
 
 ---
 
@@ -56,17 +55,20 @@
 ```
 
 **優點**：
+
 - 完全資料隔離（AWS 帳戶邊界）
 - 每客戶帳單分離
 - 安全事件影響範圍有限
 - 每客戶獨立維運和擴展
 
 **缺點**：
+
 - 帳戶管理維運負擔
 - 共用元件的重複成本
 - 部署管線複雜度
 
 **適用情境**：
+
 - 客戶擁有自己的 AWS 帳戶
 - 存在嚴格的資料隔離需求（金融、醫療、公部門）
 - 客戶數量在 10 家以下
@@ -104,16 +106,19 @@
 ```
 
 **優點**：
+
 - 統一維運（單一帳戶管理）
 - 共用元件的共享成本
 - 簡化部署
 
 **缺點**：
+
 - 應用程式層級的資料隔離（設定錯誤風險）
 - 需要帳單分攤
 - 潛在的嘈雜鄰居問題
 
 **適用情境**：
+
 - 客戶數量多（10 家以上）
 - 優先考慮成本效率
 - 資料隔離需求相對寬鬆
@@ -197,6 +202,12 @@
 
 ## 使用 CDK 自動化部署
 
+### 合作夥伴上線：Transfer Family SFTP 匯入
+
+合作夥伴公司無法使用 Web UI 時（法律事務所、會計師事務所、主管機關等），可透過 AWS Transfer Family SFTP 伺服器投入文件。以 `enableTransferFamily=true` 啟用後，會建置 SFTP 上傳 → FSx for ONTAP S3 Access Points → 自動產生權限中繼資料 → Bedrock KB 自動同步的管線。
+
+詳情請參閱 [README.md 的 Transfer Family 章節](../../README.md)。
+
 ### StackSets 模式（適用模式 A）
 
 ```typescript
@@ -262,6 +273,8 @@ for (const tenant of tenants) {
 
 ## 成本預估範本
 
+> **⚠ 成本註記**: 以下估算是基於 2026 年 5 月 ap-northeast-1 區域公開價格的參考值。實際成本會因區域、使用量、折扣（Savings Plans / Reserved Instances）與價格調整而變動。最新價格請參閱 [AWS Pricing](https://aws.amazon.com/pricing/)。
+
 ### 每月預估（小規模 PoC）
 
 | 資源 | 設定 | 每月預估 |
@@ -293,6 +306,59 @@ for (const tenant of tenants) {
 
 ---
 
+## SFTP 匯入提案情境
+
+### 客戶的課題
+
+許多企業在與外部合作夥伴（律師事務所、會計師事務所、主管機關、交易對象）交換文件時面臨課題：
+
+- 合作夥伴無法或不想使用 Web UI 或 AWS 主控台
+- 電子郵件附件有容量限制與安全風險
+- 手動將收到的文件登錄到 KB 的維運負擔高
+- 合作夥伴送出的文件可能被賦予不適當權限的風險
+
+### 提案故事
+
+```
+客戶：「會計師事務所每月都會寄來報告，我們是手動匯入系統的。
+       想要自動化，但不可能讓會計師事務所使用 AWS 主控台。」
+提案：「我們以 AWS Transfer Family 提供 SFTP 端點。
+       會計師事務所只要用平常使用的 SFTP 用戶端傳送檔案即可。
+       權限中繼資料會依管理員設定自動產生，
+       因此會計師事務所無法操作權限。
+       上傳後 5 分鐘內即可進行 RAG 搜尋。」
+```
+
+### 提案時的重點
+
+| 重點 | 說明 |
+|------|------|
+| **合作夥伴的學習成本** | 零。直接使用既有的 SFTP 用戶端（FileZilla、WinSCP） |
+| **安全性** | 以 IAM Deny 防止覆寫 `.metadata.json`。權限由系統自動賦予 |
+| **維運負擔** | 零。上傳 → 產生中繼資料 → 匯入 KB 全自動 |
+| **成本** | Transfer Family: ~$0.30/協定/小時 + $0.04/GB 傳輸 |
+| **導入期間** | 只需一個 CDK 參數（`enableTransferFamily=true`）即可啟用 |
+
+### 適用產業與具體範例
+
+| 產業 | 合作夥伴 | 文件範例 | 權限設計 |
+|------|---------|---------|---------|
+| 金融 | 會計師事務所 | 稽核報告、內部控制評估 | 僅限會計部 + 稽核委員會 |
+| 法務 | 律師事務所 | 合約草稿、法律意見書 | 僅限法務部 + 承辦案件團隊 |
+| 製造 | 供應商 | 品質檢驗報告、交貨單 | 僅限品質管理部 + 採購部 |
+| 醫療 | 檢驗機構 | 檢驗結果報告 | 僅限主治醫師 + 檢驗部 |
+| 公共 | 顧問公司 | 政策建議書、調查報告 | 僅限承辦單位 |
+
+### 展示情境（5 分鐘）
+
+1. 以 SFTP 上傳測試檔案
+2. 確認 5 分鐘內自動產生 `.metadata.json`
+3. 在 RAG 聊天中詢問「上傳的文件內容是什麼？」
+4. 確認只有具備權限的使用者能得到回答
+5. 確認沒有權限的使用者得不到回答
+
+---
+
 ## 相關文件
 
 | 文件 | 說明 |
@@ -300,3 +366,5 @@ for (const tenant of tenants) {
 | [production-readiness-checklist.md](production-readiness-checklist.md) | 生產就緒檢查清單 |
 | [governance-and-audit.md](governance-and-audit.md) | 治理與稽核設計 |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | FSx for ONTAP 容量規劃與效能 |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | 合作夥伴上線指南 |
+| [partner-faq.md](partner-faq.md) | 合作夥伴 FAQ |

@@ -24,7 +24,7 @@ Supuestos clave:
 | Public evidence | Verificable desde la documentación/blogs oficiales de AWS | Citado con enlaces a las fuentes |
 | Project-context expectation | Decisiones/expectativas de diseño dentro de este proyecto (no verificables públicamente) | Etiquetado como "supuesto del proyecto" |
 
-> ⚠️ **Distinction discipline**: Separamos claramente la "descripción general de una función" del "comportamiento verificado en este proyecto". Las descripciones de funciones de Managed KB son explicaciones generales basadas en información pública de AWS; el comportamiento de integración de ACL en este proyecto está **sin verificar** (ver puntos de verificación a continuación).
+> ⚠️ **Distinction discipline**: Separamos claramente la "descripción general de una función" del "comportamiento verificado en este proyecto". Las descripciones de funciones de Managed KB son explicaciones generales basadas en información pública de AWS; el comportamiento de integración de ACL en este proyecto está **no verificados** (ver puntos de verificación a continuación).
 
 ---
 
@@ -138,7 +138,7 @@ Según la documentación, cuando un KB aplica control de acceso por usuario/grup
 
 ### 4.2 Puntos de verificación (confirmar antes de la migración)
 
-Todos los siguientes están **sin verificar** y determinan la viabilidad de la migración. Los supuestos Project-context se indican al lado.
+**[hypothesis]** Todos los siguientes están **no verificados** y determinan la viabilidad de la migración. Los supuestos indicados al lado son el razonamiento de este proyecto, no mediciones. El significado de las categorías está en la [política de categorías de evidencia](../evidence-policy.md).
 
 | # | Elemento de verificación | Supuesto del proyecto | Riesgo |
 |---|--------------------------|----------------------|--------|

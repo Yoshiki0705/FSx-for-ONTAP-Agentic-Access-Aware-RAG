@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../cost-estimation-worksheet.md) | [English](../en/cost-estimation-worksheet.md) | **한국어** | [简体中文](../zh-CN/cost-estimation-worksheet.md) | [繁體中文](../zh-TW/cost-estimation-worksheet.md) | [Français](../fr/cost-estimation-worksheet.md) | [Deutsch](../de/cost-estimation-worksheet.md) | [Español](../es/cost-estimation-worksheet.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../cost-estimation-worksheet.md)을 참조하십시오.
 
 **작성일**: 2026-05-23  
 **상태**: 초안  
@@ -101,6 +99,43 @@ Smart Routing 분포 (기본 가정):
   예: 1,000 queries/일 × 30 × $0.014 = $420/월
 ```
 
+> **Smart Routing 효과에 관한 참고**: 위의 60/30/10% 분포는 데모 환경에서의 관측값에 기반한 가정입니다. 실제 분포는 쿼리 패턴(업종, 사용자층, 이용 목적)에 따라 달라집니다. 프로덕션 환경의 분포는 `SmartRouting/RoutingTier` CloudWatch 메트릭으로 실측하세요.
+
+#### 비용 최적화 옵션(계획 중)
+
+아래는 2026 Q2 AI Update에서 도입 예정인 비용 최적화 기능입니다.
+
+| 최적화 방법 | 절감 효과(예상) | 적용 조건 | 상태 |
+|-----------|-----------------|---------|-----------|
+| **Prompt Caching** | 입력 토큰 30-90% 절감 | 시스템 프롬프트 ≥ 2,048자, 동일 사용자가 5분 이내에 연속 쿼리 | 🔜 Phase 1 |
+| **Model Distillation** | Lightweight tier 비용 70-90% 절감 | 증류 모델의 Permission 판정 정확도 ≥ 95% | 🔜 Phase 5 |
+| **Batch Inference** | 비실시간 처리 50% 절감 | KB Auto-Sync 메타데이터 생성에 한정 | 🔜 Phase 1 |
+
+**Prompt Caching 적용 후 시산 예시(100 queries/일):**
+
+```
+Prompt Caching 없음: $42/월
+Prompt Caching 있음(캐시 히트율 70% 가정):
+  - 캐시 히트 시 입력 토큰 비용: 90% 절감
+  - 출력 토큰 비용은 변하지 않음
+  - 가중 평균 절감률: 입력 토큰이 총비용의 약 60% → 60% × 70% × 90% = 약 38% 절감
+  → 추정 월액: $42 × (1 - 0.38) ≈ $26/월(약 38% 절감)
+```
+
+> **실측값(2026-06-08 검증 환경):**
+> - System Prompt: **1161 tokens**이 캐시되었고, 2회째 이후 호출에서 cache hit 확인
+> - Cache hit 비율: 1161 / (1161 + 2137) = 전체 입력 토큰의 **33%**가 캐시됨
+> - **중요**: Prompt Caching은 **Messages API (InvokeModel)에서만 동작**합니다. Converse API는 `cacheControl`을 무시합니다
+> - 실효 비용 절감: cache hit 시 input token은 통상 비용의 1/10 → 33% × 90% = **입력 토큰 비용 약 30% 절감**
+
+> **참고**: Prompt Caching의 효과는 사용자의 세션 지속성에 크게 좌우됩니다.
+> - **70% 히트율의 전제**: 인터랙티브 채팅 세션(1명의 사용자가 5분 이내에 3-5개의 쿼리를 연속 전송)을 가정
+> - **히트율이 높아지는 경우**: 업무 시간 중의 집중 이용, 문서를 깊이 파고드는 연속 질문
+> - **히트율이 낮아지는 경우**: 드문 이용(사용자당 하루 1-2 쿼리), 날짜를 넘긴 이용, 배치성 이용
+> - **측정 방법**: CloudWatch 메트릭 `RAG/TokenUsage`의 `CacheStatus` 디멘션으로 실측 가능
+> - Bedrock Prompt Cache TTL: 5분(ephemeral). 5분 이상 간격이 벌어지면 반드시 cache miss
+> - ⚠ **모델 제한**: Prompt Caching은 **Anthropic Claude 모델만** 지원합니다. Amazon Nova, OpenAI, 기타 제공자의 모델에서는 효과가 없습니다. Smart Routing에 의해 Claude 이외의 모델(Nova 2 Lite fallback 등)로 분배되면 캐시는 동작하지 않습니다.
+
 ### 5. Lambda
 
 ```
@@ -161,7 +196,8 @@ CloudWatch:
 | DynamoDB | 온디맨드 | $5 |
 | Cognito | ~50 MAU | $0 |
 | CloudWatch | 기본 | $10 |
-| **합계** | | **~$430/월** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB (KB Ingestion만) | $1 |
+| **합계** | | **~$431/월** |
 
 ### 템플릿 B: 중규모 프로덕션
 
@@ -176,7 +212,8 @@ CloudWatch:
 | DynamoDB | 프로비저닝 | $30 |
 | Cognito | ~500 MAU | $0 |
 | CloudWatch | 로그 + 메트릭 + 알람 | $50 |
-| **합계** | | **~$3,626/월** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (3 triggers) | $5 |
+| **합계** | | **~$3,631/월** |
 
 ### 템플릿 C: 대규모 엔터프라이즈
 
@@ -191,7 +228,23 @@ CloudWatch:
 | DynamoDB | 프로비저닝 + DAX | $100 |
 | Cognito | ~2,000 MAU | $0 |
 | CloudWatch | 전체 모니터링 | $100 |
-| **합계** | | **~$8,512/월** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (전체 triggers + 일일 리포트) | $15 |
+| Neptune Analytics (Graph RAG) | 32 m-NCU(`enableGraphRAG=true`일 때만) | $200 |
+| **합계** | | **~$8,727/월** |
+
+---
+
+## 비용 구성 패턴 비교
+
+| 항목 | 기본 구성 | 권장 구성(Smart Routing ON) |
+|------|-------------|--------------------------|
+| 모델 선택 | Nova 2 Lite(fallback) | Haiku(simple) / Sonnet 4.6(complex) / Opus 4.8(full-context) |
+| Prompt Caching | ❌ 효과 없음(Nova 미지원) | ✅ 입력 토큰 30-90% 절감(Claude 지원) |
+| Smart Routing | OFF | ON(60-80% lightweight 모델 사용) |
+| 월액 견적(100q/일) | ~$12/월(Nova 2 Lite 고정) | ~$26/월(Prompt Caching 후, Smart Routing 포함) |
+| 응답 품질 | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+
+> **권장**: Smart Routing을 ON으로 하고 Claude 모델을 사용하면, Prompt Caching의 비용 효과와 고품질 응답을 모두 얻을 수 있습니다.
 
 ---
 

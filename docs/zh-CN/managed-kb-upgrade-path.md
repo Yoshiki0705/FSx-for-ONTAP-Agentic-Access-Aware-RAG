@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | [English](../en/managed-kb-upgrade-path.md) | [한국어](../ko/managed-kb-upgrade-path.md) | **简体中文** | [繁體中文](../zh-TW/managed-kb-upgrade-path.md) | [Français](../fr/managed-kb-upgrade-path.md) | [Deutsch](../de/managed-kb-upgrade-path.md) | [Español](../es/managed-kb-upgrade-path.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../managed-kb-upgrade-path.md)。
-
 **创建日期**: 2026-06-18
 **目标区域**: ap-northeast-1（东京）— Managed KB 在东京区域可用（2026-06-17 GA）
 **状态**: 验证步骤文档（未实施迁移 / 保留现有路径）
@@ -253,6 +250,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+上面的示例通过 ONTAP REST API 创建克隆。自 2026-11-23 起，也可以通过 Amazon FSx API 创建克隆，方法是在 `CreateVolume` 的 `OntapConfiguration` 中指定 `CloneConfiguration`（`ParentVolumeId`，以及可选的 `SnapshotId`）。这种方式不需要 ONTAP 凭证，也不需要在 VPC 内执行。在另一个仓库的实测中（2026-12-20，`ap-northeast-1`，6 次），通过 API 创建的克隆在请求后 1.4 秒内出现在 `describe-volumes` 中。通过 ONTAP REST API 创建的克隆，在该仓库的 1 次观测中耗时 1,177 秒，另一次运行在 1,258 秒后仍未出现。本仓库没有用 API 试过这一步骤（原因：超出范围）。详情见[创建途径的比较](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md)（日语）。
+
 > 准确的 ONTAP REST API 参数请参阅 [运维 Runbook](operations-runbook.md) 的 ONTAP 操作章节。SSH 密钥·管理端点信息遵循生产步骤。
 
 ### 4.3 验证环境的隔离原则
@@ -278,7 +277,49 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
 
 ---
 
-## 6. 验证清单（摘要）
+## 6. 验证状态更新（2026-07-19）
+
+### 从现行配置的 E2E 验证结果中获得的认识
+
+在 2026-07-19 的 E2E 部署验证中确认了以下内容。这些内容会影响考虑迁移到 Managed KB 时的前提条件。
+
+| 认识 | 对 Managed KB 的影响 |
+|------|---------------------|
+| **S3 Access Points + 已加入 AD 的 SVM**：AD DC 不可达时，S3 Access Points 创建 FAILED | Managed KB 的 S3 连接器很可能受到相同限制。在 V1 验证时需要考虑 |
+| **Permission Filter (Fail-Closed)**：没有 `allowed_group_sids` 元数据的文档会被立即拒绝 | 在 Managed KB 中也必须维持应用端的 Fail-Closed。即使在 KB 端使用 `listContains`，也要保留应用端的重新授权层 |
+| **Inference Profile 成为必需**：所有 ACTIVE 的 Anthropic 模型仅提供 `INFERENCE_PROFILE` | Managed KB + Agentic Retriever 调用模型时也需要 Inference Profile。IAM 策略中需包含 `inference-profile/*` |
+| **Bedrock KB Retrieve API**：元数据通过 `retrievalResults[].metadata` 返回 | Managed KB 的 `managedSearchConfiguration.filter` 与现行的应用端比对可以互补使用 |
+
+### 迁移判断的当前状态
+
+```
+Phase A (连接验证): V1 FAIL
+  - V1 S3 AP → Managed KB S3 连接器: ❌ FAIL (2026-07-19 已验证)
+    → Managed KB (type=MANAGED) 不接受 S3 数据源类型
+    → 错误: "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB 仅支持其自有的 Managed Data Source 连接器
+  - V2 allowed_group_sids 元数据保留: ❓ 因 V1 FAIL 而无法验证
+Phase B (授权验证): 受阻 (V1 FAIL)
+Phase C (审计验证): 受阻 (V1 FAIL)
+```
+
+**判定 (2026-07-19)**：**V1 FAIL — 保留现行配置**
+
+Managed KB 无法直接将 FSx for ONTAP S3 Access Points 用作数据源。
+
+这与本项目的基本架构（FSx for ONTAP → S3 Access Points → KB）不兼容。
+
+**后续选项**：
+1. **保留现行配置（推荐）**：Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + 应用端 SID 过滤
+2. **调查 Managed KB 的数据连接器**：跟踪 Managed KB 将来是否可能支持 S3 Access Points
+3. **混合配置**：部分查询（多跳、复杂推理）使用 Managed KB，FSx for ONTAP 的数据通过 DataSync 同步。但 DataSync 存在分钟级的同步延迟（计划执行：最短 1 小时间隔，任务执行时间：取决于数据量，数分钟到数十分钟），因此不适合需要实时性的用例。ACL 变更的及时反映也是一个课题
+
+> **Note**：Managed KB 本身运行正常（已确认以 `type: MANAGED` 创建 KB → ACTIVE 状态）。
+> 限制仅存在于"数据源类型的兼容性"。
+
+---
+
+## 7. 验证清单（摘要）
 
 在迁移可行性判断前，请清除以下所有项。
 
@@ -296,7 +337,7 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
 
 ---
 
-## 7. 相关文档
+## 8. 相关文档
 
 | 文档 | 内容 |
 |------|------|

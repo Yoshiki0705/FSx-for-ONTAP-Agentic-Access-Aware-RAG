@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../safe-experimentation-guide.md) | **English** | [한국어](../ko/safe-experimentation-guide.md) | [简体中文](../zh-CN/safe-experimentation-guide.md) | [繁體中文](../zh-TW/safe-experimentation-guide.md) | [Français](../fr/safe-experimentation-guide.md) | [Deutsch](../de/safe-experimentation-guide.md) | [Español](../es/safe-experimentation-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../safe-experimentation-guide.md) for the complete content.
 
 **Created**: 2026-05-21  
 **Status**: Draft  
@@ -18,6 +16,50 @@ This document provides scope definitions, prohibited actions, and rollback proce
 ---
 
 ## Safe Experimentation Scope
+
+### Safe Scope Zone Map
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                       │
+│  🟢 GREEN ZONE (free to experiment)                                   │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Search tests with demo data                                │     │
+│  │ • Permission checks by switching users                       │     │
+│  │ • Trying Agent mode, creating Agents                         │     │
+│  │ • UI customization (Next.js source changes)                  │     │
+│  │ • Smart Routing ON/OFF, model selection changes              │     │
+│  │ • CDK parameter changes → redeploy                           │     │
+│  │ • Adding new demo documents                                  │     │
+│  │ • Adjusting Guardrails policies                              │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🟡 YELLOW ZONE (proceed after checking the checklist)                │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Ingesting real data (data readiness template required)     │     │
+│  │ • Connecting to the customer IdP (AD/OIDC/LDAP)              │     │
+│  │ • Enabling voice chat (incurs cost: ~$70-100/month)          │     │
+│  │ • Adding VPC endpoints                                       │     │
+│  │ • Enabling Transfer Family (starts partner access)           │     │
+│  │ • Enabling KMS encryption                                    │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🔴 RED ZONE (approval required — do not proceed alone)               │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Connecting directly to the production AD                   │     │
+│  │ • Ingesting data not classified for PII                      │     │
+│  │ • Using confidential data without audit logging              │     │
+│  │ • Allowing unrestricted access from the public internet      │     │
+│  │ • Running the PoC in a production account                    │     │
+│  │ • Using confidential data with Guardrails disabled           │     │
+│  │ • Storing confidential data without encryption               │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+└─────────────────────────────────────────────────────────────────────┘
+Decision criteria:
+  🟢 → OK to proceed as is
+  🟡 → Proceed after the data readiness assessment or checklist review
+  🔴 → Proceed only after approval from the business sponsor + security owner
+```
 
 ### ✅ Recommended: Experiment with Demo Data Only
 

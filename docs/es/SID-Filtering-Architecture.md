@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../SID-Filtering-Architecture.md) | [English](../en/SID-Filtering-Architecture.md) | [한국어](../ko/SID-Filtering-Architecture.md) | [简体中文](../zh-CN/SID-Filtering-Architecture.md) | [繁體中文](../zh-TW/SID-Filtering-Architecture.md) | [Français](../fr/SID-Filtering-Architecture.md) | [Deutsch](../de/SID-Filtering-Architecture.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../SID-Filtering-Architecture.md) para el contenido completo.
 
 ## Descripción general
 
@@ -38,6 +36,41 @@ Este sistema aprovecha los SIDs (Security Identifiers) de ACL NTFS para filtrar 
 │                                          │ metadatos (SID etc.)     │  │
 │                                          │ almacenados              │  │
 │                                          └──────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                  Flujo de búsqueda y filtrado                           │
+│                                                                         │
+│  ┌──────────┐    ┌──────────────────┐    ┌──────────────────────────┐  │
+│  │ Usuario  │───▶│ Next.js          │───▶│ Bedrock KB               │  │
+│  │(navegador)│   │ KB Retrieve API  │    │ Retrieve API             │  │
+│  └──────────┘    └────────┬─────────┘    └────────────┬─────────────┘  │
+│                           │                           │                │
+│                           │                           ▼                │
+│                           │              ┌──────────────────────────┐  │
+│                           │              │ Resultados de búsqueda   │  │
+│                           │              │ ・Citation (documento    │  │
+│                           │              │   fuente)                │  │
+│                           │              │   └─ metadata             │  │
+│                           │              │       └─ allowed_group_sids│ │
+│                           │              └────────────┬─────────────┘  │
+│                           │                           │                │
+│                           ▼                           ▼                │
+│              ┌──────────────────┐    ┌──────────────────────────────┐  │
+│              │ DynamoDB         │    │ Procesamiento de filtrado SID│  │
+│              │ user-access      │───▶│                              │  │
+│              │ ・userId          │    │ SID usuario ∩ SID documento  │  │
+│              │ ・userSID         │    │ = coincide → acceso permitido│  │
+│              │ ・groupSIDs       │    │ ≠ sin coincidencia → denegado│  │
+│              └──────────────────┘    └──────────────┬───────────────┘  │
+│                                                     │                │
+│                                                     ▼                │
+│                                      ┌──────────────────────────────┐  │
+│                                      │ Converse API                 │  │
+│                                      │ ・Genera la respuesta solo   │  │
+│                                      │   con documentos permitidos  │  │
+│                                      │ ・Devuelve Citation ya       │  │
+│                                      │   filtradas                  │  │
+│                                      └──────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -171,6 +204,27 @@ Al acceder a archivos en FSx a través de S3 Access Point, la información de AC
 
 ## Flujo de datos detallado
 
+### 1. Durante la ingesta de datos (Embedding)
+```
+FSx for ONTAP                    S3 Access Point              Bedrock KB
+┌─────────────┐                ┌──────────────┐             ┌──────────────┐
+│ file.md     │  S3 Access     │ Interfaz     │  KB Sync    │ Vectorización│
+│ NTFS ACL:   │──Point──▶     │ compatible S3│────────▶   │ + metadatos  │
+│  Admin:Full │                │              │             │ almacenados  │
+│  Users:Read │                │ file.md      │             │              │
+│             │                │ file.md      │             └──────┬───────┘
+│ file.md     │                │ .metadata    │                    │
+│ .metadata   │                │ .json        │                    ▼
+│ .json       │                │ (expuesto    │             ┌──────────────┐
+│ {           │                │  directamente│             │ OpenSearch   │
+│  "allowed_  │                │  desde FSx)  │             │ Serverless   │
+│   group_sids│                │              │             │ ・vector     │
+│  :["S-1-.."]│                └──────────────┘             │ ・text_chunk │
+│ }           │                                             │ ・metadata   │
+└─────────────┘                                             │   (info SID) │
+                                                            └──────────────┘
+```
+> S3 Access Point expone directamente los archivos del volumen FSx a través de una interfaz compatible con S3, por lo que no es necesario copiarlos a un bucket S3.
 ### Opciones de ruta de ingesta de datos
 
 Este sistema proporciona tres rutas de ingesta de datos. Dado que S3 Access Point no está disponible para volúmenes FlexCache Cache a marzo de 2026, se requiere una configuración de respaldo.
@@ -182,7 +236,61 @@ Este sistema proporciona tres rutas de ingesta de datos. Dado que S3 Access Poin
 | 3 | Alternativa | Montaje CIFS → Servidor de Embedding → Escritura directa a AOSS | `-c enableEmbeddingServer=true` | Volúmenes FlexCache + casos que requieren control directo de AOSS |
 
 El bucket S3 para la Ruta 2 (`${prefix}-kb-data-${ACCOUNT_ID}`) siempre es creado por StorageStack. Cuando S3 AP no está disponible, puede cargar documentos + `.metadata.json` a este bucket y configurarlo como fuente de datos KB para habilitar el filtrado SID.
-
+### 2. Durante la búsqueda (método de dos etapas: Retrieve + Converse)
+```
+Usuario          Next.js API           DynamoDB          Bedrock KB       Converse API
+  │                  │                    │                  │                │
+  │ Envía pregunta   │                    │                  │                │
+  │─────────────────▶│                    │                  │                │
+  │                  │ Obtiene SID        │                  │                │
+  │                  │───────────────────▶│                  │                │
+  │                  │◀───────────────────│                  │                │
+  │                  │ userSID + groupSIDs│                  │                │
+  │                  │                    │                  │                │
+  │                  │ Retrieve API (búsqueda vectorial + metadatos)          │
+  │                  │─────────────────────────────────────▶│                │
+  │                  │◀─────────────────────────────────────│                │
+  │                  │ Resultados + metadatos (SID)          │                │
+  │                  │                    │                  │                │
+  │                  │ Coincidencia SID   │                  │                │
+  │                  │ (SID usuario ∩     │                  │                │
+  │                  │  SID documento)    │                  │                │
+  │                  │                    │                  │                │
+  │                  │ Genera la respuesta solo con documentos permitidos     │
+  │                  │──────────────────────────────────────────────────────▶│
+  │                  │◀──────────────────────────────────────────────────────│
+  │                  │                    │                  │                │
+  │ Resultado filtrado│                   │                  │                │
+  │◀─────────────────│                    │                  │                │
+```
+> Motivo de usar la Retrieve API en lugar de la RetrieveAndGenerate API: la RetrieveAndGenerate API no incluye `allowed_group_sids` de `.metadata.json` en el campo `metadata` de la cita, por lo que el filtrado SID es imposible. La Retrieve API devuelve correctamente los metadatos, por lo que se adopta el método de dos etapas (Retrieve → filtro SID → Converse).
+### 3. Durante la búsqueda en modo Agent (método híbrido)
+En el modo Agent se adopta un método híbrido para lograr un RAG con reconocimiento de permisos (Permission-aware). Como la InvokeAgent API no deja margen para filtrar por SID en la aplicación, se combina KB Retrieve API + filtrado SID + Converse API (con prompt de sistema para Agent).
+```
+Usuario          Next.js API           Bedrock KB          DynamoDB         Converse API
+  │                  │                    │                    │                │
+  │ Envía pregunta   │                    │                    │                │
+  │─────────────────▶│                    │                    │                │
+  │                  │ Retrieve API       │                    │                │
+  │                  │───────────────────▶│                    │                │
+  │                  │◀───────────────────│                    │                │
+  │                  │ Resultados+metadatos│                   │                │
+  │                  │                    │                    │                │
+  │                  │ Obtiene SID                             │                │
+  │                  │────────────────────────────────────────▶│                │
+  │                  │◀────────────────────────────────────────│                │
+  │                  │                    │                    │                │
+  │                  │ Filtrado SID       │                    │                │
+  │                  │ (igual que modo KB)│                    │                │
+  │                  │                    │                    │                │
+  │                  │ Genera respuesta con docs permitidos + prompt de sistema Agent │
+  │                  │─────────────────────────────────────────────────────────▶│
+  │                  │◀─────────────────────────────────────────────────────────│
+  │                  │                    │                    │                │
+  │ Respuesta Agent+Citation│             │                    │                │
+  │◀─────────────────│                    │                    │                │
+```
+> La Bedrock Agent InvokeAgent API también está disponible, pero como no deja margen para filtrar por SID en la aplicación, solo se usa como respaldo. Para garantizar el reconocimiento de permisos, el método híbrido es el predeterminado.
 ---
 
 ## Ejemplo de respuesta API

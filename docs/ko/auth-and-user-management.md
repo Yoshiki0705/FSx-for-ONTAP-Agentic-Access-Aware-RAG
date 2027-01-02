@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../auth-and-user-management.md) | [English](../en/auth-and-user-management.md) | **한국어** | [简体中文](../zh-CN/auth-and-user-management.md) | [繁體中文](../zh-TW/auth-and-user-management.md) | [Français](../fr/auth-and-user-management.md) | [Deutsch](../de/auth-and-user-management.md) | [Español](../es/auth-and-user-management.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../auth-and-user-management.md)을 참조하십시오.
 
 **작성일**: 2026-04-02
 **버전**: 3.4.0
@@ -88,11 +86,11 @@ AD User -> CloudFront UI -> "AD Sign-in" button
   -> OAuth Callback -> Session Cookie -> Chat UI
 ```
 
-AD 사용자가 SAML을 통해 로그인하면 다음이 모두 자동으로 수행됩니다:
+AD 사용자가 SAML을 통해 로그인하면 다음 3가지가 모두 자동으로 수행됩니다.
 
-1. **Cognito 사용자 자동 생성** — SAML 어설션의 이메일 속성에서 Cognito 사용자를 자동 생성
-2. **SID 자동 취득** — AD Sync Lambda가 AD에서 사용자 SID + 그룹 SID를 취득
-3. **DynamoDB 자동 등록** — 취득한 SID 데이터를 `user-access` 테이블에 저장 (24시간 캐시)
+1. **Cognito 사용자 자동 생성** (SAML 어설션의 이메일 속성에서 Cognito 사용자를 자동 생성)
+2. **SID 자동 취득** (AD Sync Lambda가 AD에서 사용자 SID + 그룹 SID를 취득)
+3. **DynamoDB 자동 등록** (취득한 SID 데이터를 `user-access` 테이블에 저장, 24시간 캐시)
 
 관리자의 수동 작업이 필요하지 않습니다.
 
@@ -177,11 +175,11 @@ OIDC User -> CloudFront UI -> "OIDC로 로그인" button
   -> OAuth Callback -> Session Cookie -> Chat UI
 ```
 
-OIDC 사용자가 로그인하면 다음이 모두 자동으로 수행됩니다:
+OIDC 사용자가 로그인하면 다음 3가지가 모두 자동으로 수행됩니다.
 
-1. **Cognito 사용자 자동 생성** — OIDC 어설션의 email 속성에서 Cognito 사용자를 자동 생성
-2. **권한 정보 자동 취득** — Identity Sync Lambda가 LDAP 서버 또는 OIDC 클레임에서 SID/UID/GID/그룹 정보를 취득
-3. **DynamoDB 자동 등록** — 취득한 권한 데이터를 `user-access` 테이블에 저장 (24시간 캐시)
+1. **Cognito 사용자 자동 생성** (OIDC 어설션의 email 속성에서 Cognito 사용자를 자동 생성)
+2. **권한 정보 자동 취득** (Identity Sync Lambda가 LDAP 서버 또는 OIDC 클레임에서 SID/UID/GID/그룹 정보를 취득)
+3. **DynamoDB 자동 등록** (취득한 권한 데이터를 `user-access` 테이블에 저장, 24시간 캐시)
 
 ### 설정 기반 자동 활성화
 
@@ -215,11 +213,32 @@ OIDC 사용자가 로그인하면 다음이 모두 자동으로 수행됩니다:
 | + OIDC | + "{providerName}로 로그인" 버튼 |
 | + SAML + OIDC | + 두 버튼 모두 표시 |
 
+버튼 표시 이름은 `oidcProviderConfig.providerName` 값으로 결정됩니다:
+
+| `providerName` 설정값 | 버튼 표시 |
+|----------------------|-----------|
+| `Auth0` | "Auth0로 로그인" |
+| `Keycloak` | "Keycloak로 로그인" |
+| `Okta` | "Okta로 로그인" |
+| `EntraID` | "EntraID로 로그인" |
+
 > **LDAP 사용자는 어떤 버튼을 선택해야 하나요?**
 >
 > "{providerName}로 로그인" 버튼을 선택하세요. LDAP는 "인증"이 아닌 "권한 취득"을 담당하는 백엔드 메커니즘입니다. 사용자는 LDAP의 존재를 인식할 필요가 없습니다.
 >
+> ```
+> 인증 (사용자가 조작):        OIDC IdP (Auth0/Keycloak/Okta 등)로 로그인
+>                              ↓
+> 권한 취득 (자동·투명):       Identity Sync Lambda → LDAP Connector → OpenLDAP
+>                              ↓
+> 결과:                        DynamoDB에 uid/gid/그룹이 자동 저장
+> ```
+>
 > 이메일/비밀번호 양식은 Cognito에 직접 생성된 사용자용입니다. OIDC/LDAP 사용자가 이 양식으로 로그인하면 LDAP 권한 취득 경로가 실행되지 않습니다.
+
+AD Federation 및 OIDC Federation이 활성화된 경우의 로그인 화면 (SAML + OIDC 하이브리드 구성):
+
+![로그인 화면 (SAML + OIDC 하이브리드)](../screenshots/signin-page-saml-oidc-hybrid.png)
 
 ### 패턴 C: OIDC + LDAP (OpenLDAP/FreeIPA + Keycloak)
 
@@ -289,29 +308,144 @@ OIDC 사용자가 로그인하면 다음이 모두 자동으로 수행됩니다:
 }
 ```
 
+### Identity Sync Lambda의 권한 취득 흐름
+
+```
+Post-Auth Trigger Event
+  │
+  ├─ 인증 소스 판별 (SAML / OIDC / Direct)
+  │
+  ├─ SAML → 기존 AD Sync 처리 (하위 호환성 유지)
+  │
+  └─ OIDC → ldapConfig 설정 있음?
+       │
+       ├─ Yes → LDAP Connector로 사용자 검색
+       │         ├─ objectSid 취득 → SID 기반 저장 (source: OIDC-LDAP)
+       │         └─ uidNumber/gidNumber 취득 → UID/GID 기반 저장 (source: OIDC-LDAP)
+       │
+       └─ No → OIDC 클레임에서 그룹 정보 취득 (source: OIDC-Claims)
+```
+
 ### CDK 파라미터 목록 (OIDC/LDAP)
 
 | 파라미터 | 타입 | 기본값 | 설명 |
-|---------|------|-------|------|
+|-----------|-----|----------|------|
 | `oidcProviderConfig.providerName` | string | `OIDCProvider` | IdP 표시 이름 (로그인 버튼에 표시) |
 | `oidcProviderConfig.clientId` | string | **필수** | OIDC 클라이언트 ID |
-| `oidcProviderConfig.clientSecret` | string | **필수** | OIDC 클라이언트 시크릿 (Secrets Manager ARN 지원, CDK가 배포 시 자동으로 값을 해석) |
+| `oidcProviderConfig.clientSecret` | string | **필수** | OIDC 클라이언트 시크릿 (Secrets Manager ARN 또는 평문. ARN을 지정하면 CDK 배포 시 자동으로 해석됨) |
 | `oidcProviderConfig.issuerUrl` | string | **필수** | OIDC 이슈어 URL |
-| `oidcProviderConfig.groupClaimName` | string | `groups` | 그룹 정보 클레임 이름 |
+| `oidcProviderConfig.groupClaimName` | string | `groups` | 그룹 정보의 클레임 이름 |
 | `ldapConfig.ldapUrl` | string | - | LDAP/LDAPS URL (예: `ldaps://ldap.example.com:636`) |
 | `ldapConfig.baseDn` | string | - | 검색 베이스 DN (예: `dc=example,dc=com`) |
 | `ldapConfig.bindDn` | string | - | 바인드 DN (예: `cn=readonly,dc=example,dc=com`) |
-| `ldapConfig.bindPasswordSecretArn` | string | - | 바인드 비밀번호 Secrets Manager ARN |
+| `ldapConfig.bindPasswordSecretArn` | string | - | 바인드 비밀번호의 Secrets Manager ARN |
 | `ldapConfig.userSearchFilter` | string | `(mail={email})` | 사용자 검색 필터 |
 | `ldapConfig.groupSearchFilter` | string | `(member={dn})` | 그룹 검색 필터 |
 | `permissionMappingStrategy` | string | `sid-only` | 권한 매핑 전략: `sid-only`, `uid-gid`, `hybrid` |
 | `ontapNameMappingEnabled` | boolean | `false` | ONTAP name-mapping 연동 |
 
 > **CDK 배포 시 고려사항**:
-> - `clientSecret`에 Secrets Manager ARN을 지정하면, CDK가 배포 시 자동으로 시크릿 값을 해석합니다.
-> - Cognito 커스텀 속성은 생성 후 변경/삭제할 수 없습니다 (CloudFormation 제한). 이 제한으로 인해 `oidc_groups`는 CDK User Pool 정의에서 제외됩니다.
-> - CDK 배포 직후 Cognito가 OIDC 엔드포인트를 재해석하는 동안 일시적으로 OIDC 로그인이 실패할 수 있습니다 (1~2분).
-> - `AdminGetUser` 권한은 순환 의존성을 방지하기 위해 와일드카드 ARN을 사용합니다.
+> - `clientSecret`에 `arn:aws:secretsmanager:...` 형식의 ARN을 지정하면, CDK 배포 시 Secrets Manager에서 값을 자동으로 가져와 Cognito IdP에 설정합니다. 평문 시크릿을 `cdk.context.json`에 포함하지 않아도 되므로, 프로덕션 환경에서는 ARN 지정을 권장합니다.
+> - Cognito User Pool의 커스텀 속성(`custom:oidc_groups` 등)은 한 번 생성하면 변경·삭제할 수 없는 CloudFormation의 제약이 있습니다. CDK 코드에서는 `oidc_groups` 속성을 User Pool 정의에서 제외하고, OIDC IdP 생성 시 Cognito가 자동으로 추가하는 방식을 이용하고 있습니다.
+> - CDK 배포로 OIDC IdP가 갱신된 직후, Cognito가 엔드포인트를 다시 해석할 때까지 일시적으로 OIDC 로그인이 실패하는 경우가 있습니다(보통 1~2분 안에 해소).
+> - Identity Sync Lambda의 `cognito-idp:AdminGetUser` 권한은 순환 의존을 피하기 위해 리전·계정 기반의 와일드카드 ARN(`arn:aws:cognito-idp:{region}:{account}:userpool/*`)으로 설정되어 있습니다.
+
+### DynamoDB 확장 스키마
+
+OIDC/LDAP Federation에서는 기존 스키마에 더해 다음 필드가 추가됩니다:
+
+```json
+{
+  "userId": "OIDCProvider_user@example.com",
+  "userSID": "",
+  "groupSIDs": [],
+  "uid": 1001,
+  "gid": 1001,
+  "unixGroups": [
+    { "name": "developers", "gid": 1001 },
+    { "name": "docker", "gid": 999 }
+  ],
+  "oidcGroups": ["developers", "project-alpha"],
+  "email": "user@example.com",
+  "displayName": "User Name",
+  "source": "OIDC-LDAP",
+  "authSource": "oidc",
+  "retrievedAt": 1705750800000,
+  "ttl": 1705837200
+}
+```
+
+| 필드 | 타입 | 설명 | 조건 |
+|-----------|-----|------|------|
+| `uid` | Number | UNIX UID | LDAP POSIX 속성 취득 시 |
+| `gid` | Number | UNIX 프라이머리 GID | LDAP POSIX 속성 취득 시 |
+| `unixGroups` | List | UNIX 그룹 배열 `[{name, gid}]` | LDAP POSIX 속성 취득 시 |
+| `oidcGroups` | List | OIDC 토큰의 그룹 클레임 값 | OIDC 인증 시 |
+| `authSource` | String | 인증 소스 (`saml`, `oidc`, `direct`) | 모든 레코드 |
+
+### OpenLDAP 환경에서의 LDAP Connector 고려사항
+
+OpenLDAP 환경에서 LDAP Connector를 사용하는 경우, 다음 사항에 주의가 필요합니다.
+
+| 항목 | 내용 |
+|------|------|
+| memberOf 오버레이 | LDAP Connector는 사용자 항목의 `memberOf` 속성에서 그룹을 가져온다. 기본 OpenLDAP에서는 `memberOf`가 자동으로 부여되지 않으므로, `slapd.conf`에 `moduleload memberof`와 `overlay memberof`를 추가하고 `groupOfNames` 항목을 만들어야 한다 |
+| posixGroup과 groupOfNames | `posixGroup`(`memberUid` 속성)과 `groupOfNames`(`member` 속성)는 구조 클래스가 달라 같은 항목에 혼재할 수 없다. `memberOf` 오버레이에는 `groupOfNames`가 필요하므로, 별도의 OU(예: `ou=roles`)에 `groupOfNames` 항목을 만든다 |
+| unixGroups의 제약 | LDAP Connector는 `memberOf` DN에서 그룹 이름을 추출하지만, 각 그룹의 `gidNumber`를 2차 검색하지 않는다. 그 때문에 `unixGroups` 필드는 `[{name: "groupname"}]`(`gid` 없음)가 되며, UID/GID 필터링에서는 프라이머리 GID만 사용된다 |
+| groupSearchFilter | `cdk.context.json`의 `groupSearchFilter`는 현재의 LDAP Connector 구현에서는 사용되지 않는다. 그룹 정보는 사용자 항목의 `memberOf` 속성에서 가져온다 |
+| Secrets Manager | 바인드 비밀번호는 일반 텍스트 문자열로 저장한다(JSON 형식 불필요) |
+| VPC 배치 | `ldapConfig`를 지정하면 CDK가 자동으로 Lambda를 VPC 내에 배치하고, LDAP용 보안 그룹(포트 389/636/443 아웃바운드)을 만든다 |
+
+### OpenLDAP 설정 스크립트
+
+VPC 내에 OpenLDAP 테스트 환경을 구축하는 스크립트가 준비되어 있습니다:
+
+```bash
+# OpenLDAP 서버 구축 (EC2 + 테스트 사용자/그룹)
+bash demo-data/scripts/setup-openldap.sh
+
+# LDAP 통합 검증
+bash demo-data/scripts/verify-ldap-integration.sh
+```
+
+### ONTAP Name-Mapping 연동
+
+`ontapNameMappingEnabled=true`를 설정하면, Permission Resolver Lambda가 ONTAP REST API를 통해 name-mapping 규칙을 가져와 UNIX 사용자 이름을 Windows 사용자 이름으로 변환합니다.
+
+```bash
+# ONTAP name-mapping 설정
+bash demo-data/scripts/setup-ontap-namemapping.sh
+
+# 검증
+bash demo-data/scripts/verify-ontap-namemapping.sh
+```
+
+자세한 내용은 [FSx for ONTAP 설정 가이드](../../demo-data/guides/ontap-setup-guide.md#10-ontap-name-mapping設定unixwindowsユーザー対応付け)를 참조하십시오.
+
+---
+
+## 관리자 역할 부여
+
+모든 사용자가 공유하는 항목의 변경은 관리자 역할(`administrator`)을 가진 사용자만 할 수 있습니다. 대상은 Agent의 생성·갱신·삭제와 지식 베이스 연결, 팀, 템플릿, 스케줄, 정책, 공유 설정의 업로드와 가져오기, Agent Registry로의 게시와 가져오기입니다. 감사 로그 열람도 관리자만 할 수 있습니다. 관리자가 아닌 사용자가 호출하면 API는 403을 반환하고, 화면에는 해당 작업의 버튼을 표시하지 않습니다. Agent 사용, 채팅, 설정의 JSON 다운로드는 모든 사용자가 할 수 있습니다.
+
+역할은 로그인할 때, 관리자만 설정할 수 있는 그룹으로 결정됩니다.
+
+| 사용자 종류 | 참조하는 그룹 |
+|---|---|
+| 이메일/비밀번호 (Cognito) | 사용자 풀의 그룹 (ID 토큰의 `cognito:groups`) |
+| SAML / OIDC 페더레이션 | 위 그룹에 더해, IdP가 보낸 그룹 (`custom:ad_groups`, `custom:oidc_groups`). Cognito가 페더레이션 로그인 때마다 덮어쓰는 값이므로 페더레이션 사용자에 한해 읽음 |
+
+그룹 이름이 CDK context의 `adminGroupNames`(쉼표 구분, 기본값 `admins`) 중 하나와 일치하면 관리자입니다(대소문자 구분 없음). 부분 일치로는 관리자가 되지 않습니다. 이메일 주소의 형태도 관계없습니다. 첫 번째 이름은 사용자 풀의 그룹으로 CDK가 생성합니다. 두 번째 이후는 IdP만 보내는 그룹 이름(공백을 포함한 AD 그룹 등)에 사용합니다.
+
+```bash
+# メール/パスワードの利用者を管理者にする（post-deploy-setup.sh は admin@example.com に対して実行する）
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# AD の Domain Admins も管理者として扱う
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+
+역할은 세션 토큰에 들어가므로, 그룹 변경은 다음 로그인부터 반영됩니다.
 
 ---
 
@@ -388,25 +522,6 @@ Match -> ALLOW, No match -> DENY
 
 ---
 
-
-### OpenLDAP 환경에서의 LDAP Connector 고려사항
-
-| 항목 | 내용 |
-|------|------|
-| memberOf 오버레이 | 기본 OpenLDAP에서는 `memberOf`가 자동으로 채워지지 않습니다. `slapd.conf`에 `moduleload memberof`와 `overlay memberof`를 추가하고 `groupOfNames` 항목을 생성해야 합니다 |
-| posixGroup vs groupOfNames | 구조 클래스가 다르며 동일 항목에 공존할 수 없습니다. `memberOf` 오버레이에는 `groupOfNames`가 필요합니다 |
-| Secrets Manager | 바인드 비밀번호는 일반 텍스트 문자열로 저장됩니다 |
-| VPC 배치 | `ldapConfig` 지정 시 CDK가 자동으로 Lambda를 VPC 내에 배치합니다 |
-
-### 설정 및 검증 스크립트
-
-```bash
-bash demo-data/scripts/setup-openldap.sh
-bash demo-data/scripts/verify-ldap-integration.sh
-bash demo-data/scripts/setup-ontap-namemapping.sh
-bash demo-data/scripts/verify-ontap-namemapping.sh
-```
-
 ## 검증 결과
 
 ### CDK Synth + 배포 검증 (v3.4.0)
@@ -434,7 +549,7 @@ bash demo-data/scripts/verify-ontap-namemapping.sh
 
 ## 관련 문서
 
-- [README.md — AD SAML 페더레이션](../../README.ko.md#ad-saml-페더레이션-옵션) — CDK 배포 절차
-- [docs/implementation-overview.md — 섹션 3: IAM 인증](../ko/implementation-overview.md#3-iam-인증--lambda-function-url-iam-auth--cloudfront-oac) — 인프라 계층의 인증 설계
-- [docs/SID-Filtering-Architecture.md](../ko/SID-Filtering-Architecture.md) — SID 필터링 상세 설계
-- [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) — FSx for ONTAP AD 연동 설정
+- [README.md: AD SAML 페더레이션](../../README.ko.md#ad-saml-페더레이션-옵션) (CDK 배포 절차)
+- [docs/implementation-overview.md 섹션 3: IAM 인증](../ko/implementation-overview.md#3-iam-인증--lambda-function-url-iam-auth--cloudfront-oac) (인프라 계층의 인증 설계)
+- [docs/SID-Filtering-Architecture.md](../ko/SID-Filtering-Architecture.md) (SID 필터링 상세 설계)
+- [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) (FSx for ONTAP AD 연동 설정)

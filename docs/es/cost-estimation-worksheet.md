@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../cost-estimation-worksheet.md) | [English](../en/cost-estimation-worksheet.md) | [한국어](../ko/cost-estimation-worksheet.md) | [简体中文](../zh-CN/cost-estimation-worksheet.md) | [繁體中文](../zh-TW/cost-estimation-worksheet.md) | [Français](../fr/cost-estimation-worksheet.md) | [Deutsch](../de/cost-estimation-worksheet.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../cost-estimation-worksheet.md) para el contenido completo.
 
 **Fecha de creación**: 2026-05-23  
 **Estado**: Borrador  
@@ -100,6 +98,35 @@ Mensual:
   Ejemplo: 100 queries/día × 30 × $0.014 = $42/mes
   Ejemplo: 1,000 queries/día × 30 × $0.014 = $420/mes
 ```
+> **Nota sobre el efecto de Smart Routing**: la distribución 60/30/10% anterior es un supuesto basado en valores observados en el entorno de demostración. La distribución real depende de los patrones de consulta (sector, perfil de usuarios, finalidad de uso). En producción, mida la distribución con la métrica de CloudWatch `SmartRouting/RoutingTier`.
+#### Opciones de optimización de costos (planificado)
+Las siguientes son funciones de optimización de costos que se introducirán en 2026 Q2 AI Update.
+| Técnica de optimización | Reducción (estimada) | Condiciones de aplicación | Estado |
+|-------------------------|----------------------|---------------------------|--------|
+| **Prompt Caching** | Reducción de 30-90% de tokens de entrada | Prompt de sistema ≥ 2,048 caracteres, consultas consecutivas del mismo usuario en 5 minutos | 🔜 Phase 1 |
+| **Model Distillation** | Reducción de 70-90% del costo del nivel Lightweight | Precisión de decisión de permisos del modelo destilado ≥ 95% | 🔜 Phase 5 |
+| **Batch Inference** | Reducción de 50% en procesamiento no en tiempo real | Solo generación de metadatos de KB Auto-Sync | 🔜 Phase 1 |
+**Ejemplo de estimación con Prompt Caching (100 queries/día):**
+```
+Sin Prompt Caching: $42/mes
+Con Prompt Caching (suponiendo 70% de tasa de acierto de caché):
+  - Costo de tokens de entrada en aciertos de caché: 90% de reducción
+  - El costo de tokens de salida no cambia
+  - Tasa de reducción promedio ponderada: los tokens de entrada son ~60% del costo total → 60% × 70% × 90% = ~38% de reducción
+  → Mensual estimado: $42 × (1 - 0.38) ≈ $26/mes (~38% de reducción)
+```
+> **Valores medidos (entorno de verificación 2026-06-08):**
+> - System Prompt: se almacenaron en caché **1161 tokens** y se confirmó cache hit a partir de la segunda invocación
+> - Tasa de cache hit: 1161 / (1161 + 2137) = **33%** de los tokens de entrada totales en caché
+> - **Importante**: Prompt Caching **solo funciona con la Messages API (InvokeModel)**. La Converse API ignora `cacheControl`
+> - Reducción efectiva de costo: con cache hit, el token de entrada cuesta 1/10 del normal → 33% × 90% = **~30% de reducción del costo de tokens de entrada**
+> **Nota**: el efecto de Prompt Caching depende en gran medida de la continuidad de la sesión del usuario.
+> - **Supuesto de 70% de aciertos**: sesiones de chat interactivo (un usuario envía 3-5 consultas consecutivas en 5 minutos)
+> - **Casos con mayor tasa de aciertos**: uso concentrado en horario laboral, preguntas consecutivas que profundizan en un documento
+> - **Casos con menor tasa de aciertos**: uso disperso (1-2 consultas por usuario al día), uso entre días, uso tipo batch
+> - **Método de medición**: se puede medir con la dimensión `CacheStatus` de la métrica de CloudWatch `RAG/TokenUsage`
+> - TTL de Bedrock Prompt Cache: 5 minutos (ephemeral). Si el intervalo supera 5 minutos, siempre hay cache miss
+> - ⚠ **Limitación de modelos**: Prompt Caching es compatible **solo con modelos Anthropic Claude**. No tiene efecto con Amazon Nova, OpenAI ni modelos de otros proveedores. Si Smart Routing deriva a un modelo que no es Claude (p. ej., fallback Nova 2 Lite), el caché no funciona.
 
 ### 5. Lambda
 
@@ -161,7 +188,8 @@ CloudWatch:
 | DynamoDB | Bajo demanda | $5 |
 | Cognito | ~50 MAU | $0 |
 | CloudWatch | Básico | $10 |
-| **Total** | | **~$430/mes** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB (solo KB Ingestion) | $1 |
+| **Total** | | **~$431/mes** |
 
 ### Plantilla B: Producción a mediana escala
 
@@ -176,7 +204,8 @@ CloudWatch:
 | DynamoDB | Aprovisionado | $30 |
 | Cognito | ~500 MAU | $0 |
 | CloudWatch | Logs + Métricas + Alarmas | $50 |
-| **Total** | | **~$3,626/mes** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (3 triggers) | $5 |
+| **Total** | | **~$3,631/mes** |
 
 ### Plantilla C: Gran empresa
 
@@ -191,7 +220,21 @@ CloudWatch:
 | DynamoDB | Aprovisionado + DAX | $100 |
 | Cognito | ~2,000 MAU | $0 |
 | CloudWatch | Monitoreo completo | $100 |
-| **Total** | | **~$8,512/mes** |
+| Event-Driven Agent Trigger | Lambda + DynamoDB + Scheduler (todos los triggers + informe diario) | $15 |
+| Neptune Analytics (Graph RAG) | 32 m-NCU (solo con `enableGraphRAG=true`) | $200 |
+| **Total** | | **~$8,727/mes** |
+
+---
+
+## Comparación de patrones de configuración de costos
+| Elemento | Configuración predeterminada | Configuración recomendada (Smart Routing ON) |
+|----------|------------------------------|----------------------------------------------|
+| Selección de modelo | Nova 2 Lite (fallback) | Haiku (simple) / Sonnet 4.6 (complex) / Opus 4.8 (full-context) |
+| Prompt Caching | ❌ Sin efecto (Nova no compatible) | ✅ 30-90% de reducción de tokens de entrada (compatible con Claude) |
+| Smart Routing | OFF | ON (60-80% de uso de modelos lightweight) |
+| Estimación mensual (100 q/día) | ~$12/mes (Nova 2 Lite fijo) | ~$26/mes (con Prompt Caching, incluido Smart Routing) |
+| Calidad de respuesta | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+> **Recomendado**: al activar Smart Routing y usar modelos Claude, se obtienen tanto el efecto de costo de Prompt Caching como respuestas de alta calidad.
 
 ---
 

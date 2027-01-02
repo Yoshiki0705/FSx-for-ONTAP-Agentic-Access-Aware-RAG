@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | **English** | [한국어](../ko/managed-kb-upgrade-path.md) | [简体中文](../zh-CN/managed-kb-upgrade-path.md) | [繁體中文](../zh-TW/managed-kb-upgrade-path.md) | [Français](../fr/managed-kb-upgrade-path.md) | [Deutsch](../de/managed-kb-upgrade-path.md) | [Español](../es/managed-kb-upgrade-path.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../managed-kb-upgrade-path.md) for the complete content.
 
 **Created**: 2026-06-18
 **Target Region**: ap-northeast-1 (Tokyo) — Managed KB is available in the Tokyo region (GA 2026-06-17)
@@ -253,6 +251,8 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
   -u "<user>:<pass>"
 ```
 
+The example above creates the clone through the ONTAP REST API. Since 2026-11-23, you can also create a clone through the Amazon FSx API by specifying `CloneConfiguration` (`ParentVolumeId` and, optionally, `SnapshotId`) in the `OntapConfiguration` of `CreateVolume`. This needs no ONTAP credentials and no run from inside the VPC. In measurements in another repository (2026-12-20, `ap-northeast-1`, 6 runs), a clone created through the API appeared in `describe-volumes` within 1.4 seconds of the request. A clone created through the ONTAP REST API took 1,177 seconds in one observation in that repository, and in another run it had still not appeared after 1,258 seconds. This repository has not tried this procedure through the API (reason: out of scope). For details, see the [comparison of creation routes](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) (in Japanese).
+
 > For the exact ONTAP REST API parameters, refer to the ONTAP operations section of the [Operations Runbook](operations-runbook.md). Follow the production procedures for SSH key / management endpoint information.
 
 ### 4.3 Validation Environment Isolation Principles
@@ -278,7 +278,50 @@ For details of audit requirements, see [Governance & Audit Design](governance-an
 
 ---
 
-## 6. Validation Checklist (Summary)
+## 6. Validation Status Update (2026-07-19)
+
+### Findings from the E2E Validation of the Current Configuration
+
+The E2E deployment validation on 2026-07-19 confirmed the following. These affect the prerequisites for considering a Managed KB migration.
+
+| Finding | Impact on Managed KB |
+|---------|----------------------|
+| **S3 Access Points + AD-joined SVM**: S3 Access Point creation FAILED because the AD DC was unreachable | The Managed KB S3 connector is likely subject to the same constraint. Take it into account in the V1 validation |
+| **Permission Filter (Fail-Closed)**: a document without `allowed_group_sids` metadata is denied immediately | The application-side Fail-Closed behavior must be kept with Managed KB as well. Even when `listContains` is used on the KB side, keep the application-side re-authorization layer |
+| **Inference Profile now required**: every ACTIVE Anthropic model is available only through an `INFERENCE_PROFILE` | Managed KB + the Agentic Retriever also need an Inference Profile for model invocation. Include `inference-profile/*` in the IAM policy |
+| **Bedrock KB Retrieve API**: metadata is returned in `retrievalResults[].metadata` | The Managed KB `managedSearchConfiguration.filter` and the current application-side matching can be used as complements |
+
+### Current Status of the Migration Decision
+
+```
+Phase A (connection validation): V1 FAIL
+  - V1 S3 Access Point → Managed KB S3 connector: ❌ FAIL (validated 2026-07-19)
+    → Managed KB (type=MANAGED) does not accept an S3 data source type
+    → Error: "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB supports only its own Managed Data Source connector
+  - V2 allowed_group_sids metadata preservation: ❓ cannot be validated because V1 FAILED
+Phase B (authorization validation): blocked (V1 FAIL)
+Phase C (audit validation): blocked (V1 FAIL)
+```
+
+**Decision (2026-07-19)**: **V1 FAIL — keep the current configuration**
+
+Managed KB cannot use an FSx for ONTAP S3 Access Point directly as a data source.
+
+This is incompatible with the basic architecture of this project (FSx for ONTAP → S3 Access Points → KB).
+
+**Options going forward**:
+
+1. **Keep the current configuration (recommended)**: Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + application-side SID filtering
+2. **Investigate Managed KB data connectors**: track whether Managed KB may support S3 Access Points in the future
+3. **Hybrid configuration**: use Managed KB for some queries (multi-hop, complex reasoning) and sync FSx for ONTAP data with DataSync. DataSync has a sync delay measured in minutes (scheduled runs: 1-hour minimum interval; task run time: minutes to tens of minutes depending on data volume), so it is not suited to use cases that need real-time behavior. Timely reflection of ACL changes is also a challenge
+
+> **Note**: Managed KB itself works normally (a KB with `type: MANAGED` was created and confirmed ACTIVE).
+> The constraint exists only in data source type compatibility.
+
+---
+
+## 7. Validation Checklist (Summary)
 
 Clear all of the following before the migration feasibility decision.
 
@@ -296,7 +339,7 @@ Clear all of the following before the migration feasibility decision.
 
 ---
 
-## 7. Related Documents
+## 8. Related Documents
 
 | Document | Content |
 |----------|---------|

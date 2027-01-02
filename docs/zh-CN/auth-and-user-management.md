@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../auth-and-user-management.md) | [English](../en/auth-and-user-management.md) | [한국어](../ko/auth-and-user-management.md) | **简体中文** | [繁體中文](../zh-TW/auth-and-user-management.md) | [Français](../fr/auth-and-user-management.md) | [Deutsch](../de/auth-and-user-management.md) | [Español](../es/auth-and-user-management.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../auth-and-user-management.md)。
-
 **创建日期**: 2026-04-02
 **版本**: 3.4.0
 
@@ -29,6 +26,28 @@ AD Federation 和 OIDC/LDAP Federation 模式实现了"零接触用户配置"。
 - 由 IdP（AD/Keycloak/Okta/Entra ID 等）管理的用户首次登录时，Cognito 用户创建 → 权限信息获取 → DynamoDB 注册全部自动完成
 - 文件服务器端的权限变更在缓存 TTL（24 小时）过期后的下次登录时自动反映
 
+```
+IdP (AD/OIDC) ──认证──> Cognito User Pool
+                              │
+                        Post-Auth Trigger
+                              │
+                              v
+                    Identity Sync Lambda
+                     ┌────────┴────────┐
+                     │                 │
+              SSM PowerShell      LDAP 直接查询
+              (Windows AD)     (OpenLDAP/FreeIPA)
+                     │                 │
+                     └────────┬────────┘
+                              │
+                     SID / UID+GID / Groups
+                              │
+                              v
+                    DynamoDB user-access Table
+                              │
+                              v
+                    RAG 检索时的权限过滤
+```
 ---
 
 ## 模式 1：邮箱/密码认证（默认）
@@ -215,11 +234,31 @@ OIDC 用户登录时，以下操作将全部自动完成：
 | + OIDC | + "使用{providerName}登录"按钮 |
 | + SAML + OIDC | + 两个按钮都显示 |
 
+按钮的显示名称由 `oidcProviderConfig.providerName` 的值决定：
+
+| `providerName` 设置值 | 按钮显示 |
+|----------------------|---------|
+| `Auth0` | "使用Auth0登录" |
+| `Keycloak` | "使用Keycloak登录" |
+| `Okta` | "使用Okta登录" |
+| `EntraID` | "使用EntraID登录" |
 > **LDAP用户应该选择哪个按钮？**
 >
 > 请选择"使用{providerName}登录"按钮。LDAP负责的是"权限获取"而非"认证"，是后端透明机制。用户无需感知LDAP的存在。
 >
+> ```
+> 认证（用户操作）:          通过 OIDC IdP（Auth0/Keycloak/Okta 等）登录
+>                              ↓
+> 权限获取（自动・透明）:    Identity Sync Lambda → LDAP Connector → OpenLDAP
+>                              ↓
+> 结果:                      uid/gid/组 自动保存到 DynamoDB
+> ```
+>
 > 邮箱/密码表单用于在Cognito中直接创建的用户。OIDC/LDAP用户通过此表单登录时，LDAP权限获取路径不会执行。
+
+启用 AD Federation 和 OIDC Federation 时的登录界面（SAML + OIDC 混合配置）：
+
+![登录界面（SAML + OIDC 混合）](../screenshots/signin-page-saml-oidc-hybrid.png)
 
 ### 模式 C：OIDC + LDAP（OpenLDAP/FreeIPA + Keycloak）
 
@@ -241,11 +280,17 @@ OIDC 用户登录时，以下操作将全部自动完成：
     "groupSearchFilter": "(member={dn})"
   },
   "permissionMappingStrategy": "uid-gid"
+
 }
+
 ```
-
+**设置步骤：**
+1. 在 OIDC IdP（Keycloak 等）中创建客户端应用程序，获取 `clientId` / `clientSecret` / `issuerUrl`
+2. 将 LDAP 绑定密码注册到 Secrets Manager 并获取 ARN
+3. 将上述参数设置到 `cdk.context.json` 并部署 CDK
+4. 从 CloudFront UI 的"使用{providerName}登录"按钮执行 OIDC 认证
 ### 模式 D：OIDC Claims Only（无 LDAP）
-
+不直接连接 LDAP 服务器，仅依靠 OIDC 令牌中的组声明进行权限映射的模式。
 ```json
 {
   "oidcProviderConfig": {
@@ -254,10 +299,13 @@ OIDC 用户登录时，以下操作将全部自动完成：
     "clientSecret": "arn:aws:secretsmanager:...",
     "issuerUrl": "https://company.okta.com",
     "groupClaimName": "groups"
-  }
-}
-```
 
+  }
+
+}
+
+```
+此时需要在 IdP 端配置令牌包含 `groups` 声明。
 > **Auth0 使用时的重要注意事项**: Auth0 的 OIDC 合规应用程序要求 ID 令牌中的自定义声明使用命名空间（URL 前缀）。没有命名空间的 `groups` 声明会从 ID 令牌中被自动删除。请在 Auth0 的 Post Login Action 中按如下方式设置带命名空间的声明：
 >
 > ```javascript
@@ -273,6 +321,8 @@ OIDC 用户登录时，以下操作将全部自动完成：
 
 ### 模式 E：SAML + OIDC 混合
 
+在现有 AD SAML Federation 的基础上，同时启用 OIDC IdP 的模式。
+
 ```json
 {
   "enableAdFederation": true,
@@ -287,6 +337,24 @@ OIDC 用户登录时，以下操作将全部自动完成：
   "permissionMappingStrategy": "hybrid",
   "cloudFrontUrl": "https://dxxxxxxxx.cloudfront.net"
 }
+```
+
+### Identity Sync Lambda 的权限获取流程
+
+```
+Post-Auth Trigger Event
+  │
+  ├─ 判别认证来源（SAML / OIDC / Direct）
+  │
+  ├─ SAML → 现有 AD Sync 处理（保持向后兼容）
+  │
+  └─ OIDC → 是否设置了 ldapConfig？
+       │
+       ├─ Yes → 通过 LDAP Connector 搜索用户
+       │         ├─ 获取 objectSid → 按 SID 保存（source: OIDC-LDAP）
+       │         └─ 获取 uidNumber/gidNumber → 按 UID/GID 保存（source: OIDC-LDAP）
+       │
+       └─ No → 从 OIDC 声明获取组信息（source: OIDC-Claims）
 ```
 
 ### CDK 参数列表（OIDC/LDAP）
@@ -308,11 +376,98 @@ OIDC 用户登录时，以下操作将全部自动完成：
 | `ontapNameMappingEnabled` | boolean | `false` | ONTAP name-mapping 集成 |
 
 > **CDK 部署注意事项**：
-> - 当 `clientSecret` 指定 Secrets Manager ARN 时，CDK 会在部署时自动解析密钥值。
-> - Cognito 自定义属性创建后无法修改或删除（CloudFormation 限制）。因此，`oidc_groups` 被排除在 CDK User Pool 定义之外。
-> - CDK 部署后，Cognito 重新解析 OIDC 端点期间，OIDC 登录可能会暂时失败（1~2 分钟）。
-> - `AdminGetUser` 权限使用通配符 ARN 以避免循环依赖。
+> - 当 `clientSecret` 指定 `arn:aws:secretsmanager:...` 形式的 ARN 时，CDK 部署时会自动从 Secrets Manager 获取值并设置到 Cognito IdP。由于无需在 `cdk.context.json` 中包含明文密钥，生产环境推荐指定 ARN。
+> - Cognito User Pool 的自定义属性（`custom:oidc_groups` 等）一旦创建就无法修改或删除，这是 CloudFormation 的限制。CDK 代码将 `oidc_groups` 属性从 User Pool 定义中排除，利用创建 OIDC IdP 时由 Cognito 自动添加的机制。
+> - CDK 部署更新 OIDC IdP 后，在 Cognito 重新解析端点之前，OIDC 登录可能会暂时失败（通常 1~2 分钟后恢复）。
+> - 为避免循环依赖，Identity Sync Lambda 的 `cognito-idp:AdminGetUser` 权限使用基于区域和账户的通配符 ARN（`arn:aws:cognito-idp:{region}:{account}:userpool/*`）设置。
 
+### DynamoDB 扩展架构
+
+OIDC/LDAP Federation 在现有架构之外增加以下字段：
+
+```json
+{
+  "userId": "OIDCProvider_user@example.com",
+  "userSID": "",
+  "groupSIDs": [],
+  "uid": 1001,
+  "gid": 1001,
+  "unixGroups": [
+    { "name": "developers", "gid": 1001 },
+    { "name": "docker", "gid": 999 }
+  ],
+  "oidcGroups": ["developers", "project-alpha"],
+  "email": "user@example.com",
+  "displayName": "User Name",
+  "source": "OIDC-LDAP",
+  "authSource": "oidc",
+  "retrievedAt": 1705750800000,
+  "ttl": 1705837200
+}
+```
+
+| 字段 | 类型 | 说明 | 条件 |
+|------|------|------|------|
+| `uid` | Number | UNIX UID | 获取 LDAP POSIX 属性时 |
+| `gid` | Number | UNIX 主 GID | 获取 LDAP POSIX 属性时 |
+| `unixGroups` | List | UNIX 组数组 `[{name, gid}]` | 获取 LDAP POSIX 属性时 |
+| `oidcGroups` | List | OIDC 令牌的组声明值 | OIDC 认证时 |
+| `authSource` | String | 认证来源（`saml`、`oidc`、`direct`） | 所有记录 |
+
+### OpenLDAP 环境中的 LDAP Connector 注意事项
+
+在 OpenLDAP 环境中使用 LDAP Connector 时，需要注意以下几点。
+
+| 项目 | 内容 |
+|------|------|
+| memberOf 覆盖层 | LDAP Connector 从用户条目的 `memberOf` 属性获取组。基本 OpenLDAP 不会自动填充 `memberOf`，因此需要在 `slapd.conf` 中添加 `moduleload memberof` 和 `overlay memberof`，并创建 `groupOfNames` 条目 |
+| posixGroup 与 groupOfNames | `posixGroup`（`memberUid` 属性）和 `groupOfNames`（`member` 属性）的结构类不同，不能在同一条目中混用。`memberOf` 覆盖层需要 `groupOfNames`，因此需要在另一个 OU（例：`ou=roles`）中创建 `groupOfNames` 条目 |
+| unixGroups 的限制 | LDAP Connector 从 `memberOf` DN 中提取组名，但不会对各组的 `gidNumber` 进行二次搜索。因此 `unixGroups` 字段为 `[{name: "groupname"}]`（无 `gid`），UID/GID 过滤仅使用主 GID |
+| groupSearchFilter | `cdk.context.json` 中的 `groupSearchFilter` 在当前的 LDAP Connector 实现中不会被使用。组信息从用户条目的 `memberOf` 属性获取 |
+| Secrets Manager | 绑定密码以纯文本字符串保存（无需 JSON 格式） |
+| VPC 部署 | 指定 `ldapConfig` 时，CDK 会自动将 Lambda 部署到 VPC 内，并创建 LDAP 用安全组（出站端口 389/636/443） |
+
+### OpenLDAP 设置脚本
+
+提供了在 VPC 内构建 OpenLDAP 测试环境的脚本：
+
+```bash
+# 构建 OpenLDAP 服务器（EC2 + 测试用户/组）
+bash demo-data/scripts/setup-openldap.sh
+# 验证 LDAP 集成
+bash demo-data/scripts/verify-ldap-integration.sh
+```
+
+### ONTAP Name-Mapping 集成
+
+设置 `ontapNameMappingEnabled=true` 后，Permission Resolver Lambda 会通过 ONTAP REST API 获取 name-mapping 规则，并将 UNIX 用户名转换为 Windows 用户名。
+
+```bash
+# ONTAP name-mapping 设置
+bash demo-data/scripts/setup-ontap-namemapping.sh
+# 验证
+bash demo-data/scripts/verify-ontap-namemapping.sh
+```
+
+详情请参阅 [FSx for ONTAP 设置指南](../../demo-data/guides/ontap-setup-guide.md#10-ontap-name-mapping设定unixwindows用户对应)。
+
+---
+## 管理员角色的授予
+全体用户共享内容的变更，只有拥有管理员角色（`administrator`）的用户才能执行。对象包括：Agent 的创建、更新、删除与知识库关联，团队，模板，计划，策略，共享设置的上传与导入，以及向 Agent Registry 的发布与导入。审计日志的查看也仅限管理员。非管理员调用时 API 返回 403，界面上也不显示该操作的按钮。Agent 的使用、聊天、设置的 JSON 下载，所有用户均可执行。
+角色在登录时根据只有管理员才能设置的组来确定。
+| 用户类型 | 参照的组 |
+|---|---|
+| 邮箱/密码（Cognito） | 用户池的组（ID 令牌中的 `cognito:groups`） |
+| SAML / OIDC 联合 | 除上述之外，还包括 IdP 发送的组（`custom:ad_groups`、`custom:oidc_groups`）。这些值会在每次联合登录时由 Cognito 重写，因此仅对联合用户读取 |
+组名与 CDK context 的 `adminGroupNames`（逗号分隔，默认 `admins`）中的任意一个一致时，即为管理员（不区分大小写）。部分匹配不会成为管理员，邮箱地址的形式也无关。第一个名称由 CDK 作为用户池的组创建。第二个及之后的名称用于仅由 IdP 发送的组名（例如包含空格的 AD 组）。
+```bash
+# 将邮箱/密码用户设为管理员（post-deploy-setup.sh 对 admin@example.com 执行此操作）
+aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
+  --username <email> --group-name admins
+# 将 AD 的 Domain Admins 也视为管理员
+npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
+```
+角色保存在会话令牌中，因此组的变更从下一次登录起生效。
 ---
 
 ## 与权限过滤的集成
@@ -388,45 +543,38 @@ Match -> ALLOW, No match -> DENY
 
 ---
 
-
-### OpenLDAP 环境中的 LDAP Connector 注意事项
-
-| 项目 | 内容 |
-|------|------|
-| memberOf 覆盖层 | 基本 OpenLDAP 不会自动填充 `memberOf`。需要在 `slapd.conf` 中添加 `moduleload memberof` 和 `overlay memberof`，并创建 `groupOfNames` 条目 |
-| posixGroup vs groupOfNames | 具有不同的结构类，不能在同一条目中共存。`memberOf` 覆盖层需要 `groupOfNames` |
-| Secrets Manager | 绑定密码以纯文本字符串存储 |
-| VPC 部署 | 指定 `ldapConfig` 时，CDK 自动将 Lambda 部署到 VPC 内 |
-
-### 设置和验证脚本
-
-```bash
-bash demo-data/scripts/setup-openldap.sh
-bash demo-data/scripts/verify-ldap-integration.sh
-bash demo-data/scripts/setup-ontap-namemapping.sh
-bash demo-data/scripts/verify-ontap-namemapping.sh
-```
-
 ## 验证结果
 
 ### CDK Synth + 部署验证（v3.4.0）
 
-- CDK synth/deploy: ✅ 成功
-- Cognito OIDC IdP 注册: ✅ Auth0
-- 登录界面: ✅ SAML + OIDC 混合
-- OIDC 认证流程: ✅ 端到端成功
-- Post-Auth Trigger: ✅ PostConfirmation
-- DynamoDB 自动保存: ✅ OIDC-Claims
+OIDC/LDAP Federation 功能添加后的验证结果：
+
+- CDK synth: ✅ 成功（CloudFormation 模板正常生成）
+- CDK 部署: ✅ SecurityStack + WebAppStack UPDATE_COMPLETE
+- Cognito OIDC IdP 注册: ✅ Auth0（`UserPoolIdentityProviderOidc`）
+- 登录界面: ✅ "使用AD登录" + "使用Auth0登录" 两个按钮均显示（SAML + OIDC 混合）
+- OIDC 认证流程: ✅ Auth0 认证 → Cognito OAuth 回调 → 聊天界面（端到端成功）
+- Cognito 用户自动创建: ✅ `Auth0_auth0|...`（状态：EXTERNAL_PROVIDER）
+- Auth0 SSO: ✅ 第二次登录无需重新认证
+- Post-Auth Trigger: ✅ 添加 PostConfirmation 触发器后，通过 OIDC IdP 的首次登录也会触发 Identity Sync Lambda
+- DynamoDB 自动保存: ✅ 确认以 `source: "OIDC-Claims"`、`authSource: "oidc"` 创建记录
 - OIDC 组声明管道: ✅ Auth0 Post Login Action → 命名空间声明(`https://rag-system/groups`) → Cognito `custom:oidc_groups` → Identity Sync Lambda → DynamoDB `oidcGroups: ["developers","rag-users"]`
-- Cognito AdminGetUser API 回退: ✅ PostConfirmation 触发器事件中自定义属性未包含时，通过 Cognito API 直接获取并正常运行
-- 单元测试: ✅ 130 通过
-- 属性测试: ✅ 52 通过
-- LDAP 实环境测试: ✅ OpenLDAP (VPC 内 EC2) → LDAP Connector → DynamoDB (uid:10001, gid:5001, source:OIDC-LDAP)
-- ONTAP name-mapping 实环境测试: ✅ ONTAP REST API 连接 → 3条 name-mapping 规则创建/获取 → resolveWindowsUser 验证
+- Cognito AdminGetUser API 回退: ✅ PostConfirmation 触发器中未包含自定义属性时，直接从 Cognito API 获取并正常运行
+- 向后兼容性: ✅ 现有 SAML AD Federation 登录正常运行
+- 单元测试: ✅ 130 个测试全部通过
+- 属性测试: ✅ 52 个测试全部通过（17 个属性，numRuns=20）
+- LDAP 实环境测试: ✅ OpenLDAP（VPC 内 EC2）→ LDAP Connector → DynamoDB（uid:10001, gid:5001, source:OIDC-LDAP）
+- ONTAP name-mapping 实环境测试: ✅ ONTAP REST API 连接 → 创建并获取 3 条 name-mapping 规则 → 确认 resolveWindowsUser 运行
+
+SAML + OIDC 混合配置的登录界面：
 
 ![登录界面（SAML + OIDC 混合）](../screenshots/signin-page-saml-oidc-hybrid.png)
 
+Auth0 OIDC 认证界面：
+
 ![Auth0 OIDC 登录页面](../screenshots/oidc-auth0-login-page.png)
+
+Auth0 OIDC 登录成功后的聊天界面：
 
 ![OIDC 登录成功后的聊天界面](../screenshots/oidc-auth0-signin-success.png)
 

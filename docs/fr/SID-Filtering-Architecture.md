@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../SID-Filtering-Architecture.md) | [English](../en/SID-Filtering-Architecture.md) | [한국어](../ko/SID-Filtering-Architecture.md) | [简体中文](../zh-CN/SID-Filtering-Architecture.md) | [繁體中文](../zh-TW/SID-Filtering-Architecture.md) | **Français** | [Deutsch](../de/SID-Filtering-Architecture.md) | [Español](../es/SID-Filtering-Architecture.md)
 
-<!-- i18n:abridged -->
 > **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../SID-Filtering-Architecture.md) pour le contenu complet.
 
 ## Vue d'ensemble
@@ -40,7 +39,6 @@ Ce système exploite les SID (Security Identifiers) des ACL NTFS pour filtrer le
 │                                          └──────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
 
-```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                        Search & Filtering Flow                          │
 │                                                                         │
@@ -76,7 +74,7 @@ Ce système exploite les SID (Security Identifiers) des ACL NTFS pour filtrer le
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-> **À propos du S3 Access Point** : Le S3 Access Point pour FSx for ONTAP expose directement les fichiers des volumes FSx via une interface compatible S3. Il n'est pas nécessaire de copier les fichiers dans un bucket S3 séparé. Bedrock KB référence l'alias S3 AP comme source de données et ingère directement les documents (y compris `.metadata.json`) depuis le volume FSx.
+> **À propos du S3 Access Point** : Le S3 Access Point pour FSx for ONTAP expose directement les fichiers des volumes FSx for ONTAP via une interface compatible S3. Il n'est pas nécessaire de copier les fichiers dans un bucket S3 séparé. Bedrock KB référence l'alias de l'S3 Access Point comme source de données et ingère directement les documents (y compris `.metadata.json`) depuis le volume FSx for ONTAP.
 
 ---
 
@@ -200,7 +198,7 @@ S-1-5-21-{DomainID1}-{DomainID2}-{DomainID3}-{RID}
 
 FSx for ONTAP supporte les ACL Windows sur les volumes de style de sécurité NTFS. Chaque fichier/répertoire a une ACL (Access Control List) configurée, et les permissions d'accès sont gérées sur la base des SID.
 
-Lors de l'accès aux fichiers sur FSx via S3 Access Point, les informations ACL NTFS sont exposées comme métadonnées. Ce système ingère ces informations ACL (SID) comme métadonnées Bedrock KB et les utilise pour le filtrage lors des recherches.
+Lors de l'accès aux fichiers sur FSx for ONTAP via S3 Access Point, les informations ACL NTFS sont exposées comme métadonnées. Ce système ingère ces informations ACL (SID) comme métadonnées Bedrock KB et les utilise pour le filtrage lors des recherches.
 
 ---
 
@@ -228,7 +226,7 @@ FSx for ONTAP                    S3 Access Point              Bedrock KB
                                                             └──────────────┘
 ```
 
-> Le S3 Access Point expose directement les fichiers du volume FSx via une interface compatible S3, donc la copie vers un bucket S3 n'est pas nécessaire.
+> Le S3 Access Point expose directement les fichiers du volume FSx for ONTAP via une interface compatible S3, donc la copie vers un bucket S3 n'est pas nécessaire.
 
 ### Options de chemins d'ingestion des données
 
