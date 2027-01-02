@@ -2,11 +2,10 @@
 
 **🌐 Language:** [日本語](../fsxn-sizing-and-performance.md) | [English](../en/fsxn-sizing-and-performance.md) | [한국어](../ko/fsxn-sizing-and-performance.md) | [简体中文](../zh-CN/fsxn-sizing-and-performance.md) | **繁體中文** | [Français](../fr/fsxn-sizing-and-performance.md) | [Deutsch](../de/fsxn-sizing-and-performance.md) | [Español](../es/fsxn-sizing-and-performance.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../fsxn-sizing-and-performance.md)。
-
 **建立日期**: 2026-05-21  
+
 **狀態**: 草案  
+
 **目標讀者**: 基礎架構架構師、儲存管理員
 
 ---
@@ -81,10 +80,12 @@ FSx for ONTAP 吞吐量容量在檔案系統層級設定。
 | 容量池 | 數十毫秒延遲 | 低（約 SSD 的 1/10） | 歸檔、不常存取 |
 
 **RAG 系統建議**：
+
 - `.metadata.json` 和頻繁搜尋的文件 → SSD 層級
 - 歸檔文件、舊版本 → 容量池
 
 **分層政策**：
+
 - `auto`：一段時間未存取後自動移至容量池（建議）
 - `snapshot-only`：僅將快照資料移至容量池
 - `all`：將所有資料移至容量池（成本優先）
@@ -288,6 +289,72 @@ aws fsx update-file-system \
 ### 3. 善用 S3 Vectors
 
 對於中小型環境，使用 S3 Vectors（每月數美元）以避免 OpenSearch Serverless 成本（$700+/月）。當效能需求增加時可一鍵匯出。
+
+---
+
+## FlexCache + S3 Access Points 的限制與替代路徑
+
+### 目前的限制（截至 2026 年 5 月）
+
+| 項目 | 狀態 | 影響 |
+|------|------|------|
+| FlexCache Cache 磁碟區上的 S3 Access Points | **未支援** | 無法以 S3 API 存取經由 FlexCache 的資料 |
+| FlexCache Origin 磁碟區上的 S3 Access Points | **支援** | 可直接在 Origin 磁碟區上附加 S3 Access Points |
+| 經由 S3 Access Points 的檔案大小上限 | **5 GB** | 大型檔案需要分割 |
+| 經由 S3 Access Points 的 rename / append | **未支援** | 僅能以 PutObject 新建 |
+
+### 替代路徑
+
+將 FlexCache Cache 磁碟區的資料匯入 RAG 時：
+
+```
+模式 A: 經由 Embedding 伺服器（CIFS 掛載）
+  FlexCache Cache Volume → CIFS 掛載 → Embedding EC2 → OpenSearch Serverless
+  ✅ 可利用 FlexCache 的讀取加速
+  ❌ 需要 OpenSearch Serverless 組態（$700+/月）
+模式 B: 在 Origin 磁碟區上附加 S3 Access Points
+  Origin Volume → S3 Access Point → Bedrock KB
+  ✅ 可使用 S3 Vectors（低成本）
+  ❌ RAG 路徑不使用 FlexCache 的讀取加速
+模式 C: 以 DataSync 同步到 S3
+  FlexCache Cache Volume → DataSync → S3 Bucket → Bedrock KB
+  ✅ 可使用任何向量儲存
+  ❌ 資料需雙重管理，且有同步延遲
+```
+
+### S3 Access Points 效能特性
+
+> **註**：以下是特定測試環境（ap-northeast-1、128 MB/s throughput、SINGLE_AZ_1）的參考值。實際效能會因檔案系統組態、網路條件與並行存取數而變動。正式環境請務必依實測結果設計。
+
+| 操作 | 物件大小 | 參考延遲（P50） | 備註 |
+|------|---------|----------------|------|
+| ListObjectsV2 | — | 100-300ms | 取決於前綴內的物件數量 |
+| GetObject | 1 KB | 50-150ms | 小檔案的額外負擔相對較大 |
+| GetObject | 1 MB | 100-300ms | 取決於 throughput capacity |
+| PutObject | 1 KB | 100-200ms | 含中繼資料寫入 |
+| PutObject | 100 MB | 1-5s | 取決於 throughput capacity |
+
+**與 NFS/SMB 共用吞吐量**：經由 S3 Access Points 的存取與 NFS/SMB 共用 FSx for ONTAP 的 throughput capacity。大量 S3 Access Points 存取可能影響 NFS/SMB 的效能，因此請考量尖峰時段的並行存取模式來設計 throughput capacity。
+
+### 資料新鮮度與 SnapMirror RPO
+
+反映到 RAG 搜尋結果為止的最大延遲，是以下各項的總和：
+
+```
+最大延遲 = SnapMirror 同步間隔 + KB Auto-Sync 輪詢間隔 + 匯入處理時間
+例（DR 讀取路徑分離組態）:
+  SnapMirror RPO: 15 分鐘
+  KB Auto-Sync: 5 分鐘
+  匯入: 1-5 分鐘
+  → 最大延遲: 21-25 分鐘
+例（直接存取 S3 Access Points 組態）:
+  SnapMirror: 無（同一磁碟區）
+  KB Auto-Sync: 5 分鐘
+  匯入: 1-5 分鐘
+  → 最大延遲: 6-10 分鐘
+```
+
+向使用者說明「從更新檔案到反映於 RAG 為止的時間」時，請明確告知此最大延遲。使用 CloudTrail 模式（事件驅動）可縮減相當於輪詢間隔的延遲。
 
 ---
 

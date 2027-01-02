@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | [English](../en/managed-kb-upgrade-path.md) | [한국어](../ko/managed-kb-upgrade-path.md) | [简体中文](../zh-CN/managed-kb-upgrade-path.md) | [繁體中文](../zh-TW/managed-kb-upgrade-path.md) | [Français](../fr/managed-kb-upgrade-path.md) | **Deutsch** | [Español](../es/managed-kb-upgrade-path.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../managed-kb-upgrade-path.md).
 
 **Erstellungsdatum**: 2026-06-18
 **Zielregion**: ap-northeast-1 (Tokio) — Managed KB ist in der Region Tokio verfügbar (GA 2026-06-17)
@@ -280,7 +278,48 @@ Für Details der Audit-Anforderungen siehe [Governance- und Audit-Design](govern
 
 ---
 
-## 6. Validierungs-Checkliste (Zusammenfassung)
+## 6. Aktualisierung des Validierungsstatus (2026-07-19)
+
+### Erkenntnisse aus den E2E-Validierungsergebnissen der aktuellen Konfiguration
+
+Die E2E-Bereitstellungsvalidierung vom 2026-07-19 hat Folgendes bestätigt. Diese Punkte beeinflussen die Voraussetzungen bei der Prüfung einer Migration zu Managed KB.
+
+| Erkenntnis | Auswirkung auf Managed KB |
+|------|---------------------|
+| **S3 Access Point + AD-joined SVM**: Die Erstellung des S3 Access Point schlägt mit FAILED fehl, wenn der AD DC nicht erreichbar ist | Der S3-Konnektor von Managed KB unterliegt sehr wahrscheinlich derselben Einschränkung. Bei der Validierung V1 berücksichtigen |
+| **Permission Filter (Fail-Closed)**: Dokumente ohne das Metadatum `allowed_group_sids` werden sofort abgelehnt | Auch bei Managed KB muss Fail-Closed auf Anwendungsseite erhalten bleiben. Auch wenn `listContains` auf KB-Seite genutzt wird, bleibt die Re-Autorisierungsschicht auf Anwendungsseite bestehen |
+| **Inference Profile verpflichtend**: Alle ACTIVE-Anthropic-Modelle sind nur noch über `INFERENCE_PROFILE` verfügbar | Auch Managed KB + Agentic Retriever benötigen für Modellaufrufe ein Inference Profile. `inference-profile/*` in die IAM-Richtlinie aufnehmen |
+| **Bedrock KB Retrieve API**: Metadaten werden in `retrievalResults[].metadata` zurückgegeben | `managedSearchConfiguration.filter` von Managed KB und der bestehende Abgleich auf Anwendungsseite lassen sich ergänzend einsetzen |
+
+### Aktueller Status der Migrationsentscheidung
+
+```
+Phase A (Verbindungsvalidierung): V1 FAIL
+  - V1 S3 Access Point → S3-Konnektor von Managed KB: ❌ FAIL (validiert am 2026-07-19)
+    → Managed KB (type=MANAGED) akzeptiert den Datenquellentyp S3 nicht
+    → Fehler: "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB unterstützt nur eigene Managed-Data-Source-Konnektoren
+  - V2 Beibehaltung des Metadatums allowed_group_sids: ❓ wegen V1 FAIL nicht validierbar
+Phase B (Autorisierungsvalidierung): blockiert (V1 FAIL)
+Phase C (Audit-Validierung): blockiert (V1 FAIL)
+```
+
+**Beurteilung (2026-07-19)**: **V1 FAIL — aktuelle Konfiguration beibehalten**
+
+Managed KB kann einen FSx for ONTAP S3 Access Point nicht direkt als Datenquelle verwenden.
+Das ist mit der Grundarchitektur dieses Projekts (FSx for ONTAP → S3 Access Point → KB) nicht kompatibel.
+
+**Weitere Optionen**:
+1. **Aktuelle Konfiguration beibehalten (empfohlen)**: Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + SID-Filterung auf Anwendungsseite
+2. **Datenkonnektoren von Managed KB untersuchen**: Verfolgen, ob Managed KB künftig S3 Access Point unterstützt
+3. **Hybridkonfiguration**: Managed KB für einen Teil der Abfragen (Multi-Hop, komplexes Schlussfolgern) nutzen und FSx-Daten per DataSync synchronisieren. DataSync hat jedoch eine Synchronisierungsverzögerung im Minutenbereich (geplante Ausführung: kürzester Abstand 1 Stunde; Task-Laufzeit: je nach Datenmenge einige Minuten bis einige zehn Minuten). Für Anwendungsfälle mit Echtzeitanforderung ist das ungeeignet. Auch die zeitnahe Übernahme von ACL-Änderungen bleibt ein Problem
+
+> **Note**: Managed KB selbst funktioniert einwandfrei (Erstellung einer KB mit `type: MANAGED` → Status ACTIVE bestätigt).
+> Die Einschränkung besteht nur in der Kompatibilität des Datenquellentyps.
+
+---
+
+## 7. Validierungs-Checkliste (Zusammenfassung)
 
 Erfüllen Sie alle folgenden Punkte vor der Migrationsfähigkeitsentscheidung.
 
@@ -298,7 +337,7 @@ Erfüllen Sie alle folgenden Punkte vor der Migrationsfähigkeitsentscheidung.
 
 ---
 
-## 7. Verwandte Dokumente
+## 8. Verwandte Dokumente
 
 | Dokument | Inhalt |
 |----------|--------|

@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../safe-experimentation-guide.md) | [English](../en/safe-experimentation-guide.md) | [한국어](../ko/safe-experimentation-guide.md) | [简体中文](../zh-CN/safe-experimentation-guide.md) | [繁體中文](../zh-TW/safe-experimentation-guide.md) | **Français** | [Deutsch](../de/safe-experimentation-guide.md) | [Español](../es/safe-experimentation-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../safe-experimentation-guide.md) pour le contenu complet.
-
 **Créé le** : 2026-05-21  
 **Statut** : Brouillon  
 **Public cible** : Utilisateurs PoC, développeurs, évaluateurs
@@ -18,6 +15,54 @@ Ce document fournit les définitions de périmètre, les actions interdites et l
 ---
 
 ## Périmètre d'expérimentation sécurisée
+
+### Carte des zones de sécurité
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                       │
+│  🟢 ZONE VERTE (essais et erreurs libres)                             │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Tests de recherche avec les données de démo                 │     │
+│  │ • Vérification des permissions par changement d'utilisateur   │     │
+│  │ • Essais du mode Agent et création d'agents                   │     │
+│  │ • Personnalisation de l'interface (source Next.js)            │     │
+│  │ • Smart Routing ON/OFF, changement de modèle                  │     │
+│  │ • Changement de paramètres CDK → redéploiement                │     │
+│  │ • Ajout de nouveaux documents de démo                         │     │
+│  │ • Ajustement des politiques Guardrails                        │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🟡 ZONE JAUNE (après vérification de la liste de contrôle)           │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Ingestion de données réelles (modèle d'évaluation de la     │     │
+│  │   préparation des données à remplir obligatoirement)          │     │
+│  │ • Connexion à l'IdP de l'utilisateur (AD/OIDC/LDAP)           │     │
+│  │ • Activation du chat vocal (coût : ~$70-100/mois)             │     │
+│  │ • Ajout de VPC endpoints                                      │     │
+│  │ • Activation de Transfer Family (ouverture de l'accès         │     │
+│  │   partenaire)                                                 │     │
+│  │ • Activation du chiffrement KMS                               │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🔴 ZONE ROUGE (approbation requise — ne pas agir seul)               │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Connexion directe à l'AD de production                      │     │
+│  │ • Ingestion de données non classifiées PII                    │     │
+│  │ • Données confidentielles sans journalisation d'audit         │     │
+│  │ • Accès illimité depuis l'internet public                     │     │
+│  │ • PoC dans le compte de production                            │     │
+│  │ • Données confidentielles avec Guardrails désactivé           │     │
+│  │ • Stockage de données confidentielles sans chiffrement        │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+└─────────────────────────────────────────────────────────────────────┘
+
+Critères de décision :
+  🟢 → Exécution directe possible
+  🟡 → Exécuter après l'évaluation de la préparation des données ou la vérification de la liste de contrôle
+  🔴 → Exécuter après approbation du sponsor métier + du responsable sécurité
+```
 
 ### ✅ Recommandé : Expérimenter uniquement avec les données de démonstration
 
@@ -43,7 +88,7 @@ Vérifiez les éléments suivants avant d'ingérer des données métier réelles
 - [ ] **Vérification de la conception des permissions** : `allowed_group_sids` dans `.metadata.json` est correctement configuré
 - [ ] **Journalisation d'audit activée** : CloudWatch Logs / CloudTrail sont activés
 - [ ] **Restrictions d'accès vérifiées** : WAF / Restrictions géographiques / Restrictions IP sont correctement configurées
-- [ ] **Vérification des sauvegardes** : La sauvegarde automatique FSx est activée
+- [ ] **Vérification des sauvegardes** : La sauvegarde automatique d'Amazon FSx for NetApp ONTAP est activée
 - [ ] **Notification des utilisateurs** : Les participants au PoC ont été informés des règles de traitement des données
 - [ ] **Procédure de suppression des données confirmée** : La procédure de suppression des données après la fin du PoC a été confirmée
 
@@ -135,7 +180,7 @@ aws comprehend detect-pii-entities \
 ### Étape 2 : Ingestion des données
 
 ```bash
-# Placer les fichiers sur le volume FSx (via SMB)
+# Placer les fichiers sur le volume FSx for ONTAP (via SMB)
 # Ou utiliser le chemin de secours S3 bucket
 aws s3 cp ./documents/ s3://rag-poc-poc-kb-data-ACCOUNT_ID/ --recursive
 ```
@@ -212,7 +257,7 @@ aws resourcegroupstaggingapi get-resources \
   --tag-filters Key=Project,Values=rag-poc \
   --region ap-northeast-1
 
-# Vérifier les systèmes de fichiers FSx (la suppression prend du temps)
+# Vérifier les systèmes de fichiers FSx for ONTAP (la suppression prend du temps)
 aws fsx describe-file-systems --region ap-northeast-1
 
 # Vérifier les collections OpenSearch Serverless
@@ -227,7 +272,7 @@ aws opensearchserverless list-collections --region ap-northeast-1
 
 | Problème | Cause | Solution |
 |----------|-------|----------|
-| Le déploiement prend plus de 40 minutes | La création de FSx for ONTAP prend du temps | Normal. La création FSx prend 20–30 min |
+| Le déploiement prend plus de 40 minutes | La création de FSx for ONTAP prend du temps | Normal. La création de FSx for ONTAP prend 20–30 min |
 | La recherche retourne 0 résultat | Sync KB incomplète ou source de données non configurée | Vérifier l'exécution de `StartIngestionJob` |
 | Mêmes résultats pour tous les utilisateurs | Données SID non enregistrées | Vérifier la table DynamoDB `user-access` |
 | Fail-Closed refuse tout | Erreur de connexion DynamoDB ou absence d'enregistrement SID | Vérifier les journaux Lambda |

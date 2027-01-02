@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | [English](../en/poc-workshop-guide.md) | [한국어](../ko/poc-workshop-guide.md) | **简体中文** | [繁體中文](../zh-TW/poc-workshop-guide.md) | [Français](../fr/poc-workshop-guide.md) | [Deutsch](../de/poc-workshop-guide.md) | [Español](../es/poc-workshop-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../poc-workshop-guide.md)。
-
 **创建日期**: 2026-05-21  
 **状态**: 草案  
 **目标受众**: 解决方案架构师、合作伙伴工程师、客户云团队
@@ -107,7 +104,6 @@ EOF
 
 > **注意**: 请根据参与者所在国家修改 `allowedCountries`。
 
-
 ### Step 1.4: Docker 镜像准备 & 部署
 
 ```bash
@@ -174,6 +170,53 @@ aws cloudformation describe-stacks \
 - [ ] 相同问题返回不同回答
 - [ ] Citation 中显示访问级别徽章
 - [ ] 普通用户不显示机密文档的 Citation
+
+---
+
+## 3.5 Wow Moment: 权限变更的实时反映（5 分钟）
+
+### 演示：修改 DynamoDB 中的 SID 后检索结果立即改变
+
+1. 使用 `user@example.com` 登录
+2. 提问「请告诉我项目路线图」
+3. **预期结果**: 访问被拒绝（不显示 restricted 文档）
+4. **添加权限**（在另一个终端中执行）:
+
+```bash
+# 将 Engineering 组添加到 user
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+
+5. 等待 5 分钟（缓存 TTL 过期），或手动清除权限缓存
+6. 再次输入相同的问题
+7. **预期结果**: 显示 Engineering 文档（路线图）！
+
+> **要点**: 可以体验到文件服务器的权限变更实时反映到 AI 的检索结果中。
+
+---
+
+## 3.6 可选：Transfer Family SFTP 摄取
+
+> **前提**: 仅在已通过 `enableTransferFamily=true` 部署的情况下才能执行
+
+### 演示：通过 SFTP 上传文件，数分钟后即可检索
+
+```bash
+# 1. 通过 SFTP 上传文件
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+# 2. 等待数分钟（KB Auto-Sync 检测文件变更）
+# 3. 在聊天中提问「请告诉我 new-document 的内容」
+# → 上传的文档会显示在检索结果中
+```
+
+> **要点**: 合作伙伴企业只需通过 SFTP 投递文档，权限元数据就会自动生成并反映到 AI 检索中。最适合与无法使用 Web UI 的外部组织协作。
 
 ---
 

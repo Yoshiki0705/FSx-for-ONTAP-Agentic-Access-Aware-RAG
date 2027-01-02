@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | [English](../en/partner-deployment-patterns.md) | [한국어](../ko/partner-deployment-patterns.md) | [简体中文](../zh-CN/partner-deployment-patterns.md) | [繁體中文](../zh-TW/partner-deployment-patterns.md) | [Français](../fr/partner-deployment-patterns.md) | **Deutsch** | [Español](../es/partner-deployment-patterns.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../partner-deployment-patterns.md).
 
 **Erstellt**: 2026-05-21  
 **Status**: Entwurf  
@@ -197,6 +195,12 @@ Dieses Dokument organisiert Architekturmuster für Partnerunternehmen, die das P
 
 ## Automatisierte Bereitstellung mit CDK
 
+### Partner-Onboarding: Transfer Family SFTP-Ingestion
+
+Wenn Partnerunternehmen die Web-UI nicht nutzen können (Kanzleien, Wirtschaftsprüfungsgesellschaften, Aufsichtsbehörden usw.), können sie Dokumente über einen AWS Transfer Family SFTP-Server einreichen. Bei Aktivierung mit `enableTransferFamily=true` wird die Pipeline SFTP-Upload → FSx for ONTAP S3 Access Point → automatische Generierung von Berechtigungsmetadaten → automatische Bedrock-KB-Synchronisierung aufgebaut.
+
+Details siehe [Abschnitt Transfer Family in der README.md](../../README.de.md).
+
 ### StackSets-Muster (für Muster A)
 
 ```typescript
@@ -262,6 +266,8 @@ for (const tenant of tenants) {
 
 ## Kostenschätzungsvorlage
 
+> **⚠ Kostenhinweis**: Die folgenden Schätzungen sind Richtwerte auf Basis der öffentlichen Preise der Region ap-northeast-1 (Stand Mai 2026). Die tatsächlichen Kosten schwanken je nach Region, Nutzungsmenge, Rabatten (Savings Plans / Reserved Instances) und Preisänderungen. Aktuelle Preise finden Sie unter [AWS Pricing](https://aws.amazon.com/pricing/).
+
 ### Monatliche Schätzung (Kleiner PoC)
 
 | Ressource | Konfiguration | Monatliche Schätzung |
@@ -293,6 +299,60 @@ for (const tenant of tenants) {
 
 ---
 
+## SFTP-Ingestion-Angebotsszenario
+
+### Herausforderungen der Kunden
+
+Viele Unternehmen haben Schwierigkeiten beim Austausch von Dokumenten mit externen Partnern (Anwaltskanzleien, Wirtschaftsprüfungsgesellschaften, Aufsichtsbehörden, Geschäftspartnern):
+
+- Partner können die Web-UI oder die AWS-Konsole nicht nutzen oder wollen sie nicht nutzen
+- E-Mail-Anhänge haben Größenbeschränkungen und Sicherheitsrisiken
+- Der Betriebsaufwand für die manuelle Registrierung empfangener Dokumente in der KB ist hoch
+- Risiko, dass Dokumenten von Partnern unpassende Berechtigungen zugewiesen werden
+
+### Angebotsstory
+
+```
+Kunde: „Jeden Monat kommt ein Bericht von der Wirtschaftsprüfungsgesellschaft, den wir manuell ins System übernehmen.
+       Wir möchten das automatisieren, können der Prüfungsgesellschaft aber nicht die AWS-Konsole zumuten."
+
+Vorschlag: „Mit AWS Transfer Family stellen wir einen SFTP-Endpunkt bereit.
+       Die Prüfungsgesellschaft sendet die Dateien einfach mit dem gewohnten SFTP-Client.
+       Die Berechtigungsmetadaten werden anhand der Administratoreinstellungen automatisch erzeugt,
+       sodass die Prüfungsgesellschaft keine Berechtigungen verändern kann.
+       Innerhalb von 5 Minuten nach dem Upload ist das Dokument per RAG durchsuchbar."
+```
+
+### Punkte für das Angebot
+
+| Punkt | Beschreibung |
+|---------|------|
+| **Lernaufwand des Partners** | Null. Vorhandene SFTP-Clients (FileZilla, WinSCP) werden unverändert genutzt |
+| **Sicherheit** | Das Überschreiben von `.metadata.json` wird per IAM Deny verhindert. Berechtigungen vergibt das System automatisch |
+| **Betriebsaufwand** | Null. Upload → Metadatengenerierung → KB-Aufnahme laufen vollautomatisch |
+| **Kosten** | Transfer Family: ~$0.30/Protokoll/Stunde + $0.04/GB Übertragung |
+| **Einführungsdauer** | Aktivierung mit einem einzigen CDK-Parameter (`enableTransferFamily=true`) |
+
+### Branchen und konkrete Beispiele
+
+| Branche | Partner | Dokumentbeispiele | Berechtigungsdesign |
+|------|-----------|-------------|---------|
+| Finanzen | Wirtschaftsprüfungsgesellschaft | Prüfberichte, Bewertung interner Kontrollen | Nur Rechnungswesen + Prüfungsausschuss |
+| Recht | Anwaltskanzlei | Vertragsentwürfe, Rechtsgutachten | Nur Rechtsabteilung + zuständiges Projektteam |
+| Fertigung | Zulieferer | Qualitätsprüfberichte, Lieferscheine | Nur Qualitätssicherung + Einkauf |
+| Gesundheitswesen | Untersuchungslabor | Laborbefundberichte | Nur behandelnde Ärzte + Laborabteilung |
+| Öffentlicher Sektor | Beratungsunternehmen | Politikempfehlungen, Untersuchungsberichte | Nur zuständige Abteilung |
+
+### Demoszenario (5 Minuten)
+
+1. Eine Testdatei per SFTP hochladen
+2. Bestätigen, dass `.metadata.json` innerhalb von 5 Minuten automatisch erzeugt wird
+3. Im RAG-Chat fragen: „Was steht in dem hochgeladenen Dokument?"
+4. Bestätigen, dass nur berechtigte Benutzer eine Antwort erhalten
+5. Bestätigen, dass Benutzer ohne Berechtigung keine Antwort erhalten
+
+---
+
 ## Verwandte Dokumente
 
 | Dokument | Beschreibung |
@@ -300,3 +360,5 @@ for (const tenant of tenants) {
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Checkliste für die Produktionsbereitschaft |
 | [governance-and-audit.md](governance-and-audit.md) | Governance- und Audit-Design |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | FSx for ONTAP Dimensionierung und Leistung |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | Leitfaden zum Partner-Onboarding |
+| [partner-faq.md](partner-faq.md) | Partner-FAQ |

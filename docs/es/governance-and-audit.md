@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | [English](../en/governance-and-audit.md) | [한국어](../ko/governance-and-audit.md) | [简体中文](../zh-CN/governance-and-audit.md) | [繁體中文](../zh-TW/governance-and-audit.md) | [Français](../fr/governance-and-audit.md) | [Deutsch](../de/governance-and-audit.md) | **Español**
 
-<!-- i18n:abridged -->
 > **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../governance-and-audit.md) para el contenido completo.
 
 **Creado**: 2026-05-21  
@@ -363,6 +362,53 @@ Flujo de aprobación cuando se requiere acceso a datos de máximo secreto:
 
 ---
 
+## Tabla de mapeo de requisitos regulatorios
+
+> **⚠ Importante**: Esta tabla es información de referencia sobre el estado de la respuesta técnica y no garantiza la conformidad legal ni de cumplimiento. Para usar el sistema en cargas de trabajo sujetas a regulación, realice siempre una evaluación legal y de cumplimiento propia de cada usuario.
+
+### Ley de Protección de la Información Personal (Japón)
+
+| Requisito | Respuesta técnica del sistema | Responsabilidad del usuario |
+|------|---------------------|-------------|
+| Especificación y notificación de la finalidad de uso | — | Elaborar los términos de uso y la política de privacidad |
+| Medidas de gestión de seguridad | Cifrado KMS, VPC Endpoints, WAF, defensa de 6 capas | Aplicar medidas organizativas y de personal para la gestión de seguridad |
+| Control de acceso | Filtrado SID/UID/GID, diseño Fail-Closed | Configurar adecuadamente los permisos de acceso y revisarlos periódicamente |
+| Gestión de subcontratistas | IAM de mínimo privilegio, registros de auditoría de CloudTrail | Celebrar contratos de subcontratación y establecer un sistema de supervisión |
+| Notificación de filtraciones | CloudWatch Alarm, notificación SNS | Establecer el sistema de notificación y notificar a la Comisión de Protección de la Información Personal |
+| Solicitudes de divulgación, corrección y eliminación | — | Establecer el proceso de atención de solicitudes |
+
+### Información médica (perspectiva de conformidad con las "3 ministerios 2 guías")
+
+| Requisito | Respuesta técnica del sistema | Responsabilidad del usuario |
+|------|---------------------|-------------|
+| Garantía de confidencialidad de la información | Filtrado de permisos, cifrado, aislamiento de VPC | Clasificar la información médica y diseñar los permisos de acceso |
+| Garantía de integridad de la información | Registros de auditoría en DynamoDB, CloudTrail | Establecer un sistema de detección de manipulación |
+| Garantía de disponibilidad de la información | Backup automático de FSx for ONTAP, Multi-AZ (opcional) | Elaborar el plan de DR y definir RTO/RPO |
+| Pista de auditoría | Registros de auditoría estructurados (JSON), análisis con Athena | Establecer el sistema de auditoría y realizar revisiones periódicas |
+| Almacenamiento externo | Región AWS de Tokio (dentro de Japón) | Elaborar la normativa interna del hospital sobre almacenamiento externo |
+
+### Finanzas (perspectiva de los Estándares de Seguridad FISC)
+
+| Requisito | Respuesta técnica del sistema | Responsabilidad del usuario |
+|------|---------------------|-------------|
+| Gestión de acceso | IAM + Cognito + filtrado SID | Elaborar la normativa de gestión de acceso |
+| Cifrado | KMS CMK, TLS 1.2+ | Elaborar la normativa de gestión de claves de cifrado |
+| Registros de auditoría | CloudTrail + tabla de auditoría en DynamoDB | Decidir el período de conservación de registros (7 años, etc.) |
+| Medidas ante fallos | CloudWatch Alarm, recuperación automática | Elaborar el plan BCP/DR |
+| Gestión de subcontratistas | Modelo de responsabilidad compartida de AWS | Elaborar la normativa de gestión de subcontratistas |
+
+### Sector público (requisitos de seguridad de los sistemas de información del gobierno)
+
+| Requisito | Respuesta técnica del sistema | Responsabilidad del usuario |
+|------|---------------------|-------------|
+| Clasificación de la información | Clasificación mediante metadatos (public/confidential/restricted) | Elaborar los criterios de clasificación de la información |
+| Control de acceso | Filtrado de permisos por departamento × cargo | Diseñar y aprobar los permisos de acceso |
+| Auditoría | Registros estructurados, análisis con Athena | Elaborar el plan de auditoría y realizar auditorías periódicas |
+| Ubicación de los datos | Región AWS de Tokio | Confirmar los requisitos de ubicación de los datos |
+| Uso de IA | Guardrails, Responsible AI Statement | Elaborar las directrices de uso de IA |
+
+---
+
 ## Documentos relacionados
 
 | Documento | Descripción |
@@ -370,4 +416,6 @@ Flujo de aprobación cuando se requiere acceso a datos de máximo secreto:
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Lista de verificación de preparación para producción |
 | [permission-consistency.md](permission-consistency.md) | Modelo de consistencia de metadatos de permisos |
 | [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | Arquitectura de filtrado SID |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | Plantilla de evaluación de preparación de datos |
+| [threat-model.md](threat-model.md) | Modelo de amenazas |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | Guía de experimentación segura |

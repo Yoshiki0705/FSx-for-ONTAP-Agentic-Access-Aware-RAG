@@ -213,11 +213,32 @@ OIDC 사용자가 로그인하면 다음 3가지가 모두 자동으로 수행�
 | + OIDC | + "{providerName}로 로그인" 버튼 |
 | + SAML + OIDC | + 두 버튼 모두 표시 |
 
+버튼 표시 이름은 `oidcProviderConfig.providerName` 값으로 결정됩니다:
+
+| `providerName` 설정값 | 버튼 표시 |
+|----------------------|-----------|
+| `Auth0` | "Auth0로 로그인" |
+| `Keycloak` | "Keycloak로 로그인" |
+| `Okta` | "Okta로 로그인" |
+| `EntraID` | "EntraID로 로그인" |
+
 > **LDAP 사용자는 어떤 버튼을 선택해야 하나요?**
 >
 > "{providerName}로 로그인" 버튼을 선택하세요. LDAP는 "인증"이 아닌 "권한 취득"을 담당하는 백엔드 메커니즘입니다. 사용자는 LDAP의 존재를 인식할 필요가 없습니다.
 >
+> ```
+> 인증 (사용자가 조작):        OIDC IdP (Auth0/Keycloak/Okta 등)로 로그인
+>                              ↓
+> 권한 취득 (자동·투명):       Identity Sync Lambda → LDAP Connector → OpenLDAP
+>                              ↓
+> 결과:                        DynamoDB에 uid/gid/그룹이 자동 저장
+> ```
+>
 > 이메일/비밀번호 양식은 Cognito에 직접 생성된 사용자용입니다. OIDC/LDAP 사용자가 이 양식으로 로그인하면 LDAP 권한 취득 경로가 실행되지 않습니다.
+
+AD Federation 및 OIDC Federation이 활성화된 경우의 로그인 화면 (SAML + OIDC 하이브리드 구성):
+
+![로그인 화면 (SAML + OIDC 하이브리드)](../screenshots/signin-page-saml-oidc-hybrid.png)
 
 ### 패턴 C: OIDC + LDAP (OpenLDAP/FreeIPA + Keycloak)
 

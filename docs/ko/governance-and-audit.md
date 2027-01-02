@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | [English](../en/governance-and-audit.md) | **한국어** | [简体中文](../zh-CN/governance-and-audit.md) | [繁體中文](../zh-TW/governance-and-audit.md) | [Français](../fr/governance-and-audit.md) | [Deutsch](../de/governance-and-audit.md) | [Español](../es/governance-and-audit.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../governance-and-audit.md)을 참조하십시오.
 
 **작성일**: 2026-05-21  
 **상태**: 초안  
@@ -14,6 +12,8 @@
 ## 개요
 
 이 문서는 Permission-aware RAG 시스템의 감사 로그 설계, 거버넌스 프레임워크, Responsible AI 구현 가이드라인을 정리합니다. "누가, 언제, 어떤 문서를 기반으로, 어떤 답변을 받았는지"를 설명할 수 있도록 하는 것이 목표입니다.
+
+> **⚠ 면책 사항**: 이 문서는 거버넌스 설계에 관한 참고 정보이며, 법적·규제상의 판단을 대신하지 않습니다. 업계별 규제(FISC, ISMAP, HIPAA 등) 준수 여부는 반드시 법무·컴플라이언스 부서 또는 전문가의 판단을 받으십시오.
 
 ---
 
@@ -363,6 +363,53 @@ ORDER BY total_denied DESC;
 
 ---
 
+## 규제 요건 매핑 표
+
+> **⚠ 중요**: 이 표는 기술적 대응 상황에 관한 참고 정보이며, 법적·컴플라이언스상의 적합성을 보증하지 않습니다. 규제 대상 워크로드에서 사용할 때는 반드시 이용자 고유의 법무·컴플라이언스 평가를 실시하십시오.
+
+### 개인정보 보호법 (일본)
+
+| 요건 | 이 시스템의 기술적 대응 | 이용자의 책임 범위 |
+|------|---------------------|-------------|
+| 이용 목적의 특정·통지 | — | 이용 약관·개인정보 처리방침 수립 |
+| 안전 관리 조치 | KMS 암호화, VPC 엔드포인트, WAF, 6계층 방어 | 조직적·인적 안전 관리 조치 실시 |
+| 접근 제어 | SID/UID/GID 필터링, Fail-Closed 설계 | 접근 권한의 적절한 설정·재고 조사 |
+| 위탁처 관리 | IAM 최소 권한, CloudTrail 감사 로그 | 위탁 계약 체결, 감독 체계 구축 |
+| 유출 보고 | CloudWatch Alarm, SNS 알림 | 보고 체계 구축, 개인정보보호위원회에 대한 보고 |
+| 공개·정정·삭제 청구 | — | 청구 대응 프로세스 구축 |
+
+### 의료 정보 (3성 2가이드라인 준거 관점)
+
+| 요건 | 이 시스템의 기술적 대응 | 이용자의 책임 범위 |
+|------|---------------------|-------------|
+| 정보의 기밀성 확보 | 권한 필터링, 암호화, VPC 분리 | 의료 정보 분류, 접근 권한 설계 |
+| 정보의 완전성 확보 | DynamoDB 감사 로그, CloudTrail | 변조 탐지 체계 구축 |
+| 정보의 가용성 확보 | FSx 자동 백업, Multi-AZ (옵션) | DR 계획 수립, RTO/RPO 정의 |
+| 감사 증적 | 구조화 감사 로그 (JSON), Athena 분석 | 감사 체계 구축, 정기 리뷰 |
+| 외부 저장 | AWS 도쿄 리전 (국내) | 외부 저장에 관한 원내 규정 수립 |
+
+### 금융 (FISC 안전대책기준 관점)
+
+| 요건 | 이 시스템의 기술적 대응 | 이용자의 책임 범위 |
+|------|---------------------|-------------|
+| 접근 관리 | IAM + Cognito + SID 필터링 | 접근 관리 규정 수립 |
+| 암호화 | KMS CMK, TLS 1.2+ | 암호 키 관리 규정 수립 |
+| 감사 로그 | CloudTrail + DynamoDB 감사 테이블 | 로그 보관 기간 결정 (7년 등) |
+| 장애 대책 | CloudWatch Alarm, 자동 복구 | BCP/DR 계획 수립 |
+| 위탁 관리 | AWS 공동 책임 모델 | 위탁처 관리 규정 수립 |
+
+### 공공 부문 (정부 정보 시스템의 보안 요건)
+
+| 요건 | 이 시스템의 기술적 대응 | 이용자의 책임 범위 |
+|------|---------------------|-------------|
+| 정보 등급 분류 | 메타데이터에 의한 분류 (public/confidential/restricted) | 정보 등급 기준 수립 |
+| 접근 제어 | 부서×직위 권한 필터링 | 접근 권한 설계·승인 |
+| 감사 | 구조화 로그, Athena 분석 | 감사 계획 수립, 정기 감사 실시 |
+| 데이터 소재지 | AWS 도쿄 리전 | 데이터 소재지 요건 확인 |
+| AI 이용 | Guardrails, Responsible AI Statement | AI 이용 가이드라인 수립 |
+
+---
+
 ## 관련 문서
 
 | 문서 | 설명 |
@@ -370,4 +417,6 @@ ORDER BY total_denied DESC;
 | [production-readiness-checklist.md](production-readiness-checklist.md) | 프로덕션 준비 체크리스트 |
 | [permission-consistency.md](permission-consistency.md) | 권한 메타데이터 변경 일관성 모델 |
 | [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | SID 필터링 아키텍처 |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | 데이터 레디니스 평가 템플릿 |
+| [threat-model.md](threat-model.md) | 위협 모델 |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | 안전한 실험 가이드 |

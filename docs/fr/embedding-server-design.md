@@ -2,10 +2,8 @@
 
 **🌐 Language:** [日本語](../embedding-server-design.md) | [English](../en/embedding-server-design.md) | [한국어](../ko/embedding-server-design.md) | [简体中文](../zh-CN/embedding-server-design.md) | [繁體中文](../zh-TW/embedding-server-design.md) | **Français** | [Deutsch](../de/embedding-server-design.md) | [Español](../es/embedding-server-design.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../embedding-server-design.md) pour le contenu complet.
-
 **Date de création** : 2026-03-26  
+**Dernière mise à jour** : 2026-04-05  
 **Public cible** : Développeurs et opérateurs  
 **Code source** : `docker/embed/`
 
@@ -13,38 +11,52 @@
 
 ## Vue d'ensemble
 
-Ce serveur lit les documents sur FSx for ONTAP via un montage CIFS/SMB, les vectorise avec Amazon Bedrock Titan Embed Text v2 et les indexe dans OpenSearch Serverless (AOSS).
+Ce serveur lit les documents sur Amazon FSx for NetApp ONTAP (FSx for ONTAP) via un montage CIFS/SMB, les vectorise avec Amazon Bedrock Titan Embed Text v2 et les indexe dans OpenSearch Serverless (AOSS).
 
-### Vector Store & Embedding Server
+### Relation entre la configuration du magasin de vecteurs et le serveur d'Embedding
 
-| Configuration | Embedding Server | Description |
-|--------------|-----------------|-------------|
-| **S3 Vectors** (default) | **Not needed** | Bedrock KB auto-manages via S3 Access Point |
-| **OpenSearch Serverless** | **Optional** | Alternative when S3 AP unavailable |
+Ce système prend en charge deux configurations de magasin de vecteurs. La nécessité du serveur d'Embedding dépend de la configuration.
 
-> **S3 Vectors (default): this document is for reference only.** Bedrock KB Ingestion Job handles all processing automatically.
+| Configuration | Méthode d'Embedding | Serveur d'Embedding | Description |
+|---------------|---------------------|---------------------|-------------|
+| **S3 Vectors** (par défaut) | Gestion automatique par Bedrock KB | **Non nécessaire** | Bedrock KB exécute automatiquement, via le S3 Access Point, la récupération des documents, le découpage en chunks, la vectorisation et le stockage |
+| **OpenSearch Serverless** | Gestion automatique par Bedrock KB ou serveur d'Embedding | **Optionnel** | Le passage par Bedrock KB est la voie de base. Le serveur d'Embedding sert de chemin alternatif lorsque le S3 Access Point ne peut pas être utilisé |
 
-> **Remarque** : Le serveur d'Embedding n'est disponible que dans la configuration AOSS (`vectorStoreType=opensearch-serverless`). Avec la configuration S3 Vectors (par défaut), Bedrock KB gère automatiquement l'Embedding, donc le serveur d'Embedding n'est pas nécessaire.
+> **Si vous utilisez la configuration S3 Vectors (par défaut), le contenu de ce document est fourni à titre de référence.** Avec S3 Vectors, le Ingestion Job de Bedrock KB gère entièrement la récupération des documents, le découpage en chunks, la vectorisation et le stockage ; le déploiement d'un serveur d'Embedding n'est donc pas nécessaire.
 
-Il est utilisé comme chemin alternatif (Option B) lorsque la source de données S3 de Bedrock KB (Option A) ou le S3 Access Point (Option C) ne peut pas être utilisé.
+### Vue d'ensemble des chemins d'ingestion des données
+
+```
+Option A : configuration S3 Vectors (par défaut, recommandée)
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → S3 Vectors
+  * Serveur d'Embedding non nécessaire. Configuré automatiquement par post-deploy-setup.sh
+
+Option B : configuration AOSS + serveur d'Embedding (objet de ce document)
+  FSx for ONTAP → montage CIFS/SMB → serveur d'Embedding EC2 → écriture directe dans AOSS
+  * Chemin alternatif lorsque le S3 Access Point est inutilisable (volume Cache FlexCache, etc.)
+
+Option C : configuration AOSS + S3 Access Point
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → AOSS
+  * Même flux que l'Option A, mais le magasin de vecteurs est AOSS
+```
 
 ---
 
 ## Architecture
 
 ```
-FSx for ONTAP Volume (/data)
-  │ CIFS/SMB Mount
+Volume FSx for ONTAP (/data)
+  │ Montage CIFS/SMB
   ▼
 EC2 (m5.large) /tmp/data
   │
   ▼
-Docker Container (embed-app)
-  ├── 1. File scan (recursive, .md/.txt/.html, etc.)
-  ├── 2. Read SID information from .metadata.json
-  ├── 3. Text chunk splitting (1000 chars, 200 char overlap)
-  ├── 4. Vectorize with Bedrock Titan Embed v2 (1024 dimensions)
-  └── 5. Index into AOSS (Bedrock KB compatible format)
+Conteneur Docker (embed-app)
+  ├── 1. Scan des fichiers (récursif, .md/.txt/.html, etc.)
+  ├── 2. Lecture des informations SID depuis .metadata.json
+  ├── 3. Découpage du texte en chunks (1000 caractères, 200 caractères de chevauchement)
+  ├── 4. Vectorisation avec Bedrock Titan Embed v2 (1024 dimensions)
+  └── 5. Indexation dans AOSS (format compatible Bedrock KB)
           │
           ▼
       OpenSearch Serverless
@@ -166,7 +178,7 @@ Seuls 3 champs compatibles Bedrock KB sont écrits.
 ```json
 {
   "bedrock-knowledge-base-default-vector": [0.123, -0.456, ...],  // 1024 dimensions
-  "AMAZON_BEDROCK_TEXT_CHUNK": "Document text chunk",
+  "AMAZON_BEDROCK_TEXT_CHUNK": "Fragment de texte du document",
   "AMAZON_BEDROCK_METADATA": "{\"source\":\"public/company-overview.md\",\"allowed_group_sids\":[\"S-1-1-0\"],\"access_level\":\"public\"}"
 }
 ```
@@ -184,7 +196,7 @@ Chaque document nécessite un fichier `.metadata.json` correspondant. En incluan
 
 #### Comment obtenir les informations SID pour `.metadata.json`
 
-Du code permettant de récupérer les SID à partir des ACL NTFS existe. Pour l'état de déploiement, voir le tableau « Options d'automatisation pour la production » ci-dessous.
+Du code permettant de récupérer les SID à partir des ACL NTFS existe. Pour l'état de déploiement, voir le tableau « Options d'automatisation pour l'environnement de production » ci-dessous.
 
 | Composant | Fichier d'implémentation | Fonction |
 |-----------|--------------------------|----------|
@@ -209,7 +221,7 @@ Ce sont des options d'extension futures. Dans la configuration actuelle du stack
 Le stack de démonstration n'utilise pas l'automatisation ci-dessus et configure les données SID via les étapes manuelles suivantes :
 
 - `.metadata.json` : Exemples placés manuellement sous `demo-data/documents/`
-- DynamoDB user-access : Enregistrement manuel des correspondances email-SID avec `demo-data/scripts/setup-user-access.sh`
+- DynamoDB user-access : Enregistrement manuel des correspondances adresse e-mail / SID avec `demo-data/scripts/setup-user-access.sh`
 
 #### Options d'automatisation pour l'environnement de production
 
@@ -286,8 +298,8 @@ Cela garantit :
 |-----------|-------------|
 | Instance EC2 (m5.large) | IMDSv2 imposé, SSM activé |
 | Dépôt ECR | Pour les images de conteneur d'Embedding |
-| Rôle IAM | SSM, FSx, AOSS, Bedrock, ECR, Secrets Manager |
-| Groupe de sécurité | Communication autorisée avec le SG FSx + SG AD |
+| Rôle IAM | SSM, FSx for ONTAP, AOSS, Bedrock, ECR, Secrets Manager |
+| Groupe de sécurité | Communication autorisée avec le SG de FSx for ONTAP + le SG AD |
 | UserData | Montage CIFS automatique + démarrage automatique de Docker |
 
 ### Activation

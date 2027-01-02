@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../ui-specification.md) | [English](../en/ui-specification.md) | **한국어** | [简体中文](../zh-CN/ui-specification.md) | [繁體中文](../zh-TW/ui-specification.md) | [Français](../fr/ui-specification.md) | [Deutsch](../de/ui-specification.md) | [Español](../es/ui-specification.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../ui-specification.md)을 참조하십시오.
 
 **작성일**: 2026-03-26  
 **대상 독자**: 개발자 및 운영자  
@@ -399,7 +397,7 @@ Agent 호환 모델 목록 (유지보수 불필요)
 │  Agent ID: 1YZW9MRRSA   │
 │  Agent 이름: presentation│
 │  상태: ✅ PREPARED       │
-│  설명: Based on..       │
+│  설명: 사내 데이터를 기반..│
 │  [🚀 새로 생성] [🗑️ 삭제]│
 ├─────────────────────────┤
 │ ▶ ⚙️ 시스템 관리        │  ← CollapsiblePanel (기본 접힘)
@@ -461,9 +459,27 @@ KB Retrieve API → SID 필터링 → Converse API
 
 ### 개요
 
-채팅 영역의 초기 상태(사용자 메시지가 없는 경우)에 카드 그리드를 표시하는 기능입니다. KB 모드에서는 14개의 목적별 카드(문서 검색, 요약 작성 등), Agent 모드에서는 14개의 워크플로우 카드(재무 분석, 프로젝트 관리, 프레젠테이션 작성 등)가 제시되어 원클릭으로 프롬프트를 입력할 수 있습니다.
+채팅 영역의 초기 상태(사용자 메시지가 없는 경우)에 카드 그리드를 표시하는 기능입니다. KB 모드에서는 14개의 목적별 카드(문서 검색, 요약 작성 등)와, 카드 목록 위의 "업종" 선택으로 전환하는 업종별 카드(21개 업종×3개, `INDUSTRY_CARDS`)를, Agent 모드에서는 14개의 워크플로우 카드(재무 분석, 프로젝트 관리, 프레젠테이션 작성 등)를 제시하며, 사용자는 원클릭으로 프롬프트를 입력할 수 있습니다.
 
 ![KB Mode Card Grid](../screenshots/kb-mode-cards-full.png)
+
+업종을 선택하면 해당 업종의 카드 3개(찾기, 초안 작성, 확인)로 전환됩니다. 다음 이미지는 로컬 개발 서버(`next dev`)에서 인증을 모의하여 촬영한 것입니다. 배포한 환경이 아니므로 접근 가능 디렉토리는 0개로 표시됩니다.
+
+![업종 선택 (일반)](../screenshots/industry-selector-general-ja.png)
+
+![업종별 카드 (법무, 일본어)](../screenshots/industry-cards-legal-ja.png)
+
+![업종별 카드 (제조, 영어)](../screenshots/industry-cards-manufacturing-en.png)
+
+배포한 환경(ap-northeast-1, 2026-11-14)에서 `demo-data/scripts/load-industry-pack.sh`로 읽어 들인 법무 팩을 사용해 촬영한 화면입니다. 법무부 데모 사용자가 "계약 조항 추출" 카드에서 NDA 템플릿을 질문하면, 법무부와 Domain Admins로 한정된 `nda-template-standard.md`가 "제한됨" 배지와 함께 인용됩니다.
+
+![업종별 카드 (법무, 배포한 환경)](../screenshots/industry-live-legal-cards-ja.png)
+
+![법무부 사용자의 응답과 인용](../screenshots/industry-live-legal-allowed-ja.png)
+
+같은 질문을 개발부 데모 사용자가 하면 인용은 전 직원에게 공개된 `contract-review-guidelines.md`뿐이고, 응답은 NDA 템플릿을 찾을 수 없다고 답합니다.
+
+![개발부 사용자의 응답과 인용](../screenshots/industry-live-legal-denied-ja.png)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -763,6 +779,94 @@ interface InfoBannerProps {
 
 8개 언어 모두 지원합니다. 번역 키는 각 언어의 `messages/{locale}.json` 내 `cards` 네임스페이스에 정의됩니다.
 
+| 언어 | 로케일 | 번역 파일 |
+|------|--------|----------|
+| 일본어 | `ja` | `docker/nextjs/src/messages/ja.json` |
+| 영어 | `en` | `docker/nextjs/src/messages/en.json` |
+| 중국어 (간체) | `zh-CN` | `docker/nextjs/src/messages/zh-CN.json` |
+| 중국어 (번체) | `zh-TW` | `docker/nextjs/src/messages/zh-TW.json` |
+| 한국어 | `ko` | `docker/nextjs/src/messages/ko.json` |
+| 프랑스어 | `fr` | `docker/nextjs/src/messages/fr.json` |
+| 독일어 | `de` | `docker/nextjs/src/messages/de.json` |
+| 스페인어 | `es` | `docker/nextjs/src/messages/es.json` |
+
+#### 번역 키 구조
+
+```json
+{
+  "cards": {
+    "categories": {
+      "all": "전체",
+      "search": "검색",
+      "summary": "요약",
+      "learning": "학습",
+      "analysis": "분석",
+      "output": "문서 작성",
+      "financial": "재무",
+      "project": "프로젝트",
+      "hr": "HR",
+      "presentation": "문서 작성",
+      "approval": "품의",
+      "minutes": "회의록",
+      "report": "보고서",
+      "contract": "계약",
+      "onboarding": "온보딩"
+    },
+    "kb": {
+      "docSearch": { "title": "...", "description": "...", "prompt": "..." },
+      "docSummary": { "title": "...", "description": "...", "prompt": "..." },
+      "quizGen": { "title": "...", "description": "...", "prompt": "..." },
+      "compare": { "title": "...", "description": "...", "prompt": "..." },
+      "keywordSearch": { "title": "...", "description": "...", "prompt": "..." },
+      "reportSummary": { "title": "...", "description": "...", "prompt": "..." },
+      "qaGen": { "title": "...", "description": "...", "prompt": "..." },
+      "trendAnalysis": { "title": "...", "description": "...", "prompt": "..." },
+      "presentation": { "title": "...", "description": "...", "prompt": "..." },
+      "approval": { "title": "...", "description": "...", "prompt": "..." },
+      "minutes": { "title": "...", "description": "...", "prompt": "..." },
+      "reportGen": { "title": "...", "description": "...", "prompt": "..." },
+      "contract": { "title": "...", "description": "...", "prompt": "..." },
+      "onboarding": { "title": "...", "description": "...", "prompt": "..." }
+    },
+    "agent": {
+      "financial": { "title": "...", "description": "...", "prompt": "..." },
+      "project": { "title": "...", "description": "...", "prompt": "..." },
+      "crossSearch": { "title": "...", "description": "...", "prompt": "..." },
+      "hr": { "title": "...", "description": "...", "prompt": "..." },
+      "risk": { "title": "...", "description": "...", "prompt": "..." },
+      "milestone": { "title": "...", "description": "...", "prompt": "..." },
+      "compliance": { "title": "...", "description": "...", "prompt": "..." },
+      "dataAnalysis": { "title": "...", "description": "...", "prompt": "..." },
+      "presentation": { "title": "...", "description": "...", "prompt": "..." },
+      "approval": { "title": "...", "description": "...", "prompt": "..." },
+      "minutes": { "title": "...", "description": "...", "prompt": "..." },
+      "report": { "title": "...", "description": "...", "prompt": "..." },
+      "contract": { "title": "...", "description": "...", "prompt": "..." },
+      "onboarding": { "title": "...", "description": "...", "prompt": "..." }
+    },
+    "infoBanner": {
+      "directoriesCount": "{count}개 디렉토리 접근 가능",
+      "showDetails": "상세 표시",
+      "hideDetails": "상세 숨기기",
+      "user": "사용자",
+      "role": "역할",
+      "sid": "SID",
+      "directories": "디렉토리",
+      "permissions": "권한",
+      "read": "읽기",
+      "write": "쓰기",
+      "execute": "실행",
+      "available": "가능",
+      "unavailable": "불가"
+    },
+    "favorites": {
+      "addToFavorites": "즐겨찾기에 추가",
+      "removeFromFavorites": "즐겨찾기에서 제거"
+    }
+  }
+}
+```
+
 ### 관련 파일
 
 | 파일 | 역할 |
@@ -905,6 +1009,32 @@ Agent InvokeAgent API로 실행
 
 Agent 모드 카드를 총 14개로 확장: "리서치" 8개 + "출력" 6개. 출력 카드는 특정 산출물(프레젠테이션, 품의서, 회의록, 보고서, 계약서, 온보딩 자료) 생성을 위해 설계되었습니다.
 
+### Agent 모드 카드 목록 (14개 카드)
+
+#### 리서치 카테고리 (기존 8개 카드)
+
+| ID | 아이콘 | 카테고리 | 용도 |
+|----|--------|---------|------|
+| `agent-financial` | 📊 | financial | 재무 보고서 분석 |
+| `agent-project` | 📝 | project | 프로젝트 진행 확인 |
+| `agent-cross-search` | 🔍 | search | 크로스 문서 검색 |
+| `agent-hr` | 📋 | hr | HR 정책 확인 |
+| `agent-risk` | ⚠ | financial | 리스크 분석 |
+| `agent-milestone` | 🎯 | project | 마일스톤 관리 |
+| `agent-compliance` | 🔐 | hr | 컴플라이언스 확인 |
+| `agent-data-analysis` | 📉 | search | 데이터 분석 |
+
+#### 출력 카테고리 (신규 6개 카드)
+
+| ID | 아이콘 | 카테고리 | 용도 |
+|----|--------|---------|------|
+| `agent-presentation` | 🎤 | presentation | 프레젠테이션 작성 |
+| `agent-approval` | 📑 | approval | 품의서 작성 |
+| `agent-minutes` | 🗒 | minutes | 회의록 작성 |
+| `agent-report` | 📈 | report | 보고서 작성 |
+| `agent-contract` | 📄 | contract | 계약서 검토 |
+| `agent-onboarding` | 🎓 | onboarding | 온보딩 자료 작성 |
+
 ### 카드 클릭 동작
 
 1. 카드의 카테고리에서 `AGENT_CATEGORY_MAP` 참조
@@ -962,11 +1092,39 @@ function extractFilePath(s3Uri: string, fileName: string): string {
 }
 ```
 
-`access_level`은 문서의 분류 라벨(표시용)이며, 실제 접근 제어는 `allowed_group_sids`를 사용한 SID 필터링으로 수행됩니다. 즉:
-- **`access_level`**: UI에서 배지 표시에 사용 (시각적 분류)
-- **`allowed_group_sids`**: 서버 측 SID 매칭에 사용 (실제 권한 제어)
+`access_level`은 문서의 분류 라벨(표시용)이며, 실제 접근 제어는 `allowed_group_sids`를 사용한 SID 필터링으로 수행됩니다. 두 필드의 용도는 다음과 같습니다.
+
+| 필드 | 용도 |
+|------|------|
+| `access_level` | UI에서 배지 표시에 사용 (시각적 분류) |
+| `allowed_group_sids` | 서버 측 SID 매칭에 사용 (실제 권한 제어) |
 
 둘은 독립적이며, `access_level`을 변경해도 접근 제어에 영향을 미치지 않습니다.
+
+### 라벨 커스터마이즈
+
+새로운 `access_level` 값을 추가하려면 `CitationDisplay.tsx` 내의 `getAccessLevelLabel()` 함수에 case를 추가하십시오.
+
+```typescript
+// docker/nextjs/src/components/chat/CitationDisplay.tsx
+function getAccessLevelLabel(accessLevel: string): string {
+  switch (accessLevel) {
+    case 'public':
+      return '모든 사용자 접근 가능';
+    case 'confidential':
+      return '관리자 전용';
+    case 'restricted':
+      return '특정 그룹';
+    // 새로운 접근 수준 추가:
+    case 'internal':
+      return '사내 전용';
+    default:
+      return accessLevel; // 정의되지 않은 값은 그대로 표시
+  }
+}
+```
+
+배지 색상을 변경하려면 같은 파일 내의 조건 분기(`access_level === 'public'` 등)에 해당하는 Tailwind CSS 클래스를 편집하십시오.
 
 ---
 
@@ -1021,6 +1179,15 @@ Agent Directory(`/[locale]/genai/agents`)는 Bedrock Agent를 카탈로그 형�
 | 카테고리 태그 | Agent 이름/설명에서 키워드 매칭으로 자동 추론 (보라색 태그) |
 
 카드 클릭 시 상세 패널로 이동합니다.
+
+#### 상태 배지 색상 매핑
+
+| 상태 | 색상 | 스피너 |
+|------|------|--------|
+| PREPARED | 녹색 | 없음 |
+| CREATING / PREPARING | 파란색 | 있음 |
+| FAILED | 빨간색 | 없음 |
+| NOT_PREPARED / DELETING / VERSIONING / UPDATING | 회색 | 없음 |
 
 ### Agent 상세 패널
 
@@ -1100,6 +1267,28 @@ Agent 카드 클릭 시 표시되는 상세 화면입니다.
   → Agent 목록에 자동 추가
 ```
 
+#### Agent 모드 카드에서의 생성 흐름
+
+```
+Agent 모드에서 카드 클릭
+  → 캐시 확인 → 기존 Agent 검색 (키워드 매칭)
+  → 찾지 못한 경우: /genai/agents?create={category}로 리다이렉트
+  → Agent Directory 생성 폼이 자동으로 열림
+  → 생성 완료 후 Agent 목록으로 복귀
+```
+
+### API 연동
+
+Agent Directory는 기존 `/api/bedrock/agent` API를 공유하며 새 엔드포인트는 추가하지 않았습니다.
+
+| 액션 | 요청 | 용도 |
+|--------|------|------|
+| `list` | `POST {action: 'list'}` | Agent 목록 조회 |
+| `get` | `POST {action: 'get', agentId}` | Agent 상세 조회 |
+| `create` | `POST {action: 'create', agentName, instruction, foundationModel, description, attachActionGroup}` | 템플릿에서 Agent 생성 |
+| `update` | `POST {action: 'update', agentId, agentName, description, instruction, foundationModel}` | Agent 편집 저장 |
+| `delete` | `POST {action: 'delete', agentId}` | Agent 삭제 |
+
 ### 상태 관리
 
 | 스토어 | 용도 | 영속화 |
@@ -1110,7 +1299,36 @@ Agent 카드 클릭 시 표시되는 상세 화면입니다.
 
 ### i18n 지원
 
-8개 언어 (ja, en, ko, zh-CN, zh-TW, fr, de, es)를 `agentDirectory` 네임스페이스로 지원합니다.
+8개 언어 (ja, en, ko, zh-CN, zh-TW, fr, de, es)를 `agentDirectory` 네임스페이스로 지원합니다. 번역 키는 `messages/{locale}.json`과 `src/messages/{locale}.json` 두 곳 모두에 정의됩니다.
+
+### 컴포넌트 구성
+
+```
+AgentDirectoryPage (page.tsx)
+├── NavigationBar          # Agent 모드 / Agent 목록 / KB 모드 탭
+├── ThemeToggle            # 다크 모드 전환
+├── LanguageSwitcher       # 언어 전환
+└── AgentDirectory         # 메인 컨테이너
+    ├── TabBar                      # Agent 목록 / 공유 Agent / 스케줄 태스크
+    ├── ImportButton                # JSON 가져오기 버튼
+    ├── SearchBar + CategoryFilter  # 검색 및 필터
+    ├── AgentCard[]                 # Agent 카드 그리드
+    ├── AgentTemplateSection        # 템플릿 목록
+    │   └── TemplateCard[]          # 템플릿 카드
+    ├── AgentDetailPanel            # Agent 상세 표시
+    │   ├── ScheduleForm            # 스케줄 설정
+    │   └── ExecutionHistoryList    # 실행 이력
+    ├── AgentEditor                 # Agent 편집 폼
+    │   ├── ActionGroupSelector     # 도구 선택
+    │   ├── GuardrailSettings       # 가드레일 설정
+    │   └── InferenceProfileSelector # 추론 프로파일 선택
+    ├── AgentCreator                # Agent 생성 폼
+    │   ├── ActionGroupSelector     # 도구 선택
+    │   ├── GuardrailSettings       # 가드레일 설정
+    │   └── InferenceProfileSelector # 추론 프로파일 선택
+    ├── ImportDialog                # JSON 가져오기 다이얼로그
+    └── SharedConfigPreview         # 공유 Agent 구성 미리보기
+```
 
 ### 오류 처리
 
@@ -1140,6 +1358,32 @@ Agent 카드 클릭 시 표시되는 상세 화면입니다.
 | 저장 활성화 | 💾 | "기록 저장" + "자동 저장" | 녹색 (`bg-green-100`) |
 | 저장 비활성화 | 🚫 | "기록 비활성화" + "세션만" | 회색 (`bg-gray-50`) |
 
+### 데이터 흐름
+
+```
+토글 버튼 클릭
+  → useChatStore.setSaveHistory(!saveHistory)
+  → saveHistory === true 인 경우:
+    → 메시지 전송 후 saveChatHistory() 가 자동 실행
+    → DynamoDB chat-history 테이블에 저장
+```
+
+### KB 모드와 Agent 모드의 차이
+
+| 항목 | KB 모드 | Agent 모드 |
+|------|---------|-----------|
+| 사이드바 위치 | FSx 디렉토리 정보 아래 | Agent 정보 섹션 아래 |
+| 스토어 | `useChatStore.saveHistory` | `useChatStore.saveHistory` (공통) |
+| 저장 위치 | DynamoDB | DynamoDB (공통) |
+
+#### KB 모드 사이드바
+
+![KB 모드 사이드바](../screenshots/kb-mode-sidebar.png)
+
+#### Agent 모드 사이드바
+
+![Agent 모드 사이드바](../screenshots/agent-mode-sidebar.png)
+
 ---
 
 ## 12. 메시지 입력 영역
@@ -1159,6 +1403,27 @@ Agent 카드 클릭 시 표시되는 상세 화면입니다.
 | 전송 버튼 | 메시지 전송. 입력이 비어 있거나 전송 중일 때 비활성화 |
 
 채팅 중에는 입력 영역 위에 "🔄 워크플로우 선택으로 돌아가기" 링크가 표시됩니다.
+
+---
+
+## 스크린샷 촬영 가이드
+
+문서용 스크린샷을 촬영할 때는 아래 절차로 각 화면을 촬영하십시오.
+
+### 필요한 스크린샷
+
+| 파일 이름 | 화면 | 촬영 절차 |
+|----------|------|----------|
+| `agent-directory-enterprise.png` | Agent Directory 목록 (엔터프라이즈 탭 포함) | `/ja/genai/agents`에 접속 |
+| `agent-directory-shared-tab.png` | 공유 Agent 탭 | Agent Directory에서 "공유 Agent" 탭 클릭 |
+| `agent-directory-schedules-tab.png` | 스케줄 태스크 탭 | Agent Directory에서 "스케줄 태스크" 탭 클릭 |
+| `agent-creator-form.png` | Agent 생성 폼 | 템플릿의 "템플릿에서 생성" 클릭 |
+| `agent-detail-panel.png` | Agent 상세 패널 | Agent 목록에서 Agent 카드 클릭 |
+| `agent-mode-card-grid.png` | Agent 모드 카드 그리드 | `/ja/genai?mode=agent`에 접속 |
+| `kb-mode-cards-full.png` | KB 모드 카드 그리드 | `/ja/genai`에 접속 |
+| `kb-mode-chat-citation.png` | 채팅 응답 + Citation | KB 모드에서 질문 전송 |
+
+저장 위치: `docs/screenshots/`
 
 ---
 
@@ -1193,6 +1458,72 @@ npx cdk deploy --all -c enableAgent=true -c enableAgentSharing=true -c enableAge
 | 4 | 조직 공유 | `enableAgentSharing` | S3 버킷 (`${prefix}-shared-agents`) |
 | 5 | 백그라운드 Agent | `enableAgentSchedules` | Lambda + DynamoDB + EventBridge Scheduler |
 
+### 1. Agent Tool Selection UI
+
+Agent 생성·편집 폼에 Action Group(도구) 선택 체크박스를 추가했습니다. PermissionAwareSearch, Browser, CodeInterpreter 중에서 선택할 수 있습니다.
+
+### 2. Guardrails UI Settings
+
+Agent 생성·편집 폼에 가드레일 활성화 토글과 ID 선택 드롭다운을 추가했습니다. Bedrock ListGuardrails API에서 동적으로 조회합니다.
+
+### 3. Application Inference Profiles
+
+Agent 생성·편집 폼에 추론 프로파일 선택과 비용 태그(부서·프로젝트) 입력을 추가했습니다.
+
+### 4. Organization Sharing (`enableAgentSharing`)
+
+Agent 구성의 JSON export/import 기능과 S3 공유 버킷입니다.
+
+- Agent 상세 패널에 "내보내기"·"공유 버킷에 업로드" 버튼
+- Agent Directory에 "가져오기" 버튼과 JSON 파일 업로드 다이얼로그
+- "공유 Agent" 탭에서 S3 버킷 내 공유 구성의 목록 조회, 미리보기, 가져오기
+
+CDK 리소스: S3 버킷 (S3 관리 암호화, 90일 Intelligent-Tiering)
+
+### 5. Background Agent (`enableAgentSchedules`)
+
+EventBridge Scheduler + Lambda를 사용한 Agent 정기 실행입니다.
+
+- Agent 상세 패널에 "스케줄 설정" 섹션 (cron 식 입력, 프롬프트 설정)
+- "스케줄 태스크" 탭에서 전체 스케줄 목록과 실행 이력 표시
+- 수동 실행 버튼
+
+CDK 리소스:
+
+- Lambda 함수 (`${prefix}-agent-scheduler`, Node.js 22.x, 5분 타임아웃)
+- DynamoDB 실행 이력 테이블 (`${prefix}-agent-executions`, GSI 포함, 90일 TTL)
+
+### Agent Directory 탭 UI
+
+엔터프라이즈 기능이 활성화되면 Agent Directory에 세 개의 탭이 표시됩니다.
+
+| 탭 | 내용 |
+|-----|------|
+| Agent 목록 | 기존 Agent 카드 그리드 + 템플릿 |
+| 공유 Agent | S3 공유 버킷 내 Agent 구성 목록 (`enableAgentSharing` 시) |
+| 스케줄 태스크 | 모든 Agent의 스케줄 목록 + 실행 이력 (`enableAgentSchedules` 시) |
+
+#### 공유 Agent 탭
+
+![공유 Agent 탭](../screenshots/agent-directory-shared-tab.png)
+
+#### 스케줄 태스크 탭
+
+![스케줄 태스크 탭](../screenshots/agent-directory-schedules-tab.png)
+
+### API 목록
+
+| 엔드포인트 | 액션 | 설명 |
+|-----------|--------|------|
+| `/api/bedrock/agent` | `listActionGroups` | Agent에 연결된 Action Group 목록 |
+| `/api/bedrock/agent` | `listAvailableActionGroups` | 사용 가능한 Action Group 템플릿 |
+| `/api/bedrock/agent` | `listGuardrails` | 가드레일 목록 |
+| `/api/bedrock/agent` | `listInferenceProfiles` | 추론 프로파일 목록 |
+| `/api/bedrock/agent-sharing` | `exportConfig` / `importConfig` | Agent 구성 JSON export/import |
+| `/api/bedrock/agent-sharing` | `uploadSharedConfig` / `listSharedConfigs` / `downloadSharedConfig` | S3 공유 버킷 조작 |
+| `/api/bedrock/agent-schedules` | `createSchedule` / `updateSchedule` / `deleteSchedule` / `listSchedules` | EventBridge Scheduler CRUD |
+| `/api/bedrock/agent-schedules` | `getExecutionHistory` / `manualTrigger` | 실행 이력 조회 및 수동 실행 |
+
 ---
 
 ## 14. AD 로그인 UI — SAML Federation 지원
@@ -1208,9 +1539,22 @@ AD SAML federation이 활성화된 경우(`enableAdFederation=true`), 로그인 
 | `COGNITO_DOMAIN` 환경 변수 설정됨 | "AD로 로그인" 버튼 + 기존 이메일/비밀번호 폼 |
 | `COGNITO_DOMAIN` 환경 변수 미설정 | 기존 이메일/비밀번호 폼만 (하위 호환성) |
 
+### 버튼 사양
+
+<!-- allow:source-language:start -->
+<!-- 일본어 번역 키 값의 예시이므로 원문을 유지 -->
+| 항목 | 설명 |
+|------|------|
+| 라벨 | `signin.adSignIn` 번역 키 (일본어: "ADでサインイン", 영어: "Sign in with AD") |
+| 설명 텍스트 | `signin.adSignInDesc` 번역 키 (일본어: "Active Directory認証を使用") |
+| 배치 | 이메일/비밀번호 폼 상단, 구분선(`signin.orDivider`: "または")으로 분리 |
+| 스타일 | 기본 버튼 (기존 로그인 버튼과 동일한 스타일) |
+
+<!-- allow:source-language:end -->
+
 ### SAML 리다이렉트 URL 구성
 
-"AD로 로그인" 버튼 클릭 시 다음 URL로 리다이렉트됩니다:
+"AD로 로그인" 버튼 클릭 시의 리다이렉트 대상 URL은 다음과 같습니다.
 
 ```
 https://{COGNITO_DOMAIN}.auth.{COGNITO_REGION}.amazoncognito.com/oauth2/authorize
@@ -1221,15 +1565,108 @@ https://{COGNITO_DOMAIN}.auth.{COGNITO_REGION}.amazoncognito.com/oauth2/authoriz
   &scope=openid+email+profile
 ```
 
+| 파라미터 | 환경 변수 | 설명 |
+|----------|----------|------|
+| `COGNITO_DOMAIN` | `COGNITO_DOMAIN` | Cognito Hosted UI 도메인 프레픽스 |
+| `COGNITO_REGION` | `COGNITO_REGION` | Cognito 리전 |
+| `COGNITO_CLIENT_ID` | `COGNITO_CLIENT_ID` | User Pool Client ID |
+| `CALLBACK_URL` | `CALLBACK_URL` | OAuth 콜백 URL |
+| `IDP_NAME` | `IDP_NAME` | SAML IdP 이름 (기본값: `ActiveDirectory`) |
+
 ### OAuth 콜백 흐름
 
-`/api/auth/callback` 라우트가 인가 코드를 수신하고 다음을 수행합니다:
+`/api/auth/callback` 라우트가 인가 코드를 수신하고 다음 5단계를 수행합니다.
 
 1. Cognito Token Endpoint에서 인가 코드를 토큰으로 교환
 2. ID 토큰에서 사용자 속성(email, cognito:groups, custom:ad_groups, custom:oidc_groups) 조회
-3. ID 토큰 기반 역할 판정 (`adminGroupNames`의 그룹에 속한 사용자만 `administrator`. 연동(SAML/OIDC) 사용자는 `custom:ad_groups`, `custom:oidc_groups`도 확인. `custom:role`과 이메일 주소는 보지 않음)
+3. ID 토큰 기반 역할 판정 (관리자 그룹에 속하면 `administrator`. 아래 표)
 4. 세션 Cookie 설정
 5. 채팅 화면(`/[locale]/genai`)으로 리다이렉트
+
+### ID 토큰 기반 역할 판정
+
+| 조건 | 판정 결과 |
+|------|----------|
+| `cognito:groups`에 `adminGroupNames` 중 하나가 있음 | `administrator` |
+| 페더레이션 사용자이며 `custom:ad_groups` 또는 `custom:oidc_groups`에 `adminGroupNames` 중 하나가 있음 | `administrator` |
+| 그 외 (`custom:role`, 이메일 주소, `admin`을 포함하기만 하는 그룹 이름은 보지 않음) | `user` |
+
+자세한 내용은 [인증 및 사용자 관리 가이드](auth-and-user-management.md#관리자-역할-부여)를 참조하십시오.
+
+### 다국어 지원 (8개 언어)
+
+<!-- allow:source-language:start -->
+<!-- 번역 키와 일본어 문자열의 대응표이므로 일본어 원문을 유지 -->
+| 번역 키 | ja | en |
+|---------|----|----|
+| `signin.adSignIn` | ADでサインイン | Sign in with AD |
+| `signin.adSignInDesc` | Active Directory認証を使用 | Use Active Directory authentication |
+| `signin.orDivider` | または | or |
+| `signin.emailSignIn` | メール/パスワードでサインイン | Sign in with email/password |
+
+<!-- allow:source-language:end -->
+
+### 관련 파일
+
+| 파일 | 역할 |
+|------|------|
+| `docker/nextjs/src/app/[locale]/signin/page.tsx` | 로그인 페이지 (AdSignInSection 통합) |
+| `docker/nextjs/src/app/api/auth/ad-config/route.ts` | AD Federation 설정 API (서버 측 환경 변수 반환) |
+| `docker/nextjs/src/app/api/auth/callback/route.ts` | OAuth 콜백 API |
+| `docker/nextjs/src/app/api/auth/signin/route.ts` | Cognito USER_PASSWORD_AUTH 로그인 API |
+| `docker/nextjs/src/messages/{locale}.json` | 번역 파일 (`signin` 네임스페이스) |
+
+### 배포 검증 노트 (2026-04-01 검증 완료)
+
+실제 AWS 환경에 배포해 검증하면서 확인된 구현상의 주의점을 아래에 정리합니다.
+
+#### AD 설정의 API 경유 조회
+
+AD 로그인 버튼 표시에 필요한 설정(`COGNITO_DOMAIN`, `COGNITO_CLIENT_ID` 등)은 `NEXT_PUBLIC_*` 환경 변수가 아니라 서버 측 API(`/api/auth/ad-config`)를 통해 조회한다. Lambda Web Adapter 환경에서는 `NEXT_PUBLIC_*`가 클라이언트 번들에 포함되지 않아, 런타임에 API에서 조회하는 방식을 채택했다.
+
+```typescript
+// AdSignInSection: useEffect에서 API를 통해 설정 조회
+useEffect(() => {
+  fetch('/api/auth/ad-config')
+    .then(res => res.ok ? res.json() : null)
+    .then(data => { if (data?.enabled) setAdConfig(data); })
+    .catch(() => {});
+}, []);
+```
+
+#### OAuth 콜백의 CALLBACK_URL 환경 변수
+
+Lambda Web Adapter 환경에서는 `request.url`이 `http://0.0.0.0:3000/...`가 되기 때문에 `NextResponse.redirect(new URL("/path", request.url))`가 `0.0.0.0:3000`으로 리다이렉트된다. `CALLBACK_URL` 환경 변수에서 기본 URL을 가져와 리다이렉트 대상을 구성한다.
+
+```typescript
+// callback/route.ts
+const baseUrl = CALLBACK_URL
+  ? new URL(CALLBACK_URL).origin
+  : new URL(request.url).origin;
+```
+
+#### USER_PASSWORD_AUTH + SECRET_HASH
+
+`enableAdFederation=true`일 때 User Pool Client에 `generateSecret: true`가 설정되므로 USER_PASSWORD_AUTH 흐름에서도 `SECRET_HASH` 전송이 필수가 된다. `COGNITO_CLIENT_SECRET` 환경 변수로 HMAC-SHA256을 계산한다.
+
+```typescript
+// signin/route.ts
+const clientSecret = process.env.COGNITO_CLIENT_SECRET;
+if (clientSecret) {
+  secretHash = crypto
+    .createHmac('sha256', clientSecret)
+    .update(username + clientId)
+    .digest('base64');
+}
+```
+
+#### Post-Auth Trigger Lambda의 esbuild 컴파일
+
+AD Sync Lambda(TypeScript)를 `lambda.Code.fromAsset`로 그대로 배포하면 Node.js 런타임이 `.ts` 파일을 실행할 수 없어 `Cannot find module 'index'` 오류가 발생한다. CDK의 `Code.fromAsset`에 esbuild 번들링 옵션을 추가하거나, 다음 명령으로 사전 컴파일이 필요하다.
+
+```bash
+npx esbuild index.ts --bundle --platform=node --target=node22 --outfile=index.js --external:@aws-sdk/*
+```
 
 ---
 
@@ -1344,3 +1781,10 @@ Smart Routing ON 시 모델 목록 상단에 "Auto" 옵션을 추가합니다.
 | 선택 시 | `isAutoMode = true` (Zustand 스토어) |
 | 수동 선택 시 | `isAutoMode = false` (수동 오버라이드) |
 | Smart Routing OFF 시 | Auto 옵션 숨김 (기존 동작 변경 없음) |
+### 관련 파일
+| 파일 | 역할 |
+|------|------|
+| `docker/nextjs/src/types/image-upload.ts` | 이미지 업로드 타입 정의 |
+| `docker/nextjs/src/types/kb-selector.ts` | KB 연결 UI 타입 정의 |
+| `docker/nextjs/src/types/smart-routing.ts` | Smart Routing 타입 정의 |
+| `docker/nextjs/src/messages/{locale}.json` | 번역 파일 (`imageUpload`, `kbSelector`, `smartRouting` 네임스페이스) |

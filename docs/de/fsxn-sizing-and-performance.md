@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../fsxn-sizing-and-performance.md) | [English](../en/fsxn-sizing-and-performance.md) | [한국어](../ko/fsxn-sizing-and-performance.md) | [简体中文](../zh-CN/fsxn-sizing-and-performance.md) | [繁體中文](../zh-TW/fsxn-sizing-and-performance.md) | [Français](../fr/fsxn-sizing-and-performance.md) | **Deutsch** | [Español](../es/fsxn-sizing-and-performance.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../fsxn-sizing-and-performance.md).
 
 **Erstellt**: 2026-05-21  
 **Status**: Entwurf  
@@ -288,6 +286,76 @@ aws fsx update-file-system \
 ### 3. S3 Vectors nutzen
 
 Für kleine bis mittlere Umgebungen verwenden Sie S3 Vectors (wenige Dollar/Monat), um OpenSearch Serverless-Kosten (700+ $/Monat) zu vermeiden. Ein-Klick-Export ist verfügbar, wenn die Leistungsanforderungen steigen.
+
+---
+
+## FlexCache + S3 Access Point: Einschränkungen und alternative Pfade
+
+### Aktuelle Einschränkungen (Stand Mai 2026)
+
+| Punkt | Status | Auswirkung |
+|-------|--------|------------|
+| S3 Access Points auf FlexCache-Cache-Volumes | **Nicht unterstützt** | Auf Daten über FlexCache kann nicht per S3 API zugegriffen werden |
+| S3 Access Points auf FlexCache-Origin-Volumes | **Unterstützt** | S3 Access Points können direkt an das Origin-Volume angehängt werden |
+| Obergrenze der Dateigröße über S3 Access Points | **5 GB** | Große Dateien müssen aufgeteilt werden |
+| rename / append über S3 Access Points | **Nicht unterstützt** | Nur Neuanlage per PutObject |
+
+### Alternative Pfade
+
+Wenn Daten eines FlexCache-Cache-Volumes in RAG aufgenommen werden sollen:
+
+```
+Muster A: Über Embedding-Server (CIFS-Mount)
+  FlexCache Cache Volume → CIFS-Mount → Embedding EC2 → OpenSearch Serverless
+  ✅ Nutzt die beschleunigten Lesezugriffe von FlexCache
+  ❌ OpenSearch Serverless-Konfiguration erforderlich (700+ $/Monat)
+
+Muster B: S3 Access Points am Origin-Volume anhängen
+  Origin Volume → S3 Access Point → Bedrock KB
+  ✅ S3 Vectors (kostengünstig) verwendbar
+  ❌ Die beschleunigten Lesezugriffe von FlexCache werden im RAG-Pfad nicht genutzt
+
+Muster C: Mit DataSync nach S3 synchronisieren
+  FlexCache Cache Volume → DataSync → S3 Bucket → Bedrock KB
+  ✅ Beliebiger Vektorspeicher verwendbar
+  ❌ Doppelte Datenhaltung, Synchronisierungsverzögerung
+```
+
+### Leistungsmerkmale von S3 Access Points
+
+> **Hinweis**: Die folgenden Werte sind Referenzwerte für eine bestimmte Testumgebung (ap-northeast-1, 128 MB/s throughput, SINGLE_AZ_1). Die tatsächliche Leistung schwankt je nach Dateisystemkonfiguration, Netzwerkbedingungen und Anzahl gleichzeitiger Zugriffe. Entwerfen Sie für die Produktion immer auf Grundlage eigener Messungen.
+
+| Operation | Objektgröße | Referenz-Latenz (P50) | Anmerkung |
+|-----------|-------------|----------------------|-----------|
+| ListObjectsV2 | — | 100-300ms | Abhängig von der Anzahl der Objekte im Präfix |
+| GetObject | 1 KB | 50-150ms | Bei kleinen Dateien ist der Overhead relativ groß |
+| GetObject | 1 MB | 100-300ms | Abhängig von der throughput capacity |
+| PutObject | 1 KB | 100-200ms | Einschließlich Schreiben der Metadaten |
+| PutObject | 100 MB | 1-5s | Abhängig von der throughput capacity |
+
+**Gemeinsamer Durchsatz mit NFS/SMB**: Zugriffe über S3 Access Points teilen sich die throughput capacity von FSx for ONTAP mit NFS/SMB. Viele S3-Access-Points-Zugriffe können die NFS/SMB-Leistung beeinträchtigen. Berücksichtigen Sie daher beim Entwurf der throughput capacity die gleichzeitigen Zugriffsmuster zu Spitzenzeiten.
+
+### Datenaktualität und SnapMirror RPO
+
+Die maximale Verzögerung, bis eine Änderung in den RAG-Suchergebnissen erscheint, ist die Summe aus:
+
+```
+Maximale Verzögerung = SnapMirror-Synchronisierungsintervall + KB Auto-Sync-Polling-Intervall + Ingestion-Verarbeitungszeit
+
+Beispiel (Konfiguration mit getrenntem DR-Lesepfad):
+  SnapMirror RPO: 15 Minuten
+  KB Auto-Sync: 5 Minuten
+  Ingestion: 1-5 Minuten
+  → Maximale Verzögerung: 21-25 Minuten
+
+Beispiel (Konfiguration mit direktem S3-Access-Points-Zugriff):
+  SnapMirror: keiner (gleiches Volume)
+  KB Auto-Sync: 5 Minuten
+  Ingestion: 1-5 Minuten
+  → Maximale Verzögerung: 6-10 Minuten
+```
+
+Wenn Sie Benutzern erklären, wie lange es von der Dateiaktualisierung bis zur Berücksichtigung in RAG dauert, nennen Sie diese maximale Verzögerung ausdrücklich. Im CloudTrail-Modus (ereignisgesteuert) lässt sich die Verzögerung um das Polling-Intervall verkürzen.
 
 ---
 

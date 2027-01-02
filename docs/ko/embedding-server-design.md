@@ -2,32 +2,34 @@
 
 **🌐 Language:** [日本語](../embedding-server-design.md) | [English](../en/embedding-server-design.md) | **한국어** | [简体中文](../zh-CN/embedding-server-design.md) | [繁體中文](../zh-TW/embedding-server-design.md) | [Français](../fr/embedding-server-design.md) | [Deutsch](../de/embedding-server-design.md) | [Español](../es/embedding-server-design.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 부분 번역**: 이 번역은 일본어판의 일부입니다. 전체 내용은 [일본어판](../embedding-server-design.md)을 참조하십시오.
-
 **작성일**: 2026-03-26  
+**최종 갱신**: 2026-04-05  
 **대상 독자**: 개발자 및 운영자  
 **소스 코드**: `docker/embed/`
 
 ---
 
 ## 개요
-
-### Vector Store & Embedding Server
-
-| Configuration | Embedding Server | Description |
-|--------------|-----------------|-------------|
-| **S3 Vectors** (default) | **Not needed** | Bedrock KB auto-manages via S3 Access Point |
-| **OpenSearch Serverless** | **Optional** | Alternative when S3 AP unavailable |
-
-> **S3 Vectors (default): this document is for reference only.** Bedrock KB Ingestion Job handles all processing automatically.
-
 이 서버는 CIFS/SMB 마운트를 통해 FSx for ONTAP의 문서를 읽고, Amazon Bedrock Titan Embed Text v2로 벡터화한 후, OpenSearch Serverless (AOSS)에 인덱싱합니다.
-
-> **참고**: Embedding 서버는 AOSS 구성(`vectorStoreType=opensearch-serverless`)에서만 사용 가능합니다. S3 Vectors 구성(기본값)에서는 Bedrock KB가 자동으로 Embedding을 관리하므로 Embedding 서버가 필요하지 않습니다.
-
-Bedrock KB S3 데이터 소스(옵션 A) 또는 S3 Access Point(옵션 C)를 사용할 수 없는 경우의 대체 경로(옵션 B)로 사용됩니다.
-
+### 벡터 스토어 구성과 Embedding 서버의 관계
+이 시스템은 두 가지 벡터 스토어 구성을 지원하며, Embedding 서버가 필요한지는 구성에 따라 다릅니다.
+| 구성 | Embedding 방법 | Embedding 서버 | 설명 |
+|------|---------------|---------------|------|
+| **S3 Vectors** (기본값) | Bedrock KB 자동 관리 | **불필요** | S3 Access Point를 통해 Bedrock KB가 문서 취득 → 청크 분할 → 벡터화 → 저장을 모두 자동으로 실행 |
+| **OpenSearch Serverless** | Bedrock KB 자동 관리 또는 Embedding 서버 | **옵션** | Bedrock KB 경유가 기본. S3 Access Point를 사용할 수 없는 경우의 대체 경로로 Embedding 서버를 사용 |
+> **S3 Vectors 구성(기본값)을 사용하는 경우 이 문서의 내용은 참고 정보입니다.** S3 Vectors 구성에서는 Bedrock KB의 Ingestion Job이 문서 취득, 청크 분할, 벡터화, 저장을 모두 관리하므로 Embedding 서버를 배포할 필요가 없습니다.
+### 데이터 수집 경로 전체상
+```
+Option A: S3 Vectors 구성 (기본값 · 권장)
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → S3 Vectors
+  ※ Embedding 서버 불필요. post-deploy-setup.sh로 자동 설정
+Option B: AOSS 구성 + Embedding 서버 (이 문서의 대상)
+  FSx for ONTAP → CIFS/SMB 마운트 → EC2 Embedding 서버 → AOSS 직접 쓰기
+  ※ S3 Access Point를 사용할 수 없는 경우(FlexCache Cache 볼륨 등)의 대체 경로
+Option C: AOSS 구성 + S3 Access Point
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → AOSS
+  ※ Option A와 같은 흐름이지만 벡터 스토어가 AOSS
+```
 ---
 
 ## 아키텍처

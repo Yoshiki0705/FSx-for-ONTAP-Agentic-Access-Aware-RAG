@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | [English](../en/managed-kb-upgrade-path.md) | [한국어](../ko/managed-kb-upgrade-path.md) | [简体中文](../zh-CN/managed-kb-upgrade-path.md) | [繁體中文](../zh-TW/managed-kb-upgrade-path.md) | **Français** | [Deutsch](../de/managed-kb-upgrade-path.md) | [Español](../es/managed-kb-upgrade-path.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../managed-kb-upgrade-path.md) pour le contenu complet.
 
 **Date de création** : 2026-06-18
 **Région cible** : ap-northeast-1 (Tokyo) — Managed KB est disponible dans la région de Tokyo (GA 2026-06-17)
@@ -28,7 +26,7 @@ Hypothèses importantes :
 | Public evidence | Vérifiable depuis la documentation/les blogs officiels AWS | Cité avec liens vers les sources |
 | Project-context expectation | Décisions/attentes de conception au sein de ce projet (non vérifiables publiquement) | Étiqueté explicitement « hypothèse du projet » |
 
-> ⚠️ **Validation Required** : Les procédures de ce document incluent l'**hypothèse** que le tutoriel officiel AWS ([pour le KB conventionnel](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/tutorial-build-rag-with-bedrock.html)) est réinterprété pour Managed KB. Savoir si le connecteur S3 de Managed KB reconnaît le FSx for ONTAP S3 Access Point n'est pas officiellement confirmé, et la validation V1 doit le vérifier en premier.
+> ⚠️ **Validation Required** : Les procédures de ce document incluent l'**hypothèse** que le tutoriel officiel AWS ([pour le KB conventionnel](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/tutorial-build-rag-with-bedrock.html)) est réinterprété pour Managed KB. Savoir si le connecteur S3 de Managed KB reconnaît le S3 Access Point d'Amazon FSx for NetApp ONTAP n'est pas officiellement confirmé, et la validation V1 doit le vérifier en premier.
 
 ---
 
@@ -38,7 +36,7 @@ La validation pour la décision de faisabilité de la migration comprend les 3 p
 
 ```
 Phase A : Validation de connexion (V1, V2)
-  └─ S3 AP peut-il être utilisé comme source de données / les métadonnées sont-elles préservées
+  └─ S3 Access Point peut-il être utilisé comme source de données / les métadonnées sont-elles préservées
        │ PASS
        ▼
 Phase B : Validation d'autorisation (V3, V4, V5)
@@ -58,15 +56,15 @@ Décision de faisabilité de la migration (→ doc d'évaluation de migration §
 
 ## 2. Phase A : Validation de connexion de la source de données S3 Access Point
 
-### 2.1 Validation V1 : le connecteur S3 reconnaît-il l'URI S3 AP ?
+### 2.1 Validation V1 : le connecteur S3 reconnaît-il l'URI S3 Access Point ?
 
-⚠️ **Validation Required** : Le tutoriel officiel concerne le KB conventionnel, et savoir si le connecteur S3 de Managed KB accepte l'URI au format alias de S3 AP n'est pas confirmé.
+⚠️ **Validation Required** : Le tutoriel officiel concerne le KB conventionnel, et savoir si le connecteur S3 de Managed KB accepte l'URI au format alias de S3 Access Point n'est pas confirmé.
 
 **Prérequis** :
 
 1. Créer un volume de validation avec FlexClone (procédure au §4)
 2. Créer un S3 Access Point pour le volume de validation (se référer à la logique de l'existant `setup-kb-datasource.sh`)
-3. Confirmer l'alias S3 AP (format : `<alias>-<suffix>.s3-accesspoint.<region>.amazonaws.com` ou ARN)
+3. Confirmer l'alias S3 Access Point (format : `<alias>-<suffix>.s3-accesspoint.<region>.amazonaws.com` ou ARN)
 
 **Procédure de validation** :
 
@@ -79,8 +77,8 @@ aws bedrock-agent create-knowledge-base \
   --knowledge-base-configuration '{...managed configuration...}' \
   # ⚠️ La façon de spécifier le stockage managé nécessite confirmation
 
-# 2. Ajouter le connecteur S3 comme source de données et spécifier l'URI S3 AP
-#    Cœur de la validation : savoir si le format alias / ARN de S3 AP est accepté
+# 2. Ajouter le connecteur S3 comme source de données et spécifier l'URI S3 Access Point
+#    Cœur de la validation : savoir si le format alias / ARN de S3 Access Point est accepté
 aws bedrock-agent create-data-source \
   --knowledge-base-id "<KB_ID>" \
   --data-source-configuration '{
@@ -95,11 +93,11 @@ aws bedrock-agent create-data-source \
 
 | Résultat | Jugement | Action suivante |
 |----------|----------|-----------------|
-| ARN/alias S3 AP accepté, synchronisation réussie | ✅ PASS | Passer à V2 |
-| S3 AP impossible mais un bucket S3 normal fonctionne | △ Conditionnel | Envisager un chemin de relais S3 basé sur DataSync (validation supplémentaire nécessaire pour la préservation des métadonnées ACL) |
+| ARN/alias S3 Access Point accepté, synchronisation réussie | ✅ PASS | Passer à V2 |
+| S3 Access Point impossible mais un bucket S3 normal fonctionne | △ Conditionnel | Envisager un chemin de relais S3 basé sur DataSync (validation supplémentaire nécessaire pour la préservation des métadonnées ACL) |
 | La synchronisation du connecteur S3 elle-même échoue | ❌ FAIL | Migration non faisable. Conserver la configuration actuelle |
 
-> **Hypothèse du projet** : Nous supposons que la connexion est possible si l'API compatible S3 fonctionne, mais les contraintes spécifiques à S3 AP (comme la latence ListObjectsV2 notée dans la [matrice de compatibilité FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations/blob/main/docs/en/compatibility-matrix.md)) peuvent affecter le crawler de Managed KB.
+> **Hypothèse du projet** : Nous supposons que la connexion est possible si l'API compatible S3 fonctionne, mais les contraintes spécifiques à S3 Access Point (comme la latence ListObjectsV2 notée dans la [matrice de compatibilité FSx for ONTAP S3 Access Points](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations/blob/main/docs/en/compatibility-matrix.md)) peuvent affecter le crawler de Managed KB.
 
 ### 2.2 Validation V2 : préservation des métadonnées
 
@@ -260,9 +258,9 @@ L'exemple ci-dessus crée le clone via l'API REST ONTAP. Depuis le 2026-11-23, v
 ### 4.3 Principes d'isolation de l'environnement de validation
 
 - Créer le Managed KB de validation comme une **ressource distincte** du KB de production ; ne pas changer le KB ID de production
-- Le S3 AP de validation ne pointe que vers le clone de validation (ne référence pas le volume de production)
+- Le S3 Access Point de validation ne pointe que vers le clone de validation (ne référence pas le volume de production)
 - Cadrer le rôle IAM de validation avec le **moindre privilège** sur les ressources de validation (ne pas accorder l'accès en lecture aux données de production)
-- Après la fin de la validation, détruire l'ensemble du clone / KB / S3 AP / rôle IAM
+- Après la fin de la validation, détruire l'ensemble du clone / KB / S3 Access Point / rôle IAM
 
 ---
 
@@ -280,11 +278,52 @@ Pour les détails des exigences d'audit, voir [Conception de gouvernance et d'au
 
 ---
 
-## 6. Liste de vérification (résumé)
+## 6. Mise à jour du statut de validation (2026-07-19)
+
+### Enseignements tirés des résultats E2E de la configuration actuelle
+
+La validation de déploiement E2E du 2026-07-19 a confirmé les points suivants. Ils influencent les prérequis de l'étude de migration vers Managed KB.
+
+| Enseignement | Impact sur Managed KB |
+|--------------|-----------------------|
+| **S3 Access Point + SVM joint à AD** : la création de l'Access Point S3 passe en FAILED lorsque le contrôleur de domaine AD est injoignable | Le connecteur S3 de Managed KB est probablement soumis à la même contrainte. À prendre en compte lors de la validation V1 |
+| **Permission Filter (Fail-Closed)** : un document sans métadonnée `allowed_group_sids` est refusé immédiatement | Le Fail-Closed côté application doit aussi être maintenu avec Managed KB. Même si `listContains` est utilisé côté KB, la couche de ré-autorisation côté application est conservée |
+| **Inference Profile obligatoire** : tous les modèles Anthropic ACTIVE n'acceptent que `INFERENCE_PROFILE` | Managed KB + Agentic Retriever nécessitent aussi un Inference Profile pour l'appel de modèle. Inclure `inference-profile/*` dans la politique IAM |
+| **API Bedrock KB Retrieve** : les métadonnées sont renvoyées dans `retrievalResults[].metadata` | Le `managedSearchConfiguration.filter` de Managed KB et la correspondance actuelle côté application peuvent s'utiliser de façon complémentaire |
+
+### Statut actuel de la décision de migration
+
+```
+Phase A (validation de connexion) : V1 FAIL
+  - V1 S3 Access Point → connecteur S3 de Managed KB : ❌ FAIL (validé le 2026-07-19)
+    → Managed KB (type=MANAGED) n'accepte pas le type de source de données S3
+    → Erreur : "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB ne prend en charge que son propre connecteur Managed Data Source
+  - V2 préservation des métadonnées allowed_group_sids : ❓ non vérifiable car V1 FAIL
+Phase B (validation d'autorisation) : bloquée (V1 FAIL)
+Phase C (validation d'audit) : bloquée (V1 FAIL)
+```
+
+**Décision (2026-07-19)** : **V1 FAIL — conserver la configuration actuelle**
+
+Managed KB ne peut pas utiliser directement un FSx for ONTAP S3 Access Point comme source de données. Cela est incompatible avec l'architecture de base de ce projet (FSx for ONTAP → S3 Access Point → KB).
+
+**Options à suivre** :
+
+1. **Conserver la configuration actuelle (recommandé)** : Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + filtrage SID côté application
+2. **Étudier les connecteurs de données de Managed KB** : suivre la possibilité que Managed KB prenne en charge les S3 Access Points à l'avenir
+3. **Configuration hybride** : utiliser Managed KB pour certaines requêtes (multi-hop, raisonnement complexe) et synchroniser les données FSx for ONTAP avec DataSync. Cependant, DataSync présente un délai de synchronisation de l'ordre de la minute ou plus (exécution planifiée : intervalle minimal d'1 heure ; durée d'exécution de la tâche : de quelques minutes à plusieurs dizaines de minutes selon le volume de données), ce qui ne convient pas aux cas d'usage nécessitant du temps réel. La prise en compte rapide des changements d'ACL devient aussi un enjeu
+
+> **Note** : Managed KB lui-même fonctionne normalement (création d'un KB avec `type: MANAGED` → état ACTIVE confirmé).
+> La contrainte ne porte que sur la compatibilité du type de source de données.
+
+---
+
+## 7. Liste de vérification (résumé)
 
 Validez tous les éléments suivants avant la décision de faisabilité de la migration.
 
-- [ ] **V1** : Le connecteur S3 reconnaît FSx for ONTAP S3 AP (Phase A)
+- [ ] **V1** : Le connecteur S3 reconnaît FSx for ONTAP S3 Access Point (Phase A)
 - [ ] **V2** : `allowed_group_sids` est préservé comme métadonnée (Phase A)
 - [ ] **V3** : La correspondance de tableau SID via `listContains` fonctionne (Phase B)
 - [ ] **V4** : Le filtre est maintenu durant le multi-hop d'Agentic Retrieval (Phase B)
@@ -298,7 +337,7 @@ Validez tous les éléments suivants avant la décision de faisabilité de la mi
 
 ---
 
-## 7. Documents connexes
+## 8. Documents connexes
 
 | Document | Contenu |
 |----------|---------|

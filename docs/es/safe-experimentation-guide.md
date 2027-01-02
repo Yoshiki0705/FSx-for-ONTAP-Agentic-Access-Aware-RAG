@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../safe-experimentation-guide.md) | [English](../en/safe-experimentation-guide.md) | [한국어](../ko/safe-experimentation-guide.md) | [简体中文](../zh-CN/safe-experimentation-guide.md) | [繁體中文](../zh-TW/safe-experimentation-guide.md) | [Français](../fr/safe-experimentation-guide.md) | [Deutsch](../de/safe-experimentation-guide.md) | **Español**
 
-<!-- i18n:abridged -->
-> **⚠️ Traducción parcial**: esta traducción cubre solo una parte del original japonés. Consulte la [versión japonesa](../safe-experimentation-guide.md) para el contenido completo.
-
 **Creado**: 2026-05-21  
 **Estado**: Borrador  
 **Audiencia**: Usuarios de PoC, desarrolladores, evaluadores
@@ -18,6 +15,52 @@ Este documento proporciona definiciones de alcance, acciones prohibidas y proced
 ---
 
 ## Alcance de experimentación segura
+
+### Mapa de zonas del alcance seguro
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                       │
+│  🟢 ZONA VERDE (se puede experimentar libremente)                     │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Pruebas de búsqueda con datos de demostración              │     │
+│  │ • Verificación de permisos cambiando de usuario              │     │
+│  │ • Pruebas del modo Agent y creación de Agents                │     │
+│  │ • Personalización de la UI (cambios en el código de Next.js) │     │
+│  │ • Smart Routing ON/OFF, cambios de selección de modelo       │     │
+│  │ • Cambios de parámetros CDK → redespliegue                   │     │
+│  │ • Agregar nuevos documentos de demostración                  │     │
+│  │ • Ajustes de las políticas de Guardrails                     │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🟡 ZONA AMARILLA (proceder tras confirmar la lista de verificación)  │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Ingesta de datos reales (plantilla de evaluación de        │     │
+│  │   preparación de datos obligatoria)                          │     │
+│  │ • Conexión al IdP del usuario (AD/OIDC/LDAP)                 │     │
+│  │ • Habilitar chat de voz (genera costos: ~$70-100/mes)        │     │
+│  │ • Agregar VPC endpoints                                      │     │
+│  │ • Habilitar Transfer Family (inicia el acceso de socios)     │     │
+│  │ • Habilitar el cifrado con KMS                               │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🔴 ZONA ROJA (aprobación obligatoria — no proceder en solitario)     │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • Conexión directa al AD de producción                       │     │
+│  │ • Ingesta de datos sin clasificar respecto a PII             │     │
+│  │ • Uso de datos confidenciales sin registro de auditoría      │     │
+│  │ • Permitir acceso sin restricciones desde Internet público   │     │
+│  │ • Realizar el PoC en una cuenta de producción                │     │
+│  │ • Uso de datos confidenciales con Guardrails deshabilitado   │     │
+│  │ • Almacenar datos confidenciales sin cifrado                 │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+└─────────────────────────────────────────────────────────────────────┘
+Criterios de decisión:
+  🟢 → Se puede ejecutar directamente
+  🟡 → Ejecutar tras la evaluación de preparación de datos o la verificación de la lista
+  🔴 → Ejecutar tras la aprobación del patrocinador de negocio y del responsable de seguridad
+```
 
 ### ✅ Recomendado: Experimentar solo con datos de demostración
 

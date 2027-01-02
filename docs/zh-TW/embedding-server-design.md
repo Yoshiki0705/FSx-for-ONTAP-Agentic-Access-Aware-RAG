@@ -2,31 +2,44 @@
 
 **🌐 Language:** [日本語](../embedding-server-design.md) | [English](../en/embedding-server-design.md) | [한국어](../ko/embedding-server-design.md) | [简体中文](../zh-CN/embedding-server-design.md) | **繁體中文** | [Français](../fr/embedding-server-design.md) | [Deutsch](../de/embedding-server-design.md) | [Español](../es/embedding-server-design.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../embedding-server-design.md)。
-
 **建立日期**: 2026-03-26  
-**對象讀者**: 開發人員與維運人員  
+
+**最後更新**: 2026-04-05  
+
+**對象**: 開發人員與維運人員  
+
 **原始碼**: `docker/embed/`
 
 ---
 
 ## 概述
 
-### Vector Store & Embedding Server
+此伺服器透過 CIFS/SMB 掛載讀取 FSx for ONTAP 上的文件，使用 Amazon Bedrock Titan Embed Text v2 進行向量化，並索引至 OpenSearch Serverless（AOSS）。
 
-| Configuration | Embedding Server | Description |
-|--------------|-----------------|-------------|
-| **S3 Vectors** (default) | **Not needed** | Bedrock KB auto-manages via S3 Access Point |
-| **OpenSearch Serverless** | **Optional** | Alternative when S3 AP unavailable |
+### 向量儲存組態與 Embedding 伺服器的關係
 
-> **S3 Vectors (default): this document is for reference only.** Bedrock KB Ingestion Job handles all processing automatically.
+本系統支援兩種向量儲存組態，是否需要 Embedding 伺服器取決於組態。
 
-此伺服器透過 CIFS/SMB 掛載讀取 FSx for ONTAP 上的文件，使用 Amazon Bedrock Titan Embed Text v2 進行向量化，並索引至 OpenSearch Serverless (AOSS)。
+| 組態 | Embedding 方式 | Embedding 伺服器 | 說明 |
+|------|--------------|----------------|------|
+| **S3 Vectors**（預設） | Bedrock KB 自動管理 | **不需要** | Bedrock KB 經由 S3 Access Points 取得文件，全自動執行分塊、向量化與儲存 |
+| **OpenSearch Serverless** | Bedrock KB 自動管理或 Embedding 伺服器 | **選用** | 以 Bedrock KB 為基本路徑。無法使用 S3 Access Points 時，以 Embedding 伺服器作為替代路徑 |
 
-> **注意**：Embedding 伺服器僅在 AOSS 設定（`vectorStoreType=opensearch-serverless`）下可用。使用 S3 Vectors 設定（預設）時，Bedrock KB 會自動管理 Embedding，因此不需要 Embedding 伺服器。
+> **使用 S3 Vectors 組態（預設）時，本文件的內容僅供參考。** 在 S3 Vectors 組態中，Bedrock KB 的 Ingestion Job 會管理文件取得、分塊、向量化與儲存，因此不需要部署 Embedding 伺服器。
 
-它作為 Bedrock KB S3 資料來源（選項 A）或 S3 Access Point（選項 C）無法使用時的替代路徑（選項 B）。
+### 資料匯入路徑總覽
+
+```
+Option A: S3 Vectors 組態（預設、建議）
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → S3 Vectors
+  ※ 不需要 Embedding 伺服器。由 post-deploy-setup.sh 自動設定
+Option B: AOSS 組態 + Embedding 伺服器（本文件的對象）
+  FSx for ONTAP → CIFS/SMB 掛載 → EC2 Embedding 伺服器 → 直接寫入 AOSS
+  ※ 無法使用 S3 Access Points 時（FlexCache Cache 磁碟區等）的替代路徑
+Option C: AOSS 組態 + S3 Access Point
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → AOSS
+  ※ 流程與 Option A 相同，但向量儲存為 AOSS
+```
 
 ---
 
@@ -174,6 +187,7 @@ docker/embed/
 ### 重要：AOSS 索引結構描述相容性
 
 AOSS 索引以 `dynamic: false` 建立。這表示：
+
 - 即使寫入上述 3 個以外的欄位，索引對應也不會變更
 - Bedrock KB 同步不會導致「storage configuration invalid」錯誤
 - 中繼資料（SID 資訊等）以 JSON 字串儲存在 `AMAZON_BEDROCK_METADATA` 欄位中
@@ -272,6 +286,7 @@ demo 堆疊不使用上述自動化，而是透過以下手動步驟設定 SID �
 5. 處理完成後更新 `processed.json`
 
 這確保了：
+
 - 不違反 Bedrock API 速率限制
 - 不會並行寫入 `processed.json`
 - 如果處理中途停止，已記錄在 `processed.json` 中的檔案不會被重新處理

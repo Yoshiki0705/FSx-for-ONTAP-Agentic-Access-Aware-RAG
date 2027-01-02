@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | [English](../en/governance-and-audit.md) | [한국어](../ko/governance-and-audit.md) | [简体中文](../zh-CN/governance-and-audit.md) | [繁體中文](../zh-TW/governance-and-audit.md) | [Français](../fr/governance-and-audit.md) | **Deutsch** | [Español](../es/governance-and-audit.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../governance-and-audit.md).
 
 **Erstellt**: 2026-05-21  
 **Status**: Entwurf  
@@ -14,6 +12,8 @@
 ## Überblick
 
 Dieses Dokument organisiert das Audit-Log-Design, das Governance-Framework und die Richtlinien zur Implementierung verantwortungsvoller KI für das Permission-aware RAG-System. Das Ziel ist es, erklärbar zu machen: „Wer hat wann, basierend auf welchen Dokumenten, welche Antworten erhalten."
+
+> **⚠ Haftungsausschluss**: Dieses Dokument ist eine Referenz für den Governance-Entwurf und ersetzt keine rechtliche oder regulatorische Beurteilung. Für die Einhaltung branchenspezifischer Vorschriften (FISC, ISMAP, HIPAA usw.) holen Sie in jedem Fall die Beurteilung der Rechts- und Compliance-Abteilung oder von Fachleuten ein.
 
 ---
 
@@ -363,6 +363,53 @@ Genehmigungsfluss, wenn Zugriff auf streng geheime Daten erforderlich ist:
 
 ---
 
+## Tabelle der regulatorischen Anforderungen
+
+> **⚠ Wichtig**: Diese Tabelle ist eine Referenz zum technischen Umsetzungsstand und garantiert keine rechtliche oder Compliance-Konformität. Für die Nutzung in regulierten Workloads muss in jedem Fall eine eigene rechtliche und Compliance-Bewertung des Betreibers erfolgen.
+
+### Gesetz zum Schutz personenbezogener Informationen (Japan)
+
+| Anforderung | Technische Umsetzung in diesem System | Verantwortungsbereich des Betreibers |
+|-------------|---------------------------------------|--------------------------------------|
+| Festlegung und Mitteilung des Verwendungszwecks | — | Erstellung von Nutzungsbedingungen und Datenschutzerklärung |
+| Sicherheitsmaßnahmen | KMS-Verschlüsselung, VPC-Endpoints, WAF, 6-Schichten-Verteidigung | Umsetzung organisatorischer und personeller Sicherheitsmaßnahmen |
+| Zugriffskontrolle | SID/UID/GID-Filterung, Fail-Closed-Design | Angemessene Konfiguration und Überprüfung der Zugriffsrechte |
+| Auftragnehmerverwaltung | IAM mit minimalen Rechten, CloudTrail-Audit-Logs | Abschluss von Auftragsverträgen, Aufbau einer Aufsicht |
+| Meldung von Datenlecks | CloudWatch Alarm, SNS-Benachrichtigung | Aufbau eines Meldeprozesses, Meldung an die Kommission zum Schutz personenbezogener Informationen |
+| Auskunfts-, Berichtigungs- und Löschungsbegehren | — | Aufbau eines Prozesses zur Bearbeitung von Begehren |
+
+### Medizinische Informationen (Perspektive der 3-Ministerien-2-Richtlinien-Konformität)
+
+| Anforderung | Technische Umsetzung in diesem System | Verantwortungsbereich des Betreibers |
+|-------------|---------------------------------------|--------------------------------------|
+| Sicherstellung der Vertraulichkeit | Berechtigungsfilterung, Verschlüsselung, VPC-Trennung | Klassifizierung medizinischer Informationen, Entwurf der Zugriffsrechte |
+| Sicherstellung der Integrität | DynamoDB-Audit-Logs, CloudTrail | Aufbau einer Manipulationserkennung |
+| Sicherstellung der Verfügbarkeit | FSx-Automatikbackups, Multi-AZ (optional) | Erstellung eines DR-Plans, Definition von RTO/RPO |
+| Audit-Trail | Strukturierte Audit-Logs (JSON), Athena-Analyse | Aufbau einer Audit-Organisation, regelmäßige Überprüfung |
+| Externe Speicherung | AWS-Region Tokio (im Inland) | Erstellung interner Regelwerke zur externen Speicherung |
+
+### Finanzwesen (Perspektive der FISC-Sicherheitsstandards)
+
+| Anforderung | Technische Umsetzung in diesem System | Verantwortungsbereich des Betreibers |
+|-------------|---------------------------------------|--------------------------------------|
+| Zugriffsverwaltung | IAM + Cognito + SID-Filterung | Erstellung von Regelwerken zur Zugriffsverwaltung |
+| Verschlüsselung | KMS CMK, TLS 1.2+ | Erstellung von Regelwerken zur Schlüsselverwaltung |
+| Audit-Logs | CloudTrail + DynamoDB-Audit-Tabelle | Festlegung der Log-Aufbewahrungsdauer (z. B. 7 Jahre) |
+| Störungsvorsorge | CloudWatch Alarm, automatische Wiederherstellung | Erstellung von BCP/DR-Plänen |
+| Auslagerungsverwaltung | AWS-Modell der geteilten Verantwortung | Erstellung von Regelwerken zur Auftragnehmerverwaltung |
+
+### Öffentlicher Sektor (Sicherheitsanforderungen für Regierungsinformationssysteme)
+
+| Anforderung | Technische Umsetzung in diesem System | Verantwortungsbereich des Betreibers |
+|-------------|---------------------------------------|--------------------------------------|
+| Einstufung von Informationen | Klassifizierung über Metadaten (public/confidential/restricted) | Erstellung von Einstufungskriterien |
+| Zugriffskontrolle | Berechtigungsfilterung nach Abteilung × Position | Entwurf und Genehmigung der Zugriffsrechte |
+| Audit | Strukturierte Logs, Athena-Analyse | Erstellung eines Audit-Plans, Durchführung regelmäßiger Audits |
+| Datenstandort | AWS-Region Tokio | Prüfung der Anforderungen an den Datenstandort |
+| KI-Nutzung | Guardrails, Responsible AI Statement | Erstellung von Richtlinien zur KI-Nutzung |
+
+---
+
 ## Verwandte Dokumente
 
 | Dokument | Beschreibung |
@@ -370,4 +417,6 @@ Genehmigungsfluss, wenn Zugriff auf streng geheime Daten erforderlich ist:
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Checkliste für die Produktionsbereitschaft |
 | [permission-consistency.md](permission-consistency.md) | Konsistenzmodell für Berechtigungsmetadaten |
 | [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | SID-Filterarchitektur |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | Vorlage zur Bewertung der Datenbereitschaft |
+| [threat-model.md](threat-model.md) | Bedrohungsmodell |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | Leitfaden für sicheres Experimentieren |

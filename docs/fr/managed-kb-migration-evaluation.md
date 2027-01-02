@@ -138,7 +138,7 @@ Selon la documentation, lorsqu'un KB applique un contrôle d'accès par utilisat
 
 ### 4.2 Points de vérification (à confirmer avant la migration)
 
-Tous les éléments suivants sont **non vérifiés** et déterminent la faisabilité de la migration. Les hypothèses Project-context sont indiquées à côté.
+**[hypothesis]** Tous les éléments suivants sont **non vérifiés** et déterminent la faisabilité de la migration. Les hypothèses indiquées à côté sont le raisonnement de ce projet, pas des mesures. Pour la signification des catégories, voir la [politique de catégories de preuves](../evidence-policy.md).
 
 | # | Élément de vérification | Hypothèse du projet | Risque |
 |---|-------------------------|---------------------|--------|

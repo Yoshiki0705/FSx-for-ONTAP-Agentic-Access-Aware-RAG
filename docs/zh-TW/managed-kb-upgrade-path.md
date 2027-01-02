@@ -2,12 +2,12 @@
 
 **🌐 Language:** [日本語](../managed-kb-upgrade-path.md) | [English](../en/managed-kb-upgrade-path.md) | [한국어](../ko/managed-kb-upgrade-path.md) | [简体中文](../zh-CN/managed-kb-upgrade-path.md) | **繁體中文** | [Français](../fr/managed-kb-upgrade-path.md) | [Deutsch](../de/managed-kb-upgrade-path.md) | [Español](../es/managed-kb-upgrade-path.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../managed-kb-upgrade-path.md)。
-
 **建立日期**: 2026-06-18
+
 **目標區域**: ap-northeast-1（東京）— Managed KB 在東京區域可用（2026-06-17 GA）
+
 **狀態**: 驗證步驟文件（未實施遷移 / 保留現有路徑）
+
 **相關**: [Managed KB 遷移評估](managed-kb-migration-evaluation.md)（判斷標準 / 權衡）
 
 ---
@@ -280,7 +280,50 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
 
 ---
 
-## 6. 驗證清單（摘要）
+## 6. 驗證狀態更新（2026-07-19）
+
+### 從現行設定的 E2E 驗證結果得到的知見
+
+2026-07-19 的 E2E 部署驗證確認了以下事項。這些會影響檢討遷移至 Managed KB 時的前提條件。
+
+| 知見 | 對 Managed KB 的影響 |
+|------|---------------------|
+| **S3 Access Points + 已加入 AD 的 SVM**: AD DC 無法連線，S3 Access Points 建立 FAILED | Managed KB 的 S3 連接器很可能受到相同限制。執行 V1 驗證時需納入考量 |
+| **Permission Filter (Fail-Closed)**: 沒有 `allowed_group_sids` 中繼資料的文件會被立即拒絕 | 即使使用 Managed KB，應用端的 Fail-Closed 也必須維持。即使在 KB 端使用 `listContains`，仍須保留應用端的重新授權層 |
+| **必須使用 Inference Profile**: 所有 ACTIVE 的 Anthropic 模型都只能透過 `INFERENCE_PROFILE` 呼叫 | Managed KB + Agentic Retriever 呼叫模型時也需要 Inference Profile。IAM 政策需包含 `inference-profile/*` |
+| **Bedrock KB Retrieve API**: 中繼資料以 `retrievalResults[].metadata` 回傳 | Managed KB 的 `managedSearchConfiguration.filter` 與現行的應用端比對可以互補使用 |
+
+### 目前的遷移判斷狀態
+
+```
+Phase A (連線驗證): V1 FAIL
+  - V1 S3 Access Points → Managed KB S3 連接器: ❌ FAIL (2026-07-19 已驗證)
+    → Managed KB (type=MANAGED) 不接受 S3 資料來源類型
+    → 錯誤: "Unsupported data source type for MANAGED knowledge base type"
+    → Managed KB 僅支援自有的 Managed Data Source 連接器
+  - V2 allowed_group_sids 中繼資料保留: ❓ 因 V1 FAIL 而無法驗證
+Phase B (授權驗證): 受阻 (V1 FAIL)
+Phase C (稽核驗證): 受阻 (V1 FAIL)
+```
+
+**判定 (2026-07-19)**: **V1 FAIL — 維持現行設定**
+
+Managed KB 無法直接使用 FSx for ONTAP S3 Access Points 作為資料來源。
+
+這與本專案的基本架構（FSx for ONTAP → S3 Access Points → KB）不相容。
+
+**今後的選項**:
+
+1. **維持現行設定（建議）**: Bedrock KB (type=VECTOR) + S3 Vectors / OpenSearch Serverless + 應用端 SID 過濾
+2. **調查 Managed KB 的資料連接器**: 追蹤 Managed KB 未來是否會支援 S3 Access Points
+3. **混合設定**: 部分查詢（多跳、複雜推論）使用 Managed KB，FSx for ONTAP 的資料以 DataSync 同步。但 DataSync 有以分鐘為單位的同步延遲（排程執行：最短 1 小時間隔；任務執行時間：依資料量為數分鐘至數十分鐘），不適合需要即時性的使用案例。ACL 變更的及時反映也會成為課題
+
+> **Note**: Managed KB 本身運作正常（已確認以 `type: MANAGED` 建立 KB → 處於 ACTIVE 狀態）。
+> 限制僅存在於「資料來源類型的相容性」。
+
+---
+
+## 7. 驗證清單（摘要）
 
 在遷移可行性判斷前，請清除以下所有項。
 
@@ -298,7 +341,7 @@ curl -X DELETE "https://<ontap-mgmt-ip>/api/storage/volumes/<clone-uuid>" \
 
 ---
 
-## 7. 相關文件
+## 8. 相關文件
 
 | 文件 | 內容 |
 |------|------|

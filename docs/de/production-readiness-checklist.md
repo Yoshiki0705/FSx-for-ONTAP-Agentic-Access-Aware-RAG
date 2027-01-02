@@ -28,6 +28,12 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 ## L1 → L2 (Demo → PoC) Checkliste
 
 ### Authentifizierung & ID-Föderation
+| Prüfpunkt | Freigabe | Erledigt |
+|-------------|--------|------|
+| Cognito User Pool mit Kunden-IdP verbinden (OIDC / SAML / LDAP) | Technischer Leiter | ☐ |
+| Erfolgreiche SSO-Anmeldung mit Testbenutzern bestätigen | Technischer Leiter | ☐ |
+| Automatische SID / UID+GID-Abfrage funktioniert bestätigen | Sicherheitsverantwortlicher | ☐ |
+| `authFailureMode` auf `fail-closed` setzen und Blockierungsverhalten bei Berechtigungsabfragefehler bestätigen | Sicherheitsverantwortlicher | ☐ |
 
 - [ ] Cognito User Pool mit Kunden-IdP verbinden (OIDC / SAML / LDAP)
 - [ ] Erfolgreiche SSO-Anmeldung mit Testbenutzern bestätigen
@@ -35,6 +41,12 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 - [ ] `authFailureMode` auf `fail-closed` setzen und Blockierungsverhalten bei Berechtigungsabfragefehler bestätigen
 
 ### Datenaufnahme
+| Prüfpunkt | Freigabe | Erledigt |
+|-------------|--------|------|
+| Echte Dateien (10–100) auf FSx for ONTAP-Volume platzieren | Dateneigentümer | ☐ |
+| Korrekte Generierung von `.metadata.json` bestätigen | Technischer Leiter | ☐ |
+| Erfolgreichen Abschluss der Bedrock KB-Datenquellensynchronisierung bestätigen | Technischer Leiter | ☐ |
+| Korrekte Filterung der Suchergebnisse für Benutzer mit unterschiedlichen Berechtigungen bestätigen | Sicherheitsverantwortlicher | ☐ |
 
 - [ ] Echte Dateien (10–100) auf FSx for ONTAP-Volume platzieren
 - [ ] Korrekte Generierung von `.metadata.json` bestätigen
@@ -42,6 +54,11 @@ Dieses Dokument bietet eine Checkliste der zu überprüfenden Punkte bei der Mig
 - [ ] Korrekte Filterung der Suchergebnisse für Benutzer mit unterschiedlichen Berechtigungen bestätigen
 
 ### Evaluierung
+| Prüfpunkt | Freigabe | Erledigt |
+|-------------|--------|------|
+| Qualitative Bewertung der Antwortgenauigkeit (10+ Fragen) | Evaluierungsverantwortlicher | ☐ |
+| Null Berechtigungsverletzungen bestätigen | Sicherheitsverantwortlicher | ☐ |
+| Antwortzeiten messen (P50 / P95 / P99) | Technischer Leiter | ☐ |
 
 - [ ] Qualitative Bewertung der Antwortgenauigkeit (10+ Fragen)
 - [ ] Null Berechtigungsverletzungen bestätigen

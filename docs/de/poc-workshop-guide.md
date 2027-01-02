@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | [English](../en/poc-workshop-guide.md) | [한국어](../ko/poc-workshop-guide.md) | [简体中文](../zh-CN/poc-workshop-guide.md) | [繁體中文](../zh-TW/poc-workshop-guide.md) | [Français](../fr/poc-workshop-guide.md) | **Deutsch** | [Español](../es/poc-workshop-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../poc-workshop-guide.md).
 
 **Erstellungsdatum**: 2026-05-21  
 **Status**: Entwurf  
@@ -174,6 +172,54 @@ aws cloudformation describe-stacks \
 - [ ] Gleiche Frage liefert unterschiedliche Antworten
 - [ ] Zugriffsebenen-Badges werden in den Zitaten angezeigt
 - [ ] Zitate vertraulicher Dokumente werden dem allgemeinen Benutzer nicht angezeigt
+
+---
+
+## 3.5 Wow Moment: Echtzeit-Übernahme von Berechtigungsänderungen (5 Minuten)
+
+### Demo: Eine SID-Änderung in DynamoDB ändert die Suchergebnisse sofort
+
+1. Mit `user@example.com` anmelden
+2. Fragen: „Bitte nennen Sie mir die Roadmap des Projekts"
+3. **Erwartetes Ergebnis**: Zugriff verweigert (Dokumente der Stufe restricted werden nicht angezeigt)
+4. **Berechtigung hinzufügen** (in einem anderen Terminal ausführen):
+
+```bash
+# user zur Gruppe Engineering hinzufügen
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+
+5. 5 Minuten warten (Cache-TTL läuft ab) oder den Berechtigungs-Cache manuell leeren
+6. Dieselbe Frage erneut eingeben
+7. **Erwartetes Ergebnis**: Die Engineering-Dokumente (Roadmap) werden angezeigt!
+
+> **Kernpunkt**: Sie erleben, wie Berechtigungsänderungen auf dem Dateiserver in Echtzeit in den Suchergebnissen der KI wirksam werden.
+
+---
+
+## 3.6 Optional: Transfer Family SFTP-Ingestion
+
+> **Voraussetzung**: Nur durchführbar, wenn mit `enableTransferFamily=true` bereitgestellt wurde
+
+### Demo: Datei per SFTP hochladen und nach einigen Minuten durchsuchbar machen
+
+```bash
+# 1. Datei per SFTP hochladen
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+
+# 2. Einige Minuten warten (KB Auto-Sync erkennt die Dateiänderung)
+# 3. Im Chat fragen: „Bitte nennen Sie mir den Inhalt von new-document"
+# → Das hochgeladene Dokument erscheint in den Suchergebnissen
+```
+
+> **Kernpunkt**: Partnerunternehmen laden Dokumente lediglich per SFTP hoch. Die Berechtigungsmetadaten werden automatisch erzeugt und fließen in die KI-Suche ein. Das eignet sich für die Zusammenarbeit mit externen Organisationen, die die Web-UI nicht nutzen können.
 
 ---
 

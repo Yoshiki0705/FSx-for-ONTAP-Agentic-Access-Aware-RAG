@@ -26,6 +26,29 @@ Los modos AD Federation y OIDC/LDAP Federation logran un "aprovisionamiento de u
 - Cuando un usuario gestionado por un IdP (AD/Keycloak/Okta/Entra ID, etc.) inicia sesión por primera vez, la creación del usuario en Cognito → obtención de permisos → registro en DynamoDB se realizan automáticamente
 - Los cambios de permisos en el servidor de archivos se reflejan automáticamente en el siguiente inicio de sesión después de que expire el TTL de la caché (24 horas)
 
+```
+IdP (AD/OIDC) ──autenticación──> Cognito User Pool
+                              │
+                        Post-Auth Trigger
+                              │
+                              v
+                    Identity Sync Lambda
+                     ┌────────┴────────┐
+                     │                 │
+              SSM PowerShell      Consulta LDAP directa
+              (Windows AD)     (OpenLDAP/FreeIPA)
+                     │                 │
+                     └────────┬────────┘
+                              │
+                     SID / UID+GID / Groups
+                              │
+                              v
+                    DynamoDB user-access Table
+                              │
+                              v
+                    Filtrado de permisos en la búsqueda RAG
+```
+
 ---
 
 ## Modo 1: Autenticación por correo/contraseña (predeterminado)

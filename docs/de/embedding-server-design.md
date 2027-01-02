@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../embedding-server-design.md) | [English](../en/embedding-server-design.md) | [한국어](../ko/embedding-server-design.md) | [简体中文](../zh-CN/embedding-server-design.md) | [繁體中文](../zh-TW/embedding-server-design.md) | [Français](../fr/embedding-server-design.md) | **Deutsch** | [Español](../es/embedding-server-design.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../embedding-server-design.md).
 
 **Erstellt**: 2026-03-26  
 **Zielgruppe**: Entwickler & Betreiber  
@@ -15,16 +13,32 @@
 
 Dieser Server liest Dokumente auf FSx for ONTAP über CIFS/SMB-Mount, vektorisiert sie mit Amazon Bedrock Titan Embed Text v2 und indexiert sie in OpenSearch Serverless (AOSS).
 
-### Vector Store & Embedding Server
+### Zusammenhang zwischen Vektorspeicher-Konfiguration und Embedding-Server
 
-| Configuration | Embedding Server | Description |
-|--------------|-----------------|-------------|
-| **S3 Vectors** (default) | **Not needed** | Bedrock KB auto-manages via S3 Access Point |
-| **OpenSearch Serverless** | **Optional** | Alternative when S3 AP unavailable |
+Das System unterstützt zwei Vektorspeicher-Konfigurationen. Ob ein Embedding-Server nötig ist, hängt von der Konfiguration ab.
 
-> **S3 Vectors (default): this document is for reference only.** Bedrock KB Ingestion Job handles all processing automatically.
+| Konfiguration | Embedding-Methode | Embedding-Server | Beschreibung |
+|------|-------------|-----------------|------|
+| **S3 Vectors** (Standard) | Automatisch von Bedrock KB verwaltet | **Nicht erforderlich** | Bedrock KB holt Dokumente über S3 Access Points, teilt sie in Chunks, vektorisiert und speichert sie vollautomatisch |
+| **OpenSearch Serverless** | Automatisch von Bedrock KB verwaltet oder Embedding-Server | **Optional** | Grundsätzlich über Bedrock KB. Der Embedding-Server dient als alternativer Pfad, wenn S3 Access Points nicht genutzt werden können |
 
-Er wird als alternativer Pfad (Option B) verwendet, wenn die Bedrock KB S3-Datenquelle (Option A) oder der S3 Access Point (Option C) nicht genutzt werden können.
+> **Bei Verwendung der S3-Vectors-Konfiguration (Standard) dient der Inhalt dieses Dokuments nur als Referenz.** Bei S3 Vectors verwaltet der Ingestion Job von Bedrock KB Abruf, Chunking, Vektorisierung und Speicherung der Dokumente vollständig. Ein Embedding-Server muss daher nicht bereitgestellt werden.
+
+### Gesamtbild der Datenaufnahmepfade
+
+```
+Option A: S3-Vectors-Konfiguration (Standard, empfohlen)
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → S3 Vectors
+  ※ Kein Embedding-Server nötig. Automatische Einrichtung mit post-deploy-setup.sh
+
+Option B: AOSS-Konfiguration + Embedding-Server (Gegenstand dieses Dokuments)
+  FSx for ONTAP → CIFS/SMB-Mount → EC2-Embedding-Server → direktes Schreiben in AOSS
+  ※ Alternativer Pfad, wenn S3 Access Points nicht nutzbar sind (z. B. FlexCache-Cache-Volumes)
+
+Option C: AOSS-Konfiguration + S3 Access Point
+  FSx for ONTAP → S3 Access Point → Bedrock KB Ingestion Job → AOSS
+  ※ Gleicher Ablauf wie Option A, aber der Vektorspeicher ist AOSS
+```
 
 ---
 

@@ -1365,3 +1365,4 @@ Smart Routing 為 ON 時，在模型清單開頭新增「自動」選項。
 | `docker/nextjs/src/types/image-upload.ts` | 圖片上傳型別定義 |
 | `docker/nextjs/src/types/kb-selector.ts` | KB 連接 UI 型別定義 |
 | `docker/nextjs/src/types/smart-routing.ts` | Smart Routing 型別定義 |
+| `docker/nextjs/src/messages/{locale}.json` | 翻譯檔（`imageUpload`、`kbSelector`、`smartRouting` 命名空間） |

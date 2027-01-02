@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | **English** | [한국어](../ko/partner-deployment-patterns.md) | [简体中文](../zh-CN/partner-deployment-patterns.md) | [繁體中文](../zh-TW/partner-deployment-patterns.md) | [Français](../fr/partner-deployment-patterns.md) | [Deutsch](../de/partner-deployment-patterns.md) | [Español](../es/partner-deployment-patterns.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../partner-deployment-patterns.md) for the complete content.
 
 **Created**: 2026-05-21  
 **Status**: Draft  
@@ -197,6 +195,12 @@ This document organizes architecture patterns for partner companies deploying th
 
 ## Automated Deployment with CDK
 
+### Partner Onboarding: Transfer Family SFTP Ingestion
+
+When a partner cannot use the web UI (law firms, audit firms, regulators, and similar), documents can be submitted through an AWS Transfer Family SFTP server. Enabling `enableTransferFamily=true` builds this pipeline: SFTP upload → FSx for ONTAP S3 Access Points → automatic permission metadata generation → automatic Bedrock Knowledge Bases sync.
+
+For details, see the [Transfer Family section of the README](../../README.md).
+
 ### StackSets Pattern (for Pattern A)
 
 ```typescript
@@ -262,6 +266,8 @@ for (const tenant of tenants) {
 
 ## Cost Estimation Template
 
+> **⚠ Cost note**: The estimates below are reference values based on public prices in the ap-northeast-1 Region as of May 2026. Actual costs vary with Region, usage, discounts (Savings Plans / Reserved Instances), and price changes. See [AWS Pricing](https://aws.amazon.com/pricing/) for current prices.
+
 ### Monthly Estimate (Small-scale PoC)
 
 | Resource | Configuration | Monthly Estimate |
@@ -293,6 +299,60 @@ for (const tenant of tenants) {
 
 ---
 
+## SFTP Ingestion Proposal Scenario
+
+### Customer Challenges
+
+Many companies struggle to exchange documents with external partners (law firms, audit firms, regulators, business partners):
+
+- Partners cannot or do not want to use a web UI or the AWS Management Console
+- Email attachments have size limits and security risks
+- Registering received documents in the knowledge base by hand is a heavy operational load
+- Documents sent by partners risk being given inappropriate permissions
+
+### Proposal Story
+
+```
+Customer: "We receive a monthly report from our audit firm and import it into the
+          system by hand. We want to automate this, but we cannot ask the audit
+          firm to use the AWS Management Console."
+Proposal: "We provide an SFTP endpoint with AWS Transfer Family.
+          The audit firm only sends files with the SFTP client it already uses.
+          Permission metadata is generated automatically from administrator
+          settings, so the audit firm cannot change permissions.
+          Documents become searchable by RAG within 5 minutes of upload."
+```
+
+### Proposal Points
+
+| Point | Description |
+|-------|-------------|
+| **Partner learning cost** | None. Partners keep using their existing SFTP client (FileZilla, WinSCP) |
+| **Security** | IAM Deny prevents overwriting `.metadata.json`. The system assigns permissions automatically |
+| **Operational load** | None. Upload → metadata generation → KB ingestion is fully automatic |
+| **Cost** | Transfer Family: ~$0.30/protocol/hour + $0.04/GB transferred |
+| **Time to adopt** | Enabled with one CDK parameter (`enableTransferFamily=true`) |
+
+### Applicable Industries and Examples
+
+| Industry | Partner | Example Documents | Permission Design |
+|----------|---------|-------------------|-------------------|
+| Finance | Audit firm | Audit reports, internal control assessments | Accounting department + audit committee only |
+| Legal | Law firm | Draft contracts, legal opinions | Legal department + assigned case team only |
+| Manufacturing | Supplier | Quality inspection reports, delivery notes | Quality control + procurement only |
+| Healthcare | Testing laboratory | Test result reports | Attending physician + laboratory department only |
+| Public Sector | Consulting firm | Policy proposals, survey reports | Responsible bureau only |
+
+### Demo Scenario (5 minutes)
+
+1. Upload a test file over SFTP
+2. Confirm that `.metadata.json` is generated automatically within 5 minutes
+3. Ask the RAG chat: "What is in the document I uploaded?"
+4. Confirm that users with permission receive an answer
+5. Confirm that users without permission do not receive an answer
+
+---
+
 ## Related Documents
 
 | Document | Description |
@@ -300,3 +360,5 @@ for (const tenant of tenants) {
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Production Readiness Checklist |
 | [governance-and-audit.md](governance-and-audit.md) | Governance and Audit Design |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | FSx for ONTAP Sizing and Performance |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | Partner Onboarding Guide |
+| [partner-faq.md](partner-faq.md) | Partner FAQ |

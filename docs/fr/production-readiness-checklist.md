@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../production-readiness-checklist.md) | [English](../en/production-readiness-checklist.md) | [한국어](../ko/production-readiness-checklist.md) | [简体中文](../zh-CN/production-readiness-checklist.md) | [繁體中文](../zh-TW/production-readiness-checklist.md) | **Français** | [Deutsch](../de/production-readiness-checklist.md) | [Español](../es/production-readiness-checklist.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../production-readiness-checklist.md) pour le contenu complet.
-
 **Créé le** : 2026-05-21  
 **Statut** : Brouillon  
 **Public cible** : Équipes envisageant la migration PoC → Production
@@ -31,23 +28,29 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 
 ### Authentification et fédération d'identité
 
-- [ ] Connecter le Cognito User Pool à l'IdP de l'utilisateur (OIDC / SAML / LDAP)
-- [ ] Confirmer la connexion SSO réussie avec les utilisateurs de test
-- [ ] Confirmer que la récupération automatique des SID / UID+GID fonctionne
-- [ ] Définir `authFailureMode` sur `fail-closed` et confirmer le comportement de blocage en cas d'échec de récupération des permissions
+| Élément à vérifier | Approbateur | Terminé |
+|-------------|--------|------|
+| Connecter le Cognito User Pool à l'IdP de l'utilisateur (OIDC / SAML / LDAP) | Responsable technique | ☐ |
+| Confirmer la connexion SSO réussie avec les utilisateurs de test | Responsable technique | ☐ |
+| Confirmer que la récupération automatique des SID / UID+GID fonctionne | Responsable sécurité | ☐ |
+| Définir `authFailureMode` sur `fail-closed` et confirmer le comportement de blocage en cas d'échec de récupération des permissions | Responsable sécurité | ☐ |
 
 ### Ingestion des données
 
-- [ ] Placer des fichiers réels (10–100) sur le volume FSx for ONTAP
-- [ ] Confirmer que les fichiers `.metadata.json` sont générés correctement
-- [ ] Confirmer que la synchronisation de la source de données Bedrock KB se termine avec succès
-- [ ] Confirmer que les résultats de recherche sont correctement filtrés pour les utilisateurs ayant des permissions différentes
+| Élément à vérifier | Approbateur | Terminé |
+|-------------|--------|------|
+| Placer des fichiers réels (10–100) sur le volume Amazon FSx for NetApp ONTAP | Propriétaire des données | ☐ |
+| Confirmer que les fichiers `.metadata.json` sont générés correctement | Responsable technique | ☐ |
+| Confirmer que la synchronisation de la source de données Bedrock KB se termine avec succès | Responsable technique | ☐ |
+| Confirmer que les résultats de recherche sont correctement filtrés pour les utilisateurs ayant des permissions différentes | Responsable sécurité | ☐ |
 
 ### Évaluation
 
-- [ ] Évaluation qualitative de la précision des réponses (10+ questions)
-- [ ] Confirmer zéro violation de permissions
-- [ ] Mesurer les temps de réponse (P50 / P95 / P99)
+| Élément à vérifier | Approbateur | Terminé |
+|-------------|--------|------|
+| Évaluation qualitative de la précision des réponses (10+ questions) | Responsable de l'évaluation | ☐ |
+| Confirmer zéro violation de permissions | Responsable sécurité | ☐ |
+| Mesurer les temps de réponse (P50 / P95 / P99) | Responsable technique | ☐ |
 
 ---
 
@@ -57,9 +60,9 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 
 #### Chiffrement
 
-- [ ] Chiffrement KMS CMK pour S3 / DynamoDB / FSx (`enableKmsEncryption=true`)
+- [ ] Chiffrement KMS CMK pour S3 / DynamoDB / FSx for ONTAP (`enableKmsEncryption=true`)
 - [ ] Activer la rotation des clés KMS
-- [ ] Imposer TLS 1.2 ou supérieur (CloudFront, ALB, FSx)
+- [ ] Imposer TLS 1.2 ou supérieur (CloudFront, ALB, FSx for ONTAP)
 - [ ] Gérer les mots de passe et clés API avec Secrets Manager (ne pas coder en dur dans `cdk.context.json`)
 
 #### Réseau
@@ -99,7 +102,7 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 - [ ] Confirmer la configuration Multi-AZ de FSx for ONTAP
 - [x] Activer la récupération ponctuelle DynamoDB (PITR) — activée par les stacks pour chaque table ; verrouillée par `tests/transfer-family-stack.test.ts`
 - [ ] Activer le versionnement S3
-- [ ] Configurer le calendrier de sauvegarde (sauvegardes automatiques FSx)
+- [ ] Configurer le calendrier de sauvegarde (sauvegardes automatiques FSx for ONTAP)
 - [ ] Définir et vérifier le RTO / RPO
 - [ ] Sélectionner la région DR et concevoir la réplication SnapMirror
 - [ ] Créer la documentation de procédure de basculement manuel
@@ -111,7 +114,7 @@ Ce document fournit une liste de vérification des éléments à valider lors de
   - Taux d'erreur Lambda > 1%
   - Latence Bedrock P95 > 10s
   - Limitation DynamoDB
-  - Utilisation du stockage FSx > 80%
+  - Utilisation du stockage FSx for ONTAP > 80%
 - [ ] Créer le Runbook opérationnel
   - Procédure de re-synchronisation KB
   - Procédure de vidage forcé du cache de permissions
@@ -134,7 +137,7 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 - [ ] Sélectionner le mode de capacité DynamoDB (On-Demand vs Provisioned)
 - [ ] Configurer les limites de concurrence Lambda
 - [ ] Vérifier le débit Bedrock (envisager le Provisioned Throughput)
-- [ ] Définir la capacité de débit FSx appropriée
+- [ ] Définir la capacité de débit (throughput capacity) FSx for ONTAP appropriée
 - [ ] Optimiser la stratégie de mise en cache CloudFront
 
 ### 7. Conformité
@@ -153,7 +156,9 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 - [ ] Tests DR (basculement / retour)
 - [ ] Tests de propagation des changements de permissions (changement ACL → reflet dans les résultats de recherche)
 - [ ] Revue du modèle de menaces (vérifier les contre-mesures pour les 10 catégories de menaces de [threat-model.md](../threat-model.md))
+
 ### 9. Gestion du cycle de vie des modèles
+
 - [ ] Connaître les dates d'EOL (End of Life) des modèles utilisés (s'abonner à AWS Health Dashboard)
 - [ ] Définir un processus de contrôle qualité lors de la mise à jour des modèles :
   - Tests de régression sur les 31 scénarios de la matrice de permissions (100 % de réussite requis)
@@ -165,6 +170,19 @@ Ce document fournit une liste de vérification des éléments à valider lors de
 - [ ] Lorsque le Prompt Caching est activé : vérifier l'invalidation automatique du cache après un changement de modèle
 - [ ] Vérifier que les modèles de chaque niveau du Smart Routing sont disponibles dans la région prévue (ap-northeast-1)
 - [ ] Rédiger une procédure de bascule d'urgence des modèles (passage à un modèle de repli en cas de panne d'API)
+
+### 10. Exploitation d'AgentCore Gateway (lorsque `enableAgentCoreGateway=true`)
+
+- [ ] Configurer la surveillance de la latence de la Lambda Gateway Interceptor (alarme P99 < 200ms)
+- [ ] Configurer une alarme sur le seuil du taux de refus de permissions (notification d'anomalie lorsque le taux de DENY > 30 % — détecte un grand nombre de tentatives d'accès non autorisées)
+- [ ] Configurer une alarme de déclenchement du Fail-safe de l'Interceptor (DENY généralisé dû à une erreur DynamoDB — intervention immédiate requise)
+- [ ] Définir des modèles de requêtes CloudWatch Logs pour la Gateway :
+  - `fields @timestamp, toolName, userId, decision | filter decision = "DENY"` — liste des requêtes refusées
+  - `stats count(*) by toolName, decision | sort count desc` — statistiques d'utilisation par outil
+- [ ] Configurer une limite de concurrence pour la Lambda Interceptor (éviter la surcharge de DynamoDB)
+- [ ] Revoir périodiquement `TOOL_PERMISSION_RULES` (éviter d'oublier de mettre à jour les règles lors de l'ajout d'un nouvel outil)
+- [ ] Contournement en cas de panne de la Gateway : procédure de contournement de la Gateway (en urgence uniquement, journal d'audit obligatoire)
+- [ ] Configurer une file d'attente de lettres mortes (dead-letter queue) pour la Lambda Interceptor (enregistrer les événements en cas de timeout)
 
 ---
 

@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../s3-vectors-sid-architecture-guide.md) | [English](../en/s3-vectors-sid-architecture-guide.md) | [한국어](../ko/s3-vectors-sid-architecture-guide.md) | [简体中文](../zh-CN/s3-vectors-sid-architecture-guide.md) | [繁體中文](../zh-TW/s3-vectors-sid-architecture-guide.md) | **Français** | [Deutsch](../de/s3-vectors-sid-architecture-guide.md) | [Español](../es/s3-vectors-sid-architecture-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../s3-vectors-sid-architecture-guide.md) pour le contenu complet.
-
 **Date de création** : 2026-03-29
 **Environnement de vérification** : ap-northeast-1 (Tokyo)
 **Statut** : Déploiement CDK vérifié, filtrage SID vérifié
@@ -24,9 +21,9 @@ Ce document résume les décisions architecturales pour l'adoption d'Amazon S3 V
 Ce système utilise l'API Retrieve de Bedrock KB pour effectuer des recherches vectorielles et fait correspondre le champ `allowed_group_sids` dans les métadonnées retournées côté application. Cette approche est indépendante du vector store.
 
 ```
-Bedrock KB Retrieve API → Search results + Metadata (allowed_group_sids)
-→ Application-side matching: User SID ∩ Document SID
-→ Call Converse API only with matched documents
+Bedrock KB Retrieve API → Résultats de recherche + métadonnées (allowed_group_sids)
+→ Côté application : correspondance SID de l'utilisateur ∩ SID du document
+→ Appel de l'API Converse uniquement avec les documents correspondants
 ```
 
 ### Pattern A : Attacher le SID comme métadonnée filtrable (pattern recommandé)
@@ -119,14 +116,14 @@ La consigne de déclarer `AMAZON_BEDROCK_TEXT` et `AMAZON_BEDROCK_METADATA` non 
 Actions IAM requises confirmées par la vérification :
 
 ```
-KB Role (for Bedrock KB):
-  s3vectors:QueryVectors   ← Required for search
-  s3vectors:PutVectors     ← Required for data sync
-  s3vectors:DeleteVectors  ← Required for data sync
-  s3vectors:GetVectors     ← Required for metadata retrieval (as experts pointed out)
-  s3vectors:ListVectors    ← Found to be required during verification
+KB Role (pour Bedrock KB) :
+  s3vectors:QueryVectors   ← Requis pour la recherche
+  s3vectors:PutVectors     ← Requis pour la synchronisation des données
+  s3vectors:DeleteVectors  ← Requis pour la synchronisation des données
+  s3vectors:GetVectors     ← Requis pour le retour des métadonnées (comme l'ont souligné les experts)
+  s3vectors:ListVectors    ← Requis, comme l'a montré la vérification
 
-Custom Resource Lambda (for resource management):
+Lambda de ressource personnalisée (pour la gestion des ressources) :
   s3vectors:CreateVectorBucket
   s3vectors:DeleteVectorBucket
   s3vectors:CreateIndex
@@ -204,29 +201,29 @@ Leçons du mode Agent :
 | # | Leçon | Impact |
 |---|--------|--------|
 | 1 | L'application envoie l'adresse e-mail comme userId au lieu du sub Cognito | Les clés DynamoDB doivent être enregistrées avec les adresses e-mail |
-| 2 | La jonction SVM AD nécessite l'ouverture des ports AD dans le groupe de sécurité VPC | Les ports 636, 135, 464, 3268-3269, 1024-65535 doivent être ajoutés au SG FSx. Mise à jour requise dans le CDK NetworkingStack |
+| 2 | La jonction SVM AD nécessite l'ouverture des ports AD dans le groupe de sécurité VPC | Les ports 636, 135, 464, 3268-3269, 1024-65535 doivent être ajoutés au groupe de sécurité d'Amazon FSx for NetApp ONTAP. Mise à jour requise dans le CDK NetworkingStack |
 | 3 | Dépendance `@aws-sdk/client-scheduler` manquante | Causé par des ajouts de fonctionnalités dans d'autres threads. Résolu en ajoutant à package.json |
 | 4 | La jonction SVM AD nécessite la spécification de l'OU | Pour AWS Managed AD, `OrganizationalUnitDistinguishedName` doit spécifier `OU=Computers,OU=<ShortName>,DC=<domain>,DC=<tld>` |
-| 5 | L'accès FSx for ONTAP S3 AP nécessite la configuration de la politique du bucket | Le rôle assumé SSO ne peut pas accéder au S3 AP par défaut. La politique S3 AP (`s3:*`) + la politique basée sur l'identité IAM (pattern ARN S3 AP) sont toutes deux requises. De plus, les fichiers doivent exister sur le volume et l'ACL NTFS doit autoriser l'accès (autorisation à double couche) |
-| 6 | FSx for ONTAP S3 AP utilise un modèle d'autorisation à double couche | L'authentification IAM (politique S3 AP + politique basée sur l'identité) et l'authentification du système de fichiers (ACL NTFS) sont toutes deux requises. AccessDenied se produit également lorsque le volume est vide ou que le partage CIFS n'est pas créé |
+| 5 | L'accès aux S3 Access Points de FSx for ONTAP nécessite la configuration de la politique du bucket | Le rôle assumé SSO ne peut pas accéder aux S3 Access Points par défaut. La politique du S3 Access Point (`s3:*`) + la politique basée sur l'identité IAM (pattern d'ARN des S3 Access Points) sont toutes deux requises. De plus, les fichiers doivent exister sur le volume et l'ACL NTFS doit autoriser l'accès (autorisation à double couche) |
+| 6 | Les S3 Access Points de FSx for ONTAP utilisent un modèle d'autorisation à double couche | L'authentification IAM (politique du S3 Access Point + politique basée sur l'identité) et l'authentification du système de fichiers (ACL NTFS) sont toutes deux requises. AccessDenied se produit également lorsque le volume est vide ou que le partage CIFS n'est pas créé |
 | 7 | Le mot de passe admin FSx for ONTAP est séparé du mot de passe AD CDK | Le mot de passe `fsxadmin` de FSx for ONTAP est auto-généré à la création du système de fichiers. Ce mot de passe est requis pour la création du partage CIFS via l'API REST ONTAP. Définissez `FsxAdminPassword` dans CDK ou définissez-le ultérieurement avec `update-file-system` |
-| 8 | Problème AccessDenied de FSx for ONTAP S3 AP | **Cause racine identifiée : SCP de l'Organisation**. L'accès S3 AP réussit dans l'ancien compte (pas de restrictions SCP d'Organisation). AccessDenied dans le nouveau compte (avec restrictions SCP d'Organisation). Modification SCP requise dans le compte de gestion de l'Organisation |
+| 8 | Problème AccessDenied des S3 Access Points de FSx for ONTAP | **Cause racine identifiée : SCP de l'Organisation**. L'accès aux S3 Access Points réussit dans l'ancien compte (pas de restrictions SCP d'Organisation). AccessDenied dans le nouveau compte (avec restrictions SCP d'Organisation). Modification SCP requise dans le compte de gestion de l'Organisation |
 | 9 | Limite de 2 Ko des métadonnées filtrables S3 Vectors | Avec Bedrock KB + S3 Vectors, les métadonnées personnalisées sont limitées à **1 Ko** (pas les 2 Ko autonomes de S3 Vectors, car les métadonnées internes de Bedrock KB consomment le 1 Ko restant). **Atténuation** : (1) Minimiser les clés de métadonnées (uniquement `sids`, valeurs courtes), (2) Utiliser des fichiers PDF sans métadonnées, (3) Chemin de repli via bucket S3 vérifié sans problème dans le nouveau compte (pas de limite de 2 Ko avec la configuration AOSS) |
 
-#### Statut de vérification du chemin FSx for ONTAP S3 AP
+#### Statut de vérification du chemin S3 Access Points de FSx for ONTAP
 
 | Étape | Statut | Notes |
 |------|--------|-------|
 | Jonction SVM AD | ✅ Terminé | Résolu avec spécification OU + ajouts de ports SG |
 | Création du partage CIFS | ✅ Terminé | Partage `data` créé via l'API REST ONTAP |
 | Placement de fichiers via SMB | ✅ Terminé | Fichiers placés dans public/confidential avec `demo.local\Admin` |
-| Création S3 AP | ✅ AVAILABLE | Créé avec le type utilisateur WINDOWS, SVM jointe à l'AD |
-| Accès via S3 AP | ❌ AccessDenied (nouveau compte uniquement) | **Cause racine identifiée : SCP de l'Organisation**. L'accès réussit dans l'ancien compte (pas de restrictions SCP). Modification SCP requise dans le compte de gestion de l'Organisation |
-| Synchronisation KB (via S3 AP) | ⚠️ Limite de métadonnées 2 Ko | La synchronisation KB via S3 AP elle-même réussit, mais les métadonnées de fichiers PDF peuvent dépasser la limite de 2 Ko |
+| Création du S3 Access Point | ✅ AVAILABLE | Créé avec le type utilisateur WINDOWS, SVM jointe à l'AD |
+| Accès via S3 Access Points | ❌ AccessDenied (nouveau compte uniquement) | **Cause racine identifiée : SCP de l'Organisation**. L'accès réussit dans l'ancien compte (pas de restrictions SCP). Modification SCP requise dans le compte de gestion de l'Organisation |
+| Synchronisation KB (via S3 Access Points) | ⚠️ Limite de métadonnées 2 Ko | La synchronisation KB via S3 Access Points elle-même réussit, mais les métadonnées de fichiers PDF peuvent dépasser la limite de 2 Ko |
 | Synchronisation KB (via bucket S3) | ✅ Terminé | La synchronisation KB des documents avec métadonnées SID a réussi via le chemin de repli bucket S3 |
-| cdk destroy | ✅ Terminé | Les ressources personnalisées S3 Vectors (bucket + index) supprimées normalement. FSx reste en mode de référence FSx existant (par conception) |
+| cdk destroy | ✅ Terminé | Les ressources personnalisées S3 Vectors (bucket + index) supprimées normalement. Le système de fichiers FSx for ONTAP reste en mode de référence à un FSx for ONTAP existant (par conception) |
 
-> **Chemin alternatif** : La vérification E2E via le chemin de repli bucket S3 (bucket S3 → synchronisation KB → S3 Vectors → filtrage SID) est terminée. Comme le filtrage SID est indépendant du type de vector store et de source de données, les résultats de vérification du chemin bucket S3 s'appliquent également au chemin S3 AP.
+> **Chemin alternatif** : La vérification E2E via le chemin de repli bucket S3 (bucket S3 → synchronisation KB → S3 Vectors → filtrage SID) est terminée. Comme le filtrage SID est indépendant du type de vector store et de source de données, les résultats de vérification du chemin bucket S3 s'appliquent également au chemin S3 Access Points.
 
 ### Résultats de vérification de l'export S3 Vectors → OpenSearch Serverless
 
@@ -251,6 +248,33 @@ Leçons de l'export :
 - La collection AOSS reste interrogeable après l'arrêt du pipeline
 - Le max OCU de la collection AOSS est par défaut de 100 (configurable dans la console)
 - La politique de confiance du script d'export (`export-to-opensearch.sh`) utilise uniquement `osis-pipelines.amazonaws.com` (`s3vectors.amazonaws.com` est un principal de service invalide dans IAM)
+
+#### Écran de la console pour l'export
+
+![Écran de configuration de l'export S3 Vectors → OpenSearch Serverless](../screenshots/s3vectors-export-to-opensearch.png)
+
+La console automatise les opérations suivantes :
+- Création de la collection vectorielle OpenSearch Serverless (max OCU : 100)
+- Création du rôle de service IAM (lecture S3 Vectors + écriture AOSS)
+- Création du pipeline OpenSearch Ingestion (y compris le bucket S3 pour la DLQ)
+
+### Ressources créées (exemple)
+
+| Ressource | Pattern d'ARN/ID |
+|-----------|-----------------|
+| Knowledge Base | `<KB_ID>` |
+| Vector Bucket | `arn:aws:s3vectors:<region>:<account>:bucket/<prefix>-vectors` |
+| Vector Index | `arn:aws:s3vectors:<region>:<account>:bucket/<prefix>-vectors/index/bedrock-knowledge-base-default-index` |
+
+### Problèmes découverts et corrigés pendant le déploiement
+
+| # | Problème | Cause | Correction |
+|---|----------|-------|------------|
+| 1 | Pas d'ARN dans la réponse du SDK v3 | Spécification de l'API S3 Vectors | Construire l'ARN à partir du pattern |
+| 2 | Erreur de validation de S3VectorsConfiguration | Exclusivité mutuelle entre indexArn et indexName | Utiliser uniquement indexArn |
+| 3 | Erreur 403 à la création de la KB | Dépendance de la politique IAM | Utiliser des patterns d'ARN explicites |
+| 4 | DeleteIndexCommand not a constructor | Différence de nom de commande dans l'API du SDK | Utiliser CreateIndex/DeleteIndex |
+| 5 | CloudFormation Hook | Hook au niveau de l'Organization | Utiliser --method=direct |
 
 ---
 

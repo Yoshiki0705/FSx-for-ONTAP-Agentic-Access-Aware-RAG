@@ -2,8 +2,6 @@
 
 **🌐 Language:** [日本語](../ui-specification.md) | [English](../en/ui-specification.md) | [한국어](../ko/ui-specification.md) | [简体中文](../zh-CN/ui-specification.md) | [繁體中文](../zh-TW/ui-specification.md) | [Français](../fr/ui-specification.md) | **Deutsch** | [Español](../es/ui-specification.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Gekürzte Übersetzung**: Diese Übersetzung deckt nur einen Teil des japanischen Originals ab. Der vollständige Inhalt steht in der [japanischen Version](../ui-specification.md).
 
 **Created**: 2026-03-26  
 **Audience**: Developers & Operators  
@@ -462,9 +460,27 @@ Response + Citation display
 
 ### Overview
 
-A feature that displays a card grid in the initial state of the chat area (when no user messages exist). In KB mode, 14 purpose-specific cards (document search, summary creation, etc.) are presented, and in Agent mode, 14 workflow cards (financial analysis, project management, presentation creation, etc.) are presented, allowing users to input prompts with a single click.
+Diese Funktion zeigt im Anfangszustand des Chatbereichs (wenn noch keine Nutzernachricht vorhanden ist) ein Kartenraster an. Im KB-Modus werden 14 zweckbezogene Karten (Dokumentsuche, Zusammenfassung usw.) und branchenspezifische Karten gezeigt (21 Branchen × 3 Karten, `INDUSTRY_CARDS`), die sich über die Auswahl „Branche“ oberhalb der Kartenliste umschalten lassen. Im Agent-Modus werden 14 Workflow-Karten (Finanzanalyse, Projektmanagement, Erstellung von Präsentationsunterlagen usw.) angeboten. Nutzer können den Prompt mit einem Klick eingeben.
 
-![KB Mode Card Grid](../screenshots/kb-mode-cards-full.png)
+![KB-Modus Kartenraster](../screenshots/kb-mode-cards-full.png)
+
+Wenn Sie eine Branche wählen, wechselt die Anzeige auf die 3 Karten dieser Branche (Finden, Entwerfen, Prüfen). Die folgenden Bilder wurden auf einem lokalen Entwicklungsserver (`next dev`) mit simulierter Authentifizierung aufgenommen. Sie stammen nicht aus einer bereitgestellten Umgebung, daher werden 0 zugängliche Verzeichnisse angezeigt.
+
+![Branchenauswahl (allgemein)](../screenshots/industry-selector-general-ja.png)
+
+![Branchenkarten (Recht, Japanisch)](../screenshots/industry-cards-legal-ja.png)
+
+![Branchenkarten (Fertigung, Englisch)](../screenshots/industry-cards-manufacturing-en.png)
+
+Diese Bilder wurden in einer bereitgestellten Umgebung (ap-northeast-1, 2026-11-14) mit dem per `demo-data/scripts/load-industry-pack.sh` geladenen Rechtspaket aufgenommen. Wenn ein Demo-Benutzer der Rechtsabteilung über die Karte „Vertragsklauseln extrahieren“ nach der NDA-Vorlage fragt, wird `nda-template-standard.md`, das auf die Rechtsabteilung und Domain Admins beschränkt ist, mit dem Badge „Eingeschränkt“ zitiert.
+
+![Branchenkarten (Recht, bereitgestellte Umgebung)](../screenshots/industry-live-legal-cards-ja.png)
+
+![Antwort und Zitat für den Benutzer der Rechtsabteilung](../screenshots/industry-live-legal-allowed-ja.png)
+
+Stellt ein Demo-Benutzer der Entwicklungsabteilung dieselbe Frage, besteht das Zitat nur aus dem für alle offenen `contract-review-guidelines.md`, und die Antwort lautet, dass die NDA-Vorlage nicht gefunden wurde.
+
+![Antwort und Zitat für den Benutzer der Entwicklungsabteilung](../screenshots/industry-live-legal-denied-ja.png)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -1068,10 +1084,8 @@ function extractFilePath(s3Uri: string, fileName: string): string {
 
 If `access_level` is not set (`metadata.access_level` does not exist), the badge itself is not displayed.
 
-### Data Source
-
-Badge labels are retrieved from the `access_level` field in the `.metadata.json` accompanying documents on S3.
-
+### Datenquelle
+Die Badge-Beschriftungen werden aus dem Feld `access_level` der `.metadata.json` gelesen, die den Dokumenten auf S3 beiliegt.
 ```json
 {
   "metadataAttributes": {
@@ -1080,17 +1094,14 @@ Badge labels are retrieved from the `access_level` field in the `.metadata.json`
   }
 }
 ```
-
-`access_level` is a classification label for documents (for display purposes), and actual access control is performed by SID filtering using `allowed_group_sids`. In other words:
-
-- **`access_level`**: Used for badge display in the UI (visual classification)
-- **`allowed_group_sids`**: Used for server-side SID matching (actual permission control)
-
-The two are independent, and changing `access_level` does not affect access control.
-
-### Label Customization
-
-When adding a new `access_level` value, add a case to the `getAccessLevelLabel()` function in `CitationDisplay.tsx`.
+`access_level` ist eine Klassifizierungsbezeichnung des Dokuments (nur zur Anzeige); die tatsächliche Zugriffskontrolle erfolgt über die SID-Filterung mit `allowed_group_sids`. Die Verwendungszwecke der beiden Felder sind wie folgt:
+| Feld | Verwendungszweck |
+|-----------|------|
+| `access_level` | Wird für die Badge-Anzeige in der UI verwendet (visuelle Klassifizierung) |
+| `allowed_group_sids` | Wird für das serverseitige SID-Matching verwendet (tatsächliche Berechtigungssteuerung) |
+Beide sind unabhängig voneinander; eine Änderung von `access_level` wirkt sich nicht auf die Zugriffskontrolle aus.
+### Anpassung der Beschriftungen
+Wenn Sie einen neuen `access_level`-Wert hinzufügen, ergänzen Sie einen Case in der Funktion `getAccessLevelLabel()` in `CitationDisplay.tsx`.
 
 ```typescript
 // docker/nextjs/src/components/chat/CitationDisplay.tsx
@@ -1593,12 +1604,66 @@ The `/api/auth/callback` route receives the authorization code and performs the 
 
 ### Related Files
 
-| File | Role |
+| Datei | Rolle |
 |------|------|
-| `docker/nextjs/components/login-form.tsx` | Sign-in form (AD button added) |
-| `docker/nextjs/src/app/api/auth/callback/route.ts` | OAuth callback API |
-| `docker/nextjs/src/messages/{locale}.json` | Translation files (`signin` namespace) |
+| `docker/nextjs/src/app/[locale]/signin/page.tsx` | Anmeldeseite (AdSignInSection integriert) |
+| `docker/nextjs/src/app/api/auth/ad-config/route.ts` | API für die AD-Federation-Konfiguration (gibt serverseitige Umgebungsvariablen zurück) |
+| `docker/nextjs/src/app/api/auth/callback/route.ts` | OAuth-Callback-API |
+| `docker/nextjs/src/app/api/auth/signin/route.ts` | Cognito-USER_PASSWORD_AUTH-Anmelde-API |
+| `docker/nextjs/src/messages/{locale}.json` | Übersetzungsdateien (Namespace `signin`) |
 
+
+### Hinweise aus der Bereitstellungsvalidierung (Validierung abgeschlossen am 2026-04-01)
+
+Die folgenden Hinweise zur Implementierung wurden bei der Bereitstellungsvalidierung in einer realen AWS-Umgebung bestätigt.
+
+#### Abruf der AD-Konfiguration über die API
+
+Die für die Anzeige der AD-Anmeldeschaltfläche nötigen Einstellungen (`COGNITO_DOMAIN`, `COGNITO_CLIENT_ID` usw.) werden nicht über die Umgebungsvariablen `NEXT_PUBLIC_*`, sondern über die serverseitige API (`/api/auth/ad-config`) bezogen. In der Lambda-Web-Adapter-Umgebung sind `NEXT_PUBLIC_*` nicht im Client-Bundle enthalten. Daher werden die Einstellungen zur Laufzeit von der API abgerufen.
+
+```typescript
+// AdSignInSection: Konfiguration per useEffect über die API abrufen
+useEffect(() => {
+  fetch('/api/auth/ad-config')
+    .then(res => res.ok ? res.json() : null)
+    .then(data => { if (data?.enabled) setAdConfig(data); })
+    .catch(() => {});
+}, []);
+```
+
+#### Umgebungsvariable CALLBACK_URL für den OAuth-Callback
+
+In der Lambda-Web-Adapter-Umgebung lautet `request.url` `http://0.0.0.0:3000/...`. Deshalb leitet `NextResponse.redirect(new URL("/path", request.url))` auf `0.0.0.0:3000` um. Die Basis-URL wird aus der Umgebungsvariablen `CALLBACK_URL` bezogen, und daraus wird das Umleitungsziel gebildet.
+
+```typescript
+// callback/route.ts
+const baseUrl = CALLBACK_URL
+  ? new URL(CALLBACK_URL).origin
+  : new URL(request.url).origin;
+```
+
+#### USER_PASSWORD_AUTH + SECRET_HASH
+
+Mit `enableAdFederation=true` wird am User Pool Client `generateSecret: true` gesetzt. Deshalb ist auch beim Ablauf USER_PASSWORD_AUTH das Senden von `SECRET_HASH` zwingend. Er wird aus der Umgebungsvariablen `COGNITO_CLIENT_SECRET` per HMAC-SHA256 berechnet.
+
+```typescript
+// signin/route.ts
+const clientSecret = process.env.COGNITO_CLIENT_SECRET;
+if (clientSecret) {
+  secretHash = crypto
+    .createHmac('sha256', clientSecret)
+    .update(username + clientId)
+    .digest('base64');
+}
+```
+
+#### esbuild-Kompilierung der Post-Auth-Trigger-Lambda
+
+Wird die AD-Sync-Lambda (TypeScript) unverändert mit `lambda.Code.fromAsset` bereitgestellt, kann die Node.js-Laufzeit die `.ts`-Datei nicht ausführen, und es tritt der Fehler `Cannot find module 'index'` auf. Entweder werden die esbuild-Bundling-Optionen zu `Code.fromAsset` des CDK hinzugefügt, oder es ist eine Vorkompilierung mit dem folgenden Befehl nötig.
+
+```bash
+npx esbuild index.ts --bundle --platform=node --target=node22 --outfile=index.js --external:@aws-sdk/*
+```
 
 ---
 

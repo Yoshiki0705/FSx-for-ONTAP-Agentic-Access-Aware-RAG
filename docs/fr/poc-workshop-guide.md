@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../poc-workshop-guide.md) | [English](../en/poc-workshop-guide.md) | [한국어](../ko/poc-workshop-guide.md) | [简体中文](../zh-CN/poc-workshop-guide.md) | [繁體中文](../zh-TW/poc-workshop-guide.md) | **Français** | [Deutsch](../de/poc-workshop-guide.md) | [Español](../es/poc-workshop-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../poc-workshop-guide.md) pour le contenu complet.
-
 **Date de création** : 2026-05-21  
 **Statut** : Brouillon  
 **Public cible** : Architectes solutions, ingénieurs partenaires, équipes cloud des utilisateurs
@@ -176,6 +173,55 @@ aws cloudformation describe-stacks \
 
 ---
 
+## 3.5 Wow Moment : reflet en temps réel des changements de permissions (5 minutes)
+
+### Démo : la modification d'un SID dans DynamoDB change immédiatement les résultats de recherche
+
+1. Connectez-vous avec `user@example.com`
+2. Posez la question « Parlez-moi de la feuille de route du projet »
+3. **Résultat attendu** : accès refusé (les documents restricted ne s'affichent pas)
+
+4. **Ajoutez une permission** (dans un autre terminal) :
+```bash
+# Ajouter l'utilisateur au groupe Engineering
+aws dynamodb update-item \
+  --table-name ${USER_ACCESS_TABLE} \
+  --key '{"userId": {"S": "user@example.com"}}' \
+  --update-expression "SET groupSIDs = list_append(groupSIDs, :newSid)" \
+  --expression-attribute-values '{":newSid": {"L": [{"S": "S-1-5-21-0000000000-0000000000-0000000000-1100"}]}}' \
+  --region ap-northeast-1
+```
+
+5. Attendez 5 minutes (expiration du TTL du cache), ou videz manuellement le cache des permissions
+6. Saisissez à nouveau la même question
+7. **Résultat attendu** : les documents Engineering (feuille de route) s'affichent !
+
+> **Point clé** : vous constatez que la modification des permissions sur le serveur de fichiers est reflétée en temps réel dans les résultats de recherche de l'IA.
+
+---
+
+## 3.6 Option : ingestion SFTP avec Transfer Family
+
+> **Prérequis** : réalisable uniquement si le déploiement a été fait avec `enableTransferFamily=true`
+
+### Démo : après l'envoi d'un fichier par SFTP, il devient consultable en quelques minutes
+
+```bash
+# 1. Envoyer le fichier par SFTP
+sftp -i partner-key.pem partner-a@${TRANSFER_FAMILY_ENDPOINT}
+sftp> put new-document.md /uploads/partner-a/
+sftp> exit
+
+# 2. Attendre quelques minutes (KB Auto-Sync détecte la modification du fichier)
+
+# 3. Dans le chat, poser la question « Parlez-moi du contenu de new-document »
+# → le document envoyé apparaît dans les résultats de recherche
+```
+
+> **Point clé** : il suffit à une entreprise partenaire de déposer ses documents par SFTP pour que les métadonnées de permissions soient générées automatiquement et reflétées dans la recherche IA. Cette option convient aux échanges avec des organisations externes qui ne peuvent pas utiliser l'interface Web.
+
+---
+
 ## 4. Revue du guide entreprise (10 minutes)
 
 Présentez les documents suivants aux participants :
@@ -196,7 +242,7 @@ Présentez les documents suivants aux participants :
 npx cdk destroy --all --force
 ```
 
-> **Remarque** : La suppression de FSx for ONTAP prend 10 à 15 minutes. Après la fin de la commande, vérifiez l'état de suppression dans la console AWS.
+> **Remarque** : La suppression d'Amazon FSx for NetApp ONTAP (FSx for ONTAP) prend 10 à 15 minutes. Après la fin de la commande, vérifiez l'état de suppression dans la console AWS.
 
 ### Vérification des coûts
 

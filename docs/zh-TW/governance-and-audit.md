@@ -2,18 +2,19 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | [English](../en/governance-and-audit.md) | [한국어](../ko/governance-and-audit.md) | [简体中文](../zh-CN/governance-and-audit.md) | **繁體中文** | [Français](../fr/governance-and-audit.md) | [Deutsch](../de/governance-and-audit.md) | [Español](../es/governance-and-audit.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 節譯**: 本翻譯僅涵蓋日文原版的一部分。完整內容請參閱[日文版](../governance-and-audit.md)。
-
 **建立日期**: 2026-05-21  
+
 **狀態**: 草案  
-**目標讀者**: 安全長、合規長、公部門/醫療/金融業
+
+**對象**: 資安負責人、合規負責人、公共、醫療與金融領域
 
 ---
 
 ## 概述
 
 本文件整理 Permission-aware RAG 系統的稽核日誌設計、治理框架和負責任 AI 實作指南。目標是使其可解釋：「誰、何時、基於哪些文件、收到了什麼回答。」
+
+> **⚠ 免責聲明**: 本文件是治理設計的參考資訊，不能取代法律或法規上的判斷。關於遵循產業特定法規（FISC、ISMAP、HIPAA 等），請務必諮詢法務、合規部門或專家的判斷。
 
 ---
 
@@ -363,6 +364,53 @@ ORDER BY total_denied DESC;
 
 ---
 
+## 法規要求對照表
+
+> **⚠ 重要**: 本表是技術對應狀況的參考資訊，不保證法律或合規上的適用性。用於受法規管制的工作負載時，請務必進行使用者自身的法務、合規評估。
+
+### 個人資料保護法（日本）
+
+| 要求 | 本系統的技術對應 | 使用者的責任範圍 |
+|------|----------------|---------------|
+| 利用目的的特定與通知 | — | 制定使用條款與隱私權政策 |
+| 安全管理措施 | KMS 加密、VPC 端點、WAF、6 層防禦 | 實施組織面與人員面的安全管理措施 |
+| 存取控制 | SID/UID/GID 過濾、Fail-Closed 設計 | 適當設定並盤點存取權限 |
+| 委託對象管理 | IAM 最小權限、CloudTrail 稽核日誌 | 簽訂委託契約、建立監督體制 |
+| 洩漏通報 | CloudWatch Alarm、SNS 通知 | 建立通報體制、向個人情報保護委員會通報 |
+| 揭露、更正、刪除請求 | — | 建立請求處理流程 |
+
+### 醫療資訊（依 3 省 2 指引的觀點）
+
+| 要求 | 本系統的技術對應 | 使用者的責任範圍 |
+|------|----------------|---------------|
+| 確保資訊機密性 | 權限過濾、加密、VPC 隔離 | 醫療資訊分類、存取權限設計 |
+| 確保資訊完整性 | DynamoDB 稽核日誌、CloudTrail | 建立竄改偵測體制 |
+| 確保資訊可用性 | FSx for ONTAP 自動備份、Multi-AZ（選用） | 制定 DR 計畫、定義 RTO/RPO |
+| 稽核軌跡 | 結構化稽核日誌（JSON）、Athena 分析 | 建立稽核體制、定期檢視 |
+| 外部保存 | AWS 東京區域（日本國內） | 制定院內外部保存規程 |
+
+### 金融（依 FISC 安全對策基準的觀點）
+
+| 要求 | 本系統的技術對應 | 使用者的責任範圍 |
+|------|----------------|---------------|
+| 存取管理 | IAM + Cognito + SID 過濾 | 制定存取管理規程 |
+| 加密 | KMS CMK、TLS 1.2+ | 制定加密金鑰管理規程 |
+| 稽核日誌 | CloudTrail + DynamoDB 稽核表 | 決定日誌保存期間（7 年等） |
+| 障礙對策 | CloudWatch Alarm、自動復原 | 制定 BCP/DR 計畫 |
+| 委託管理 | AWS 共同責任模型 | 制定委託對象管理規程 |
+
+### 公共部門（政府資訊系統的安全要求）
+
+| 要求 | 本系統的技術對應 | 使用者的責任範圍 |
+|------|----------------|---------------|
+| 資訊分級 | 以中繼資料分類（public/confidential/restricted） | 制定資訊分級基準 |
+| 存取控制 | 部門 × 職位的權限過濾 | 設計並核准存取權限 |
+| 稽核 | 結構化日誌、Athena 分析 | 制定稽核計畫、實施定期稽核 |
+| 資料所在地 | AWS 東京區域 | 確認資料所在地要求 |
+| AI 使用 | Guardrails、Responsible AI Statement | 制定 AI 使用指引 |
+
+---
+
 ## 相關文件
 
 | 文件 | 說明 |
@@ -370,4 +418,6 @@ ORDER BY total_denied DESC;
 | [production-readiness-checklist.md](production-readiness-checklist.md) | 生產就緒檢查清單 |
 | [permission-consistency.md](permission-consistency.md) | 權限中繼資料變更一致性模型 |
 | [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | SID 過濾架構 |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | 資料就緒度評估範本 |
+| [threat-model.md](threat-model.md) | 威脅模型 |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | 安全實驗指南 |

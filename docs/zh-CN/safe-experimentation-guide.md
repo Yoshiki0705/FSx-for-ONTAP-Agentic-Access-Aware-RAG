@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../safe-experimentation-guide.md) | [English](../en/safe-experimentation-guide.md) | [한국어](../ko/safe-experimentation-guide.md) | **简体中文** | [繁體中文](../zh-TW/safe-experimentation-guide.md) | [Français](../fr/safe-experimentation-guide.md) | [Deutsch](../de/safe-experimentation-guide.md) | [Español](../es/safe-experimentation-guide.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../safe-experimentation-guide.md)。
-
 **创建日期**: 2026-05-21  
 **状态**: 草案  
 **目标读者**: PoC 用户、开发人员、评估人员
@@ -18,6 +15,51 @@
 ---
 
 ## 安全实验范围
+
+### 安全范围区域图
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                                                                       │
+│  🟢 GREEN ZONE（可自由试错）                                          │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • 使用演示数据进行搜索测试                                      │     │
+│  │ • 通过切换用户确认权限                                          │     │
+│  │ • 尝试 Agent 模式・创建 Agent                                  │     │
+│  │ • UI 自定义（修改 Next.js 源代码）                              │     │
+│  │ • Smart Routing ON/OFF、更改模型选择                           │     │
+│  │ • 更改 CDK 参数 → 重新部署                                     │     │
+│  │ • 添加新的演示文档                                             │     │
+│  │ • 调整 Guardrails 策略                                        │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🟡 YELLOW ZONE（确认检查清单后实施）                                  │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • 导入真实数据（→ 必须填写数据就绪评估模板）                      │     │
+│  │ • 连接客户 IdP（AD/OIDC/LDAP）                                │     │
+│  │ • 启用语音聊天（产生成本: ~$70-100/月）                         │     │
+│  │ • 添加 VPC 端点                                               │     │
+│  │ • 启用 Transfer Family（开始提供合作伙伴访问）                   │     │
+│  │ • 启用 KMS 加密                                               │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+│  🔴 RED ZONE（必须审批 — 不要单独实施）                                │
+│  ┌─────────────────────────────────────────────────────────────┐     │
+│  │ • 直接连接生产 AD                                              │     │
+│  │ • 导入未经 PII 分类的数据                                       │     │
+│  │ • 在未配置审计日志的情况下使用机密数据                            │     │
+│  │ • 允许来自公共互联网的无限制访问                                 │     │
+│  │ • 在生产账户中实施 PoC                                         │     │
+│  │ • 在禁用 Guardrails 的情况下使用机密数据                         │     │
+│  │ • 在未加密的情况下存储机密数据                                   │     │
+│  └─────────────────────────────────────────────────────────────┘     │
+│                                                                       │
+└─────────────────────────────────────────────────────────────────────┘
+判断标准:
+  🟢 → 可直接执行
+  🟡 → 完成数据就绪评估或检查清单确认后执行
+  🔴 → 获得业务负责人 + 安全负责人的批准后执行
+```
 
 ### ✅ 推荐：仅使用演示数据实验
 
@@ -43,7 +85,7 @@
 - [ ] **权限设计验证**：`.metadata.json` 中的 `allowed_group_sids` 已正确配置
 - [ ] **审计日志启用**：CloudWatch Logs / CloudTrail 已启用
 - [ ] **访问限制验证**：WAF / 地理限制 / IP 限制已适当配置
-- [ ] **备份验证**：FSx 自动备份已启用
+- [ ] **备份验证**：FSx for ONTAP 自动备份已启用
 - [ ] **用户通知**：PoC 参与者已被告知数据处理规则
 - [ ] **数据删除流程确认**：PoC 完成后的数据删除流程已确认
 
@@ -135,7 +177,7 @@ aws comprehend detect-pii-entities \
 ### 步骤 2：数据导入
 
 ```bash
-# 将文件放置到 FSx 卷（通过 SMB）
+# 将文件放置到 FSx for ONTAP 卷（通过 SMB）
 # 或使用 S3 bucket 回退路径
 aws s3 cp ./documents/ s3://rag-poc-poc-kb-data-ACCOUNT_ID/ --recursive
 ```
@@ -212,7 +254,7 @@ aws resourcegroupstaggingapi get-resources \
   --tag-filters Key=Project,Values=rag-poc \
   --region ap-northeast-1
 
-# 检查 FSx 文件系统（删除需要时间）
+# 检查 FSx for ONTAP 文件系统（删除需要时间）
 aws fsx describe-file-systems --region ap-northeast-1
 
 # 检查 OpenSearch Serverless 集合
@@ -227,7 +269,7 @@ aws opensearchserverless list-collections --region ap-northeast-1
 
 | 问题 | 原因 | 解决方案 |
 |------|------|----------|
-| 部署超过 40 分钟 | FSx for ONTAP 创建需要时间 | 正常。FSx 创建需要 20–30 分钟 |
+| 部署超过 40 分钟 | FSx for ONTAP 创建需要时间 | 正常。FSx for ONTAP 创建需要 20–30 分钟 |
 | 搜索返回 0 结果 | KB 同步未完成或数据源未配置 | 验证 `StartIngestionJob` 执行 |
 | 所有用户返回相同结果 | SID 数据未注册 | 检查 DynamoDB `user-access` 表 |
 | Fail-Closed 拒绝所有 | DynamoDB 连接错误或无 SID 记录 | 检查 Lambda 日志 |

@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | [English](../en/partner-deployment-patterns.md) | [한국어](../ko/partner-deployment-patterns.md) | **简体中文** | [繁體中文](../zh-TW/partner-deployment-patterns.md) | [Français](../fr/partner-deployment-patterns.md) | [Deutsch](../de/partner-deployment-patterns.md) | [Español](../es/partner-deployment-patterns.md)
 
-<!-- i18n:abridged -->
-> **⚠️ 节译**: 本翻译仅涵盖日文原版的一部分。完整内容请参阅[日文版](../partner-deployment-patterns.md)。
-
 **创建日期**: 2026-05-21  
 **状态**: 草案  
 **目标读者**: 合作伙伴公司、SaaS 提供商、多租户架构师
@@ -83,6 +80,7 @@
 │  │  ┌──────────┐  ┌──────────┐  ┌──────────┐               │    │
 │  │  │ SVM-A    │  │ SVM-B    │  │ SVM-C    │               │    │
 │  │  │(客户 A)  │  │(客户 B)  │  │(客户 C)  │               │    │
+│  │  │          │  │          │  │          │               │    │
 │  │  │ Vol-A1   │  │ Vol-B1   │  │ Vol-C1   │               │    │
 │  │  │ Vol-A2   │  │ Vol-B2   │  │ Vol-C2   │               │    │
 │  │  └──────────┘  └──────────┘  └──────────┘               │    │
@@ -150,7 +148,7 @@
 
 | 隔离级别 | 方法 | 数据隔离强度 | 成本 |
 |----------|------|-------------|------|
-| 文件系统隔离 | 每客户一个 FSx 文件系统 | 最高 | 高 |
+| 文件系统隔离 | 每客户一个 FSx for ONTAP 文件系统 | 最高 | 高 |
 | SVM 隔离 | 1 个文件系统内的 SVM 隔离 | 高 | 中 |
 | 卷隔离 | 1 个 SVM 内的卷隔离 | 中 | 低 |
 | 前缀隔离 | 1 个卷内的目录隔离 | 低 | 最低 |
@@ -196,6 +194,12 @@
 
 ## 使用 CDK 自动化部署
 
+### 合作伙伴接入：Transfer Family SFTP 摄取
+
+当合作伙伴企业无法使用 Web UI 时（律师事务所、审计法人、监管机构等），可以通过 AWS Transfer Family SFTP 服务器投递文档。通过 `enableTransferFamily=true` 启用后，将构建"SFTP 上传 → FSx for ONTAP S3 Access Points → 自动生成权限元数据 → Bedrock KB 自动同步"的管道。
+
+详情请参阅 [README.md 的 Transfer Family 章节](../../README.zh-CN.md)。
+
 ### StackSets 模式（用于模式 A）
 
 ```typescript
@@ -235,7 +239,7 @@ for (const tenant of tenants) {
 | 文件搜索 | 手动浏览共享文件夹，搜索精度低 | AI 在权限范围内呈现最优文档 |
 | 权限管理 | AI 使用时权限边界消失的风险 | 通过权限元数据与用户 SID 的比对维持边界（ACL 变更时需要反映流程） |
 | 知识利用 | 部门间知识孤岛，依赖个人 | 尊重权限的跨组织知识搜索 |
-| 运维开销 | AI 需要数据复制和权限重新配置 | 将 FSx 上的数据直接连接到 AI |
+| 运维开销 | AI 需要数据复制和权限重新配置 | 将 FSx for ONTAP 上的数据直接连接到 AI |
 
 ### PoC 成功标准
 
@@ -261,6 +265,7 @@ for (const tenant of tenants) {
 
 ## 成本估算模板
 
+> **⚠ 成本注记**: 以下估算是基于 2026 年 5 月 ap-northeast-1 区域公开价格的参考值。实际成本因区域、使用量、折扣（Savings Plans / Reserved Instances）和价格调整而异。最新价格请参阅 [AWS Pricing](https://aws.amazon.com/pricing/)。
 ### 月度预估（小规模 PoC）
 
 | 资源 | 配置 | 月度预估 |
@@ -292,10 +297,64 @@ for (const tenant of tenants) {
 
 ---
 
-## 相关文档
+## SFTP 摄取提案场景
 
+### 客户的课题
+
+许多企业在与外部合作伙伴（律师事务所、审计法人、监管机构、交易对象）交换文档时面临课题：
+
+- 合作伙伴无法使用或不愿使用 Web UI 或 AWS 控制台
+- 邮件附件有容量限制和安全风险
+- 将收到的文档手动登记到 KB 的运维负担很高
+- 合作伙伴发送的文档存在被赋予不当权限的风险
+
+### 提案故事
+
+```
+客户: "审计法人每月都会送来报告，我们手动导入系统。
+       想要自动化，但不能让审计法人使用 AWS 控制台。"
+提案: "我们通过 AWS Transfer Family 提供 SFTP 端点。
+       审计法人只需用平时使用的 SFTP 客户端发送文件即可。
+       权限元数据基于管理员设置自动生成，
+       因此审计法人无法操作权限。
+       上传后 5 分钟内即可进行 RAG 检索。"
+```
+
+### 提案要点
+
+| 要点 | 说明 |
+|------|------|
+| **合作伙伴的学习成本** | 零。直接使用现有的 SFTP 客户端（FileZilla、WinSCP） |
+| **安全性** | 通过 IAM Deny 防止覆盖 `.metadata.json`。权限由系统自动赋予 |
+| **运维负担** | 零。上传 → 生成元数据 → KB 摄取全部自动 |
+| **成本** | Transfer Family: ~$0.30/协议/小时 + $0.04/GB 传输 |
+| **导入周期** | 只需 1 个 CDK 参数（`enableTransferFamily=true`）即可启用 |
+
+### 适用行业与具体示例
+
+| 行业 | 合作伙伴 | 文档示例 | 权限设计 |
+|------|---------|---------|---------|
+| 金融 | 审计法人 | 审计报告、内部控制评估 | 仅限财务部 + 审计委员会 |
+| 法务 | 律师事务所 | 合同草案、法律意见书 | 仅限法务部 + 负责案件团队 |
+| 制造 | 供应商 | 质量检验报告、交货单 | 仅限质量管理部 + 采购部 |
+| 医疗 | 检验机构 | 检验结果报告 | 仅限主治医生 + 检验部 |
+| 公共 | 咨询公司 | 政策建议书、调查报告 | 仅限负责部门 |
+
+### 演示场景（5 分钟）
+
+1. 通过 SFTP 上传测试文件
+2. 确认 5 分钟内自动生成 `.metadata.json`
+3. 在 RAG 聊天中提问"上传的文档内容是什么？"
+4. 确认只有拥有权限的用户能得到回答
+5. 确认没有权限的用户得不到回答
+
+---
+
+## 相关文档
 | 文档 | 描述 |
 |------|------|
 | [production-readiness-checklist.md](production-readiness-checklist.md) | 生产就绪检查清单 |
 | [governance-and-audit.md](governance-and-audit.md) | 治理与审计设计 |
-| [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | FSx for ONTAP 容量规划与性能 |
+| [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | FSx for ONTAP 性能设计 |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | 合作伙伴接入指南 |
+| [partner-faq.md](partner-faq.md) | 合作伙伴 FAQ |

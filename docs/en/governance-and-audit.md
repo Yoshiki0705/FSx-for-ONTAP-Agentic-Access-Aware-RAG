@@ -2,7 +2,6 @@
 
 **🌐 Language:** [日本語](../governance-and-audit.md) | **English** | [한국어](../ko/governance-and-audit.md) | [简体中文](../zh-CN/governance-and-audit.md) | [繁體中文](../zh-TW/governance-and-audit.md) | [Français](../fr/governance-and-audit.md) | [Deutsch](../de/governance-and-audit.md) | [Español](../es/governance-and-audit.md)
 
-<!-- i18n:abridged -->
 > **⚠️ Abridged**: This translation covers part of the Japanese original. See the [Japanese version](../governance-and-audit.md) for the complete content.
 
 **Created**: 2026-05-21  
@@ -14,6 +13,8 @@
 ## Overview
 
 This document organizes the audit log design, governance framework, and Responsible AI implementation guidelines for the Permission-aware RAG system. The goal is to make it explainable: "who, when, based on which documents, received what answers."
+
+> **⚠ Disclaimer**: This document is reference material for governance design and does not replace legal or regulatory judgment. For compliance with industry-specific regulations (FISC, ISMAP, HIPAA, etc.), always consult your legal/compliance department or a qualified expert.
 
 ---
 
@@ -363,6 +364,53 @@ Approval flow when access to top-secret data is required:
 
 ---
 
+## Regulatory Requirements Mapping
+
+> **⚠ Important**: This table is reference information on technical coverage and does not guarantee legal or compliance conformity. For regulated workloads, always carry out a legal and compliance assessment specific to your organization.
+
+### Act on the Protection of Personal Information (Japan)
+
+| Requirement | Technical response in this system | User responsibility |
+|------|---------------------|-------------|
+| Specifying and notifying the purpose of use | — | Establish terms of use and a privacy policy |
+| Security management measures | KMS encryption, VPC endpoints, WAF, 6-layer defense | Implement organizational and personnel security management measures |
+| Access control | SID/UID/GID filtering, Fail-Closed design | Configure and review access permissions appropriately |
+| Management of contractors | IAM least privilege, CloudTrail audit logs | Conclude outsourcing contracts and build a supervision structure |
+| Breach reporting | CloudWatch Alarm, SNS notification | Build a reporting structure and report to the Personal Information Protection Commission |
+| Requests for disclosure, correction, and deletion | — | Build a process for handling requests |
+
+### Medical Information (Perspective of the 3 Ministries 2 Guidelines)
+
+| Requirement | Technical response in this system | User responsibility |
+|------|---------------------|-------------|
+| Ensuring confidentiality of information | Permission filtering, encryption, VPC isolation | Classify medical information and design access permissions |
+| Ensuring integrity of information | DynamoDB audit logs, CloudTrail | Build a tamper-detection structure |
+| Ensuring availability of information | Amazon FSx for NetApp ONTAP automatic backups, Multi-AZ (optional) | Draft a DR plan and define RTO/RPO |
+| Audit trail | Structured audit logs (JSON), Athena analysis | Build an audit structure and conduct periodic reviews |
+| External storage | AWS Tokyo Region (in Japan) | Establish in-hospital rules on external storage |
+
+### Finance (Perspective of the FISC Security Guidelines)
+
+| Requirement | Technical response in this system | User responsibility |
+|------|---------------------|-------------|
+| Access management | IAM + Cognito + SID filtering | Establish access management rules |
+| Encryption | KMS CMK, TLS 1.2+ | Establish encryption key management rules |
+| Audit logs | CloudTrail + DynamoDB audit table | Decide the log retention period (e.g., 7 years) |
+| Failure countermeasures | CloudWatch Alarm, automatic recovery | Draft a BCP/DR plan |
+| Outsourcing management | AWS shared responsibility model | Establish rules for managing contractors |
+
+### Public Sector (Security Requirements for Government Information Systems)
+
+| Requirement | Technical response in this system | User responsibility |
+|------|---------------------|-------------|
+| Information classification | Classification by metadata (public/confidential/restricted) | Establish information classification criteria |
+| Access control | Permission filtering by department × position | Design and approve access permissions |
+| Audit | Structured logs, Athena analysis | Draft an audit plan and conduct periodic audits |
+| Data residency | AWS Tokyo Region | Confirm data residency requirements |
+| AI use | Guardrails, Responsible AI Statement | Draft AI usage guidelines |
+
+---
+
 ## Related Documents
 
 | Document | Description |
@@ -370,4 +418,6 @@ Approval flow when access to top-secret data is required:
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Production Readiness Checklist |
 | [permission-consistency.md](permission-consistency.md) | Permission Metadata Consistency Model |
 | [SID-Filtering-Architecture.md](SID-Filtering-Architecture.md) | SID Filtering Architecture |
+| [data-readiness-assessment.md](data-readiness-assessment.md) | Data Readiness Assessment Template |
+| [threat-model.md](threat-model.md) | Threat Model |
 | [safe-experimentation-guide.md](safe-experimentation-guide.md) | Safe Experimentation Guide |

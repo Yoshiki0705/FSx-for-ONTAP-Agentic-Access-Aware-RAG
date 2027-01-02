@@ -67,9 +67,6 @@
     "docs/de/demo-environment-guide.md": [
       "884d87231e"
     ],
-    "docs/de/embedding-server-design.md": [
-      "4ff8820989"
-    ],
     "docs/de/evaluation.md": [
       "22f60d9a54"
     ],
@@ -109,7 +106,9 @@
       "884d87231e"
     ],
     "docs/en/deployment-troubleshooting.md": [
-      "23b815ad59"
+      "23b815ad59",
+      "b150ed7ec0",
+      "cf49d04025"
     ],
     "docs/en/embedding-server-design.md": [
       "35bc33f739"
@@ -121,6 +120,9 @@
       "1ee17bd807",
       "47009c43ab",
       "a8ee0fc3dc"
+    ],
+    "docs/en/fsxn-sizing-and-performance.md": [
+      "a1034ee94d"
     ],
     "docs/en/implementation-overview.md": [
       "0af22b0acf",
@@ -143,13 +145,15 @@
       "27a89ff00d"
     ],
     "docs/en/operations-runbook.md": [
+      "5ec692e538",
       "e9399dbf52"
+    ],
+    "docs/en/partner-deployment-patterns.md": [
+      "4db9cf0c02",
+      "d813cd5b43"
     ],
     "docs/en/permission-consistency.md": [
       "87dd143341"
-    ],
-    "docs/en/prompt-caching-investigation.md": [
-      "aac8483bd6"
     ],
     "docs/en/realtime-transcription-options.md": [
       "d1875f5cd7"
@@ -173,18 +177,14 @@
       "017b395847",
       "0318c34b34"
     ],
+    "docs/en/ui-specification.md": [
+      "31cb866d6a"
+    ],
     "docs/es/demo-environment-guide.md": [
       "884d87231e"
     ],
-    "docs/es/embedding-server-design.md": [
-      "4ff8820989"
-    ],
     "docs/es/evaluation.md": [
       "b46ae3285e"
-    ],
-    "docs/es/implementation-overview.md": [
-      "0af22b0acf",
-      "eb6f505f7d"
     ],
     "docs/evaluation.md": [
       "d80ed99bc6"
@@ -195,14 +195,11 @@
     "docs/fr/architecture-decision-records.md": [
       "3a3fb12ce7"
     ],
-    "docs/fr/embedding-server-design.md": [
-      "4ff8820989"
-    ],
     "docs/fr/evaluation.md": [
       "9f54120fc8"
     ],
     "docs/fr/managed-kb-upgrade-path.md": [
-      "a4299d58d2"
+      "13f24a4ec2"
     ],
     "docs/fr/threat-model.md": [
       "5310689c39",
@@ -219,9 +216,6 @@
       "6da67422cf",
       "e5037d9ce7",
       "eb02e4cce5"
-    ],
-    "docs/ko/embedding-server-design.md": [
-      "4ff8820989"
     ],
     "docs/ko/evaluation.md": [
       "8abefb868a"
@@ -269,17 +263,11 @@
       "356a7106ac",
       "547766c07d"
     ],
-    "docs/zh-CN/embedding-server-design.md": [
-      "4ff8820989"
-    ],
     "docs/zh-CN/evaluation.md": [
       "9a511beed6"
     ],
     "docs/zh-CN/threat-model.md": [
       "12479f7c7b"
-    ],
-    "docs/zh-TW/embedding-server-design.md": [
-      "4ff8820989"
     ],
     "docs/zh-TW/evaluation.md": [
       "15bbacd55c"

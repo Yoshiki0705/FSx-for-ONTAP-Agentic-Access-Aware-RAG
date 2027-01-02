@@ -2,9 +2,6 @@
 
 **🌐 Language:** [日本語](../partner-deployment-patterns.md) | [English](../en/partner-deployment-patterns.md) | [한국어](../ko/partner-deployment-patterns.md) | [简体中文](../zh-CN/partner-deployment-patterns.md) | [繁體中文](../zh-TW/partner-deployment-patterns.md) | **Français** | [Deutsch](../de/partner-deployment-patterns.md) | [Español](../es/partner-deployment-patterns.md)
 
-<!-- i18n:abridged -->
-> **⚠️ Traduction partielle** : cette traduction ne couvre qu'une partie de l'original japonais. Voir la [version japonaise](../partner-deployment-patterns.md) pour le contenu complet.
-
 **Créé le** : 2026-05-21  
 **Statut** : Brouillon  
 **Public cible** : Entreprises partenaires, fournisseurs SaaS, architectes multi-locataires
@@ -13,7 +10,7 @@
 
 ## Aperçu
 
-Ce document organise les modèles d'architecture pour les entreprises partenaires déployant le système RAG sensible aux permissions pour plusieurs clients. Il fournit des directives de conception pour l'isolation des données par client, l'isolation de l'authentification et l'isolation des coûts.
+Ce document organise les modèles d'architecture pour les entreprises partenaires déployant le système RAG sensible aux permissions pour plusieurs clients. Les données sources résident sur Amazon FSx for NetApp ONTAP (« FSx for ONTAP » dans la suite). Il fournit des directives de conception pour l'isolation des données par client, l'isolation de l'authentification et l'isolation des coûts.
 
 ---
 
@@ -82,8 +79,8 @@ Ce document organise les modèles d'architecture pour les entreprises partenaire
 │  │                                                            │    │
 │  │  ┌──────────┐  ┌──────────┐  ┌──────────┐               │    │
 │  │  │ SVM-A    │  │ SVM-B    │  │ SVM-C    │               │    │
-│  │  │(Client   │  │(Client   │  │(Client   │               │    │
-│  │  │ A)       │  │ B)       │  │ C)       │               │    │
+│  │  │ Client A │  │ Client B │  │ Client C │               │    │
+│  │  │          │  │          │  │          │               │    │
 │  │  │ Vol-A1   │  │ Vol-B1   │  │ Vol-C1   │               │    │
 │  │  │ Vol-A2   │  │ Vol-B2   │  │ Vol-C2   │               │    │
 │  │  └──────────┘  └──────────┘  └──────────┘               │    │
@@ -151,7 +148,7 @@ Ce document organise les modèles d'architecture pour les entreprises partenaire
 
 | Niveau d'isolation | Méthode | Force d'isolation des données | Coût |
 |-------------------|---------|-------------------------------|------|
-| Isolation du système de fichiers | Système de fichiers FSx par client | La plus élevée | Élevé |
+| Isolation du système de fichiers | Système de fichiers FSx for ONTAP par client | La plus élevée | Élevé |
 | Isolation SVM | Isolation SVM dans 1 système de fichiers | Élevée | Moyen |
 | Isolation de volume | Isolation de volume dans 1 SVM | Moyenne | Faible |
 | Isolation par préfixe | Isolation de répertoire dans 1 volume | Faible | Le plus faible |
@@ -197,6 +194,12 @@ Ce document organise les modèles d'architecture pour les entreprises partenaire
 
 ## Déploiement automatisé avec CDK
 
+### Onboarding partenaire : ingestion SFTP avec Transfer Family
+
+Lorsque l'entreprise partenaire ne peut pas utiliser l'interface Web (cabinets juridiques, cabinets d'audit, autorités de régulation, etc.), elle peut déposer des documents via un serveur SFTP AWS Transfer Family. Avec `enableTransferFamily=true`, le pipeline suivant est construit : téléversement SFTP → S3 Access Points pour FSx for ONTAP → génération automatique des métadonnées de permission → synchronisation automatique de Bedrock KB.
+
+Pour le détail, voir la [section Transfer Family du README.md](../../README.md).
+
 ### Modèle StackSets (pour le Modèle A)
 
 ```typescript
@@ -236,7 +239,7 @@ for (const tenant of tenants) {
 | Recherche de fichiers | Exploration manuelle des dossiers partagés, faible précision de recherche | L'IA présente les documents optimaux dans le périmètre des permissions |
 | Gestion des permissions | Risque de disparition des frontières de permissions lors de l'utilisation de l'IA | Frontière préservée en confrontant les métadonnées de permission aux SID de l'appelant (les changements d'ACL exigent une procédure de report) |
 | Utilisation des connaissances | Silos de connaissances entre départements, dépendance aux personnes | Recherche de connaissances inter-organisationnelle respectant les permissions |
-| Charge opérationnelle | Copie de données et reconfiguration des permissions nécessaires pour l'IA | Connecter directement les données sur FSx à l'IA |
+| Charge opérationnelle | Copie de données et reconfiguration des permissions nécessaires pour l'IA | Connecter directement les données sur FSx for ONTAP à l'IA |
 
 ### Critères de succès du PoC
 
@@ -261,6 +264,8 @@ for (const tenant of tenants) {
 ---
 
 ## Modèle d'estimation des coûts
+
+> **⚠ Note sur les coûts** : les estimations ci-dessous sont des valeurs de référence fondées sur les tarifs publics de la région ap-northeast-1 en mai 2026. Les coûts réels varient selon la région, l'utilisation, les remises (Savings Plans / Reserved Instances) et les révisions tarifaires. Pour les tarifs les plus récents, voir [AWS Pricing](https://aws.amazon.com/pricing/).
 
 ### Estimation mensuelle (PoC petite échelle)
 
@@ -293,6 +298,64 @@ for (const tenant of tenants) {
 
 ---
 
+## Scénario de proposition : ingestion SFTP
+
+### Problèmes du client
+
+De nombreuses entreprises rencontrent des difficultés pour échanger des documents avec des partenaires externes (cabinets juridiques, cabinets d'audit, organismes de régulation, partenaires commerciaux) :
+
+- Les partenaires ne peuvent pas ou ne veulent pas utiliser une interface Web ou la console AWS
+- Les pièces jointes d'e-mail sont limitées en taille et présentent des risques de sécurité
+- L'enregistrement manuel dans la KB des documents reçus représente une charge opérationnelle élevée
+- Risque que des permissions inappropriées soient attribuées aux documents envoyés par les partenaires
+
+### Scénario de proposition
+
+```
+Client : « Nous recevons chaque mois un rapport de notre cabinet d'audit et nous
+       l'importons manuellement dans le système. Nous voulons automatiser, mais
+       nous ne pouvons pas demander au cabinet d'audit d'utiliser la console AWS. »
+
+Proposition : « Nous fournissons un point de terminaison SFTP avec AWS Transfer Family.
+       Le cabinet d'audit envoie simplement ses fichiers avec le client SFTP
+       qu'il utilise habituellement.
+       Les métadonnées de permission sont générées automatiquement à partir des
+       paramètres de l'administrateur, le cabinet d'audit ne peut donc pas
+       manipuler les permissions.
+       Les documents deviennent interrogeables par RAG dans les 5 minutes
+       suivant le téléversement. »
+```
+
+### Points à souligner lors de la proposition
+
+| Point | Description |
+|-------|-------------|
+| **Coût d'apprentissage du partenaire** | Nul. Les clients SFTP existants (FileZilla, WinSCP) sont utilisés tels quels |
+| **Sécurité** | Le refus IAM (Deny) empêche l'écrasement de `.metadata.json`. Les permissions sont attribuées automatiquement par le système |
+| **Charge opérationnelle** | Nulle. Téléversement → génération des métadonnées → ingestion dans la KB, entièrement automatique |
+| **Coût** | Transfer Family : ~0,30 $/protocole/heure + 0,04 $/Go transféré |
+| **Délai de mise en place** | Activation avec un seul paramètre CDK (`enableTransferFamily=true`) |
+
+### Secteurs concernés et exemples concrets
+
+| Secteur | Partenaire | Exemples de documents | Conception des permissions |
+|---------|-----------|----------------------|---------------------------|
+| Finance | Cabinet d'audit | Rapports d'audit, évaluation du contrôle interne | Service comptabilité + comité d'audit uniquement |
+| Juridique | Cabinet juridique | Projets de contrats, avis juridiques | Service juridique + équipe du dossier concerné uniquement |
+| Industrie manufacturière | Fournisseur | Rapports d'inspection qualité, bons de livraison | Service qualité + service achats uniquement |
+| Santé | Laboratoire d'analyses | Rapports de résultats d'examens | Médecin responsable + service des analyses uniquement |
+| Secteur public | Conseil | Recommandations de politique, rapports d'enquête | Bureau responsable uniquement |
+
+### Scénario de démonstration (5 minutes)
+
+1. Téléverser un fichier de test par SFTP
+2. Vérifier que `.metadata.json` est généré automatiquement dans les 5 minutes
+3. Poser dans le chat RAG la question « Quel est le contenu du document téléversé ? »
+4. Vérifier que seuls les utilisateurs autorisés obtiennent une réponse
+5. Vérifier que les utilisateurs non autorisés n'obtiennent pas de réponse
+
+---
+
 ## Documents associés
 
 | Document | Description |
@@ -300,3 +363,5 @@ for (const tenant of tenants) {
 | [production-readiness-checklist.md](production-readiness-checklist.md) | Liste de vérification pour la mise en production |
 | [governance-and-audit.md](governance-and-audit.md) | Conception de la gouvernance et de l'audit |
 | [fsxn-sizing-and-performance.md](fsxn-sizing-and-performance.md) | Dimensionnement et performance FSx for ONTAP |
+| [transfer-family-partner-onboarding.md](transfer-family-partner-onboarding.md) | Guide d'onboarding des partenaires |
+| [partner-faq.md](partner-faq.md) | FAQ partenaires |
