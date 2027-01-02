@@ -15,7 +15,7 @@ All infrastructure is defined using AWS CDK (TypeScript) and can be deployed at 
 
 ---
 
-## 1. Chatbot Application — Next.js RAG Chatbot on AWS Lambda
+## 1. Chatbot Application: Next.js RAG Chatbot on AWS Lambda
 
 ### Implementation Details
 
@@ -59,7 +59,7 @@ Browser → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.j
 
 ---
 
-## 2. AWS WAF — Protection via IP and Geo Information
+## 2. AWS WAF: Protection via IP and Geo Information
 
 ### Implementation Details
 
@@ -98,7 +98,7 @@ Controlled via `cdk.context.json`:
 
 ---
 
-## 3. IAM Authentication — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. IAM Authentication: Lambda Function URL IAM Auth + CloudFront OAC
 
 ### Implementation Details
 
@@ -164,7 +164,7 @@ The IAM authentication + OAC configuration above is recommended for production u
 
 ---
 
-## 4. Vector Database — S3 Vectors / Amazon OpenSearch Serverless
+## 4. Vector Database: S3 Vectors / Amazon OpenSearch Serverless
 
 ### Implementation Details
 
@@ -228,7 +228,7 @@ AOSS configuration (`vectorStoreType=opensearch-serverless`):
 
 ---
 
-## 5. Embedding Server — FSx for ONTAP CIFS Mount + Vector DB Write
+## 5. Embedding Server: FSx for ONTAP CIFS Mount + Vector DB Write
 
 ### Implementation Details
 
@@ -320,7 +320,7 @@ docker/embed/
 
 ---
 
-## 6. Amazon Titan Text Embeddings — Vectorization Model
+## 6. Amazon Titan Text Embeddings: Vectorization Model
 
 ### Implementation Details
 
@@ -513,7 +513,7 @@ When the reranking model fails or times out (3 seconds), the filtered chunks are
 
 ---
 
-## 8. Agent Mode — Permission-aware Agentic AI on Amazon Bedrock AgentCore
+## 8. Agent Mode: Permission-aware Agentic AI on Amazon Bedrock AgentCore
 
 ### Implementation Details
 
@@ -607,7 +607,7 @@ Preset workflows are placed in AgentModeSidebar:
 
 ---
 
-## 9. Image Analysis RAG — Bedrock Vision API Integration
+## 9. Image Analysis RAG: Bedrock Vision API Integration
 
 ### Implementation Details
 
@@ -659,7 +659,7 @@ Browser (FileReader → Base64 → useState)
 - Image data is not stored in chat history (text messages only)
 - After page reload, "which image was asked about" cannot be restored
 
-### Future Considerations — Image Data Persistence and AgentCore Memory Integration
+### Future Considerations: Image Data Persistence and AgentCore Memory Integration
 
 #### Background
 
@@ -705,7 +705,7 @@ This approach allows images to be stored at low cost in S3, while Vision analysi
 
 ---
 
-## 10. Knowledge Base Connection UI — Agent × KB Management
+## 10. Knowledge Base Connection UI: Agent × KB Management
 
 ### Implementation Details
 
@@ -732,7 +732,7 @@ Three actions added to the existing `/api/bedrock/agent` (no changes to existing
 
 ---
 
-## 11. Smart Routing — Cost-Optimized Model Selection
+## 11. Smart Routing: Cost-Optimized Model Selection
 
 ### Implementation Details
 
@@ -770,7 +770,7 @@ Score < 0.5 → simple, ≥ 0.5 → complex. Confidence = |score - 0.5| × 2.
 ---
 
 
-## 12. Monitoring & Alerts — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. Monitoring & Alerts: CloudWatch Dashboard + SNS Alerts + EventBridge
 
 ### Implementation Details
 
@@ -850,7 +850,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
 ```
 
 ---
-## 13. AgentCore Memory — Conversation Context Maintenance
+## 13. AgentCore Memory: Conversation Context Maintenance
 
 ### Implementation Details
 
@@ -941,7 +941,7 @@ Episodic memory is designed as best-effort. On failure, core functions (chat, ta
 
 ---
 
-## 14. Agent Registry Integration — AWS Agent Registry
+## 14. Agent Registry Integration: AWS Agent Registry
 
 ### Implementation Details
 
@@ -991,7 +991,7 @@ The Registry tab is isolated from the other tabs by a React Error Boundary and a
 
 ---
 
-## 15. Multimodal RAG Search — Amazon Nova Multimodal Embeddings Integration
+## 15. Multimodal RAG Search: Amazon Nova Multimodal Embeddings Integration
 
 ### Implementation Details
 
@@ -1044,7 +1044,7 @@ cdk.context.json                    CDK Deploy Time
 
 ---
 
-## 16. Guardrails Organizational Safeguards — Bedrock Guardrails Extension
+## 16. Guardrails Organizational Safeguards: Bedrock Guardrails Extension
 
 ### Implementation Details
 
@@ -1107,7 +1107,7 @@ When the Guardrails service fails, a Fail-Open strategy is used, giving priority
 
 ---
 
-## 17. Voice Chat (Nova Sonic) — Amazon Nova Sonic Voice Conversation
+## 17. Voice Chat (Nova Sonic): Amazon Nova Sonic Voice Conversation
 
 ### Implementation Details
 
@@ -1146,7 +1146,7 @@ Browser (microphone) → POST /api/voice/stream → Bedrock Converse API (speech
 
 ---
 
-## 18. AgentCore Policy — Agent Behavior Control
+## 18. AgentCore Policy: Agent Behavior Control
 
 ### Implementation Details
 
@@ -1187,7 +1187,7 @@ Before an Agent action → PolicyEvaluationMiddleware → AgentCore Policy API
 
 ---
 
-## 19. FSx for ONTAP Ops Automation — Reducing Operational Effort with Lambda + Step Functions
+## 19. FSx for ONTAP Ops Automation: Reducing Operational Effort with Lambda + Step Functions
 
 ### Overview
 
@@ -1383,7 +1383,7 @@ prompt and narrow the tools to `snapmirror*`.
 | `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | Why this makes operations easier |
 | `automation/fsxn-ops/docs/aws-verification-report.md` | AWS verification report |
 
-## 20. Tools — Translate, Proofread, Diagram, Web Extraction, Image Generation, Use Cases
+## 20. Tools: Translate, Proofread, Diagram, Web Extraction, Image Generation, Use Cases
 
 ### Implementation Details
 
@@ -1430,7 +1430,7 @@ The text model is `TOOLS_MODEL_ID` when set, otherwise the light tier of the mod
 
 ---
 
-## 21. Choosing Models — Determined at Run Time from the Bedrock APIs
+## 21. Choosing Models: Determined at Run Time from the Bedrock APIs
 
 **Summary**: the application code holds no model IDs. Which models exist, how each is called, which is newest and whether it can be used are read from the Region's Bedrock APIs at run time. Model releases and retirements take effect with no code change.
 
@@ -1451,7 +1451,7 @@ The text model is `TOOLS_MODEL_ID` when set, otherwise the light tier of the mod
 
 **Scope**: the selection rules are tested on API responses recorded in ap-northeast-1 on 2026-11-15 (`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`). The application was deployed to ap-northeast-1 on 2026-11-15 and checked through the screens and APIs ([evaluation §3.7](evaluation.md)).
 
-## 22. PWA — Installation and the Offline Page
+## 22. PWA: Installation and the Offline Page
 The web app can be installed to the home screen or the desktop, and shows a page asking the user to check the connection when the network is gone. No setting is needed (always on in production builds).
 | Element | What it does |
 |---|---|

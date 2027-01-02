@@ -206,7 +206,7 @@ Los documentos no permitidos se recuperaron y luego el filtro los excluyó (el n
 
 ### 3.5 Resultados de la verificación del modo Agent (AgentCore Runtime)
 
-**[verified 2026-11-14 / ap-northeast-1]** Se desplegó con `-c enableAgent=true -c enableMultiAgent=true` (`agentBackend=agentcore`, valor predeterminado), se cargó el paquete legal de 3.4 y se verificó el modo Agent. La configuración usa el mismo volumen desechable que 3.3; los agentes se ejecutan en un AgentCore Runtime genérico y la búsqueda pasa por la Lambda `permission-search` detrás de un AgentCore Gateway exclusivo para Agent ([punto 8 de la descripción de la implementación](implementation-overview.md#8-modo-agent--ia-agéntica-con-permisos-sobre-amazon-bedrock-agentcore)). El despliegue de CDK tardó 891 segundos con 6 stacks.
+**[verified 2026-11-14 / ap-northeast-1]** Se desplegó con `-c enableAgent=true -c enableMultiAgent=true` (`agentBackend=agentcore`, valor predeterminado), se cargó el paquete legal de 3.4 y se verificó el modo Agent. La configuración usa el mismo volumen desechable que 3.3; los agentes se ejecutan en un AgentCore Runtime genérico y la búsqueda pasa por la Lambda `permission-search` detrás de un AgentCore Gateway exclusivo para Agent ([punto 8 de la descripción de la implementación](implementation-overview.md#8-modo-agent-ia-agéntica-con-permisos-sobre-amazon-bedrock-agentcore)). El despliegue de CDK tardó 891 segundos con 6 stacks.
 
 | Qué se verificó | Sujeto (grupo) | Resultado |
 |---|---|---|

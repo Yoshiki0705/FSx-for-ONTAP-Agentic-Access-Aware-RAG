@@ -205,7 +205,7 @@ Nicht erlaubte Dokumente wurden abgerufen und anschließend vom Filter entfernt 
 
 ### 3.5 Ergebnisse im Agent-Modus (AgentCore Runtime)
 
-**[verified 2026-11-14 / ap-northeast-1]** Die Bereitstellung erfolgte mit `-c enableAgent=true -c enableMultiAgent=true` (Standard `agentBackend=agentcore`). Das Rechtspaket aus 3.4 wurde geladen und der Agent-Modus geprüft. Der Aufbau entspricht mit demselben Einweg-Volume 3.3: Die Agents laufen auf einer generischen AgentCore Runtime, und die Suche geht über die `permission-search` Lambda hinter einem dedizierten AgentCore Gateway für Agents ([Punkt 8 der Implementierungsübersicht](implementation-overview.md#8-agent-modus--berechtigungsbewusste-agentic-ai-auf-amazon-bedrock-agentcore)). Das CDK-Deployment umfasste 6 Stacks und dauerte 891 Sekunden.
+**[verified 2026-11-14 / ap-northeast-1]** Die Bereitstellung erfolgte mit `-c enableAgent=true -c enableMultiAgent=true` (Standard `agentBackend=agentcore`). Das Rechtspaket aus 3.4 wurde geladen und der Agent-Modus geprüft. Der Aufbau entspricht mit demselben Einweg-Volume 3.3: Die Agents laufen auf einer generischen AgentCore Runtime, und die Suche geht über die `permission-search` Lambda hinter einem dedizierten AgentCore Gateway für Agents ([Punkt 8 der Implementierungsübersicht](implementation-overview.md#8-agent-modus-berechtigungsbewusste-agentic-ai-auf-amazon-bedrock-agentcore)). Das CDK-Deployment umfasste 6 Stacks und dauerte 891 Sekunden.
 
 | Geprüft | Akteur (Gruppenzugehörigkeit) | Ergebnis |
 |---|---|---|

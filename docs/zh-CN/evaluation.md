@@ -205,7 +205,7 @@
 
 ### 3.5 Agent 模式（AgentCore Runtime）的验证结果
 
-**[verified 2026-11-14 / ap-northeast-1]** 使用 `-c enableAgent=true -c enableMultiAgent=true`（默认的 `agentBackend=agentcore`）部署，加载 3.4 的法务包并验证了 Agent 模式。配置与 3.3 相同的一次性卷，Agent 为 1 个通用 AgentCore Runtime，搜索经过 Agent 专用 AgentCore Gateway 后面的 `permission-search` Lambda（[实现概要第 8 项](implementation-overview.md#8-agent-模式--基于-amazon-bedrock-agentcore-的权限感知-agentic-ai)）。CDK 部署为 6 个栈，耗时 891 秒。
+**[verified 2026-11-14 / ap-northeast-1]** 使用 `-c enableAgent=true -c enableMultiAgent=true`（默认的 `agentBackend=agentcore`）部署，加载 3.4 的法务包并验证了 Agent 模式。配置与 3.3 相同的一次性卷，Agent 为 1 个通用 AgentCore Runtime，搜索经过 Agent 专用 AgentCore Gateway 后面的 `permission-search` Lambda（[实现概要第 8 项](implementation-overview.md#8-agent-模式-基于-amazon-bedrock-agentcore-的权限感知-agentic-ai)）。CDK 部署为 6 个栈，耗时 891 秒。
 
 | 验证内容 | 主体（所属组） | 结果 |
 |---|---|---|

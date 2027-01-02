@@ -203,7 +203,7 @@ The documents that were not allowed were retrieved and then removed by the filte
 
 ### 3.5 Results in Agent mode (AgentCore Runtime)
 
-**[verified 2026-11-14 / ap-northeast-1]** The stack was deployed with `-c enableAgent=true -c enableMultiAgent=true` (default `agentBackend=agentcore`), the legal pack from 3.4 was loaded, and Agent mode was checked. The volume is the same kind of disposable volume as 3.3. The agents run on one generic AgentCore Runtime, and search goes through the `permission-search` Lambda behind the agents' own AgentCore Gateway ([Implementation Overview, section 8](implementation-overview.md#8-agent-mode--permission-aware-agentic-ai-on-amazon-bedrock-agentcore)). The CDK deployment of the 6 stacks took 891 seconds.
+**[verified 2026-11-14 / ap-northeast-1]** The stack was deployed with `-c enableAgent=true -c enableMultiAgent=true` (default `agentBackend=agentcore`), the legal pack from 3.4 was loaded, and Agent mode was checked. The volume is the same kind of disposable volume as 3.3. The agents run on one generic AgentCore Runtime, and search goes through the `permission-search` Lambda behind the agents' own AgentCore Gateway ([Implementation Overview, section 8](implementation-overview.md#8-agent-mode-permission-aware-agentic-ai-on-amazon-bedrock-agentcore)). The CDK deployment of the 6 stacks took 891 seconds.
 
 | What was checked | Principal (group) | Result |
 |---|---|---|

@@ -204,7 +204,7 @@ Permission Violation Rate = (비인가 문서 표시 수) / (총 검색 수)
 
 ### 3.5 Agent 모드(AgentCore Runtime) 확인 결과
 
-**[verified 2026-11-14 / ap-northeast-1]** `-c enableAgent=true -c enableMultiAgent=true`(기본값 `agentBackend=agentcore`)로 배포하고, 3.4의 법무 팩을 로드해 Agent 모드를 확인했다. 구성은 3.3과 같은 일회용 볼륨이며, 에이전트는 범용 AgentCore Runtime 1개, 검색은 Agent 전용 AgentCore Gateway 뒤의 `permission-search` Lambda를 거친다([구현 개요 항목 8](implementation-overview.md#8-agent-모드--amazon-bedrock-agentcore-기반-권한-인식-agentic-ai)). CDK 배포는 6개 스택에 891초였다.
+**[verified 2026-11-14 / ap-northeast-1]** `-c enableAgent=true -c enableMultiAgent=true`(기본값 `agentBackend=agentcore`)로 배포하고, 3.4의 법무 팩을 로드해 Agent 모드를 확인했다. 구성은 3.3과 같은 일회용 볼륨이며, 에이전트는 범용 AgentCore Runtime 1개, 검색은 Agent 전용 AgentCore Gateway 뒤의 `permission-search` Lambda를 거친다([구현 개요 항목 8](implementation-overview.md#8-agent-모드-amazon-bedrock-agentcore-기반-권한-인식-agentic-ai)). CDK 배포는 6개 스택에 891초였다.
 
 | 확인한 것 | 주체(소속 그룹) | 결과 |
 |---|---|---|

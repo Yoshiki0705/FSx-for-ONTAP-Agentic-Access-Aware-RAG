@@ -123,14 +123,14 @@ Le filtre ACL basé sur SID de ce projet peut-il être préservé avec le stocka
 
 Selon la [documentation du connector target AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html), Managed KB dispose de deux méthodes de contrôle d'accès.
 
-**(A) Opérateurs `filter` de métadonnées (outil `Retrieve`)**
+#### (A) Opérateurs `filter` de métadonnées (outil `Retrieve`)
 
 `managedSearchConfiguration.filter` prend en charge ces opérateurs (en résumant l'intention de la source) :
 `equals`, `notEquals`, `greaterThan`, `greaterThanOrEquals`, `lessThan`, `lessThanOrEquals`, `in`, `notIn`, `startsWith`, `listContains`, `stringContains`, `andAll`, `orAll`
 
 → **`listContains` pourrait être utilisable pour faire correspondre un SID utilisateur avec `allowed_group_sids` (un tableau)**. Cela pourrait pousser la correspondance côté application actuelle vers la couche de récupération.
 
-**(B) Filtrage de contrôle d'accès via `userContext`**
+#### (B) Filtrage de contrôle d'accès via `userContext`
 
 Selon la documentation, lorsqu'un KB applique un contrôle d'accès par utilisateur/groupe, l'application appelante inclut `userContext` (par ex. `userId`) dans la requête. Le Gateway le transmet au KB, qui applique le filtrage en fonction de `userContext`. Point critique : **le Gateway ne renseigne pas `userContext` à partir de l'identité IAM de l'appelant — l'application doit le fournir explicitement**. Il est également indiqué explicitement que **`userContext` est fourni par l'application, pas par le modèle**.
 
@@ -234,7 +234,7 @@ Confirmez tous les éléments suivants avant une décision de migration.
 
 ## 7. Recommandation
 
-**Verdict actuel : REQUEST CHANGES (migration en attente jusqu'à la fin de la vérification)**
+### Verdict actuel : REQUEST CHANGES (migration en attente jusqu'à la fin de la vérification)
 
 Conditions de levée :
 
@@ -243,7 +243,7 @@ Conditions de levée :
 3. La conception doit maintenir l'étape 4 de défense en profondeur (correspondance ACL finale côté application)
 4. La comparaison des coûts montre l'absence de désavantage vs l'actuel, ou la réduction de la charge opérationnelle l'emporte sur toute augmentation des coûts
 
-**Justification :**
+### Justification
 
 - La réduction de la charge opérationnelle, le Smart Parsing et l'Agentic Retriever de Managed KB offrent une valeur claire pour ce projet (public evidence).
 - Cependant, l'**exigence prioritaire de ce projet est l'application stricte de l'ACL pour le Permission-aware RAG**, et le comportement du filtre SID dans le stockage managé est **non vérifié**.

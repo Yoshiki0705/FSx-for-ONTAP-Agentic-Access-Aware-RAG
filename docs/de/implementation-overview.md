@@ -16,7 +16,7 @@ Die gesamte Infrastruktur ist mit AWS CDK (TypeScript) definiert und kann auf ei
 
 ---
 
-## 1. Chatbot-Anwendung — Next.js RAG Chatbot auf AWS Lambda
+## 1. Chatbot-Anwendung: Next.js RAG Chatbot auf AWS Lambda
 
 ### Implementierungsdetails
 
@@ -60,7 +60,7 @@ Browser → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.j
 
 ---
 
-## 2. AWS WAF — Protection via IP and Geo Information
+## 2. AWS WAF: Protection via IP and Geo Information
 
 ### Implementation Details
 
@@ -99,7 +99,7 @@ Controlled via `cdk.context.json`:
 
 ---
 
-## 3. IAM Authentication — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. IAM Authentication: Lambda Function URL IAM Auth + CloudFront OAC
 
 > Einzelheiten zur Auswahl des Authentifizierungsmodus (E-Mail/Passwort vs. AD Federation vs. OIDC/LDAP Federation), zur automatischen Registrierung von SID/UID/GID der Nutzer und zur AD/OIDC/LDAP-Anbindung finden Sie im [Leitfaden zu Authentifizierung und Benutzerverwaltung](auth-and-user-management.md).
 
@@ -167,7 +167,7 @@ The IAM authentication + OAC configuration above is recommended for production u
 
 ---
 
-## 4. Vector Database — S3 Vectors / Amazon OpenSearch Serverless
+## 4. Vector Database: S3 Vectors / Amazon OpenSearch Serverless
 
 ### Implementation Details
 
@@ -230,7 +230,7 @@ AOSS configuration (`vectorStoreType=opensearch-serverless`):
 
 ---
 
-## 5. Embedding Server — FSx for ONTAP CIFS Mount + Vector DB Write
+## 5. Embedding Server: FSx for ONTAP CIFS Mount + Vector DB Write
 
 ### Implementation Details
 
@@ -322,7 +322,7 @@ docker/embed/
 
 ---
 
-## 6. Amazon Titan Text Embeddings — Vectorization Model
+## 6. Amazon Titan Text Embeddings: Vectorization Model
 
 ### Implementation Details
 
@@ -515,7 +515,7 @@ Bei einem Fehler oder Timeout (3 Sekunden) des Sortiermodells werden die Chunks,
 
 ---
 
-## 8. Agent-Modus — berechtigungsbewusste Agentic AI auf Amazon Bedrock AgentCore
+## 8. Agent-Modus: berechtigungsbewusste Agentic AI auf Amazon Bedrock AgentCore
 
 ### Implementierung
 
@@ -610,7 +610,7 @@ In AgentModeSidebar sind voreingestellte Workflows platziert:
 
 ---
 
-## 9. Image Analysis RAG — Bedrock Vision API Integration
+## 9. Image Analysis RAG: Bedrock Vision API Integration
 
 ### Implementation Details
 
@@ -662,7 +662,7 @@ Browser (FileReader → Base64 → useState)
 - Image data is not stored in chat history (text messages only)
 - After page reload, "which image was asked about" cannot be restored
 
-### Future Considerations — Image Data Persistence and AgentCore Memory Integration
+### Future Considerations: Image Data Persistence and AgentCore Memory Integration
 
 #### Background
 
@@ -708,7 +708,7 @@ This approach allows images to be stored at low cost in S3, while Vision analysi
 
 ---
 
-## 10. Knowledge Base Connection UI — Agent × KB Management
+## 10. Knowledge Base Connection UI: Agent × KB Management
 
 ### Implementation Details
 
@@ -735,7 +735,7 @@ Three actions added to the existing `/api/bedrock/agent` (no changes to existing
 
 ---
 
-## 11. Smart Routing — Cost-Optimized Model Selection
+## 11. Smart Routing: Cost-Optimized Model Selection
 
 ### Implementation Details
 
@@ -772,7 +772,7 @@ Score < 0.5 → simple, ≥ 0.5 → complex. Confidence = |score - 0.5| × 2.
 
 ---
 
-## 12. Monitoring & Alerts — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. Monitoring & Alerts: CloudWatch Dashboard + SNS Alerts + EventBridge
 
 ### Implementation Details
 
@@ -853,7 +853,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
 
 ---
 
-## 13. AgentCore Memory — Conversation Context Maintenance
+## 13. AgentCore Memory: Conversation Context Maintenance
 
 ### Implementation Details
 
@@ -944,7 +944,7 @@ Das episodische Gedächtnis ist als „Best Effort“ ausgelegt. Bei Störungen 
 
 ---
 
-## 14. Agent Registry Integration — Anbindung an AWS Agent Registry
+## 14. Agent Registry Integration: Anbindung an AWS Agent Registry
 ### Implementierung
 Im Agent Directory (`/[locale]/genai/agents`) gibt es den zusätzlichen Tab „Registry“, der die Anbindung an die AWS Agent Registry umsetzt. Der Service wurde am 2026-08-06 von `bedrock-agentcore` in den eigenen Namespace `agent-registry` verschoben, der alte Namespace wurde am 2026-10-30 eingestellt ([Migrationsleitfaden](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-faq.html)). Die Anwendung verwendet ausschließlich den neuen Namespace. Im Unternehmen verwaltete Ressourcen wie Agents, Tools und MCP-Server lassen sich semantisch suchen, ansehen, importieren und veröffentlichen.
 ### Architektur
@@ -977,7 +977,7 @@ Der Registry-Tab ist durch eine React Error Boundary und einen eigenständigen Z
 | `ENABLE_AGENT_REGISTRY` | Flag für die Aktivierung der Registry-Funktion |
 | `AGENT_REGISTRY_REGION` | Zielregion der Registry-API-Verbindung |
 ---
-## 15. Multimodale RAG-Suche — Integration von Amazon Nova Multimodal Embeddings
+## 15. Multimodale RAG-Suche: Integration von Amazon Nova Multimodal Embeddings
 ### Implementierung
 Die Multimodal-Suchfunktion von Amazon Bedrock Knowledge Bases ist integriert und ermöglicht modalitätsübergreifende Suche über Text, Bild, Video und Audio. Durch das Muster der Embedding Model Registry genügt für ein neues Embedding-Modell die Eintragung im Katalog.
 ### Architektur
@@ -1018,7 +1018,7 @@ cdk.context.json                    CDK Deploy Time
 | `BEDROCK_KB_ID_TEXT` | ID der reinen Text-KB (im Dual-Modus) |
 | `BEDROCK_KB_ID_MULTIMODAL` | ID der multimodalen KB (im Dual-Modus) |
 ---
-## 16. Guardrails Organizational Safeguards — Erweiterung von Bedrock Guardrails
+## 16. Guardrails Organizational Safeguards: Erweiterung von Bedrock Guardrails
 ### Implementierung
 Die bestehende Integration von Bedrock Guardrails (Parameter `enableGuardrails`) wurde erweitert. Umgesetzt sind: detaillierte Einstellungen für Stärke der Inhaltsfilter, Topic Policies und PII-Erkennung über den CDK-Parameter `guardrailsConfig`, die Erkennung und Anzeige der Organizational Safeguards von AWS Organizations, die Anzeige eines GuardrailsStatusBadge bei Chat-Antworten, die Integration von Interventionsprotokoll, Metriken und CloudWatch-Dashboard sowie ein GuardrailsAdminPanel für Administratoren.
 ### Architektur
@@ -1067,7 +1067,7 @@ Bei einem Ausfall des Guardrails-Service gilt die Fail-Open-Strategie, die die V
 | `GUARDRAIL_ID` | ID des erstellten Guardrail |
 | `GUARDRAIL_VERSION` | Version des Guardrail |
 ---
-## 17. Sprachchat (Nova Sonic) — Sprachdialog mit Amazon Nova Sonic
+## 17. Sprachchat (Nova Sonic): Sprachdialog mit Amazon Nova Sonic
 ### Implementierung
 Der Sprachdialog mit Amazon Nova Sonic ist implementiert. Die Spracheingabe kommt vom Mikrofon des Browsers und wird mit der Bedrock Converse API von Sprache in Text umgewandelt. Der Text geht in die bestehende RAG-Pipeline (einschließlich Permission Filter), und die Ausgabe erfolgt gleichzeitig als Text und als Sprache.
 ### Architektur (Phase 1: REST-basiert)
@@ -1094,7 +1094,7 @@ Der Sprachdialog mit Amazon Nova Sonic ist implementiert. Die Spracheingabe komm
 | `VOICE_CHAT_ENABLED` | Sprachchat-Funktion aktiviert/deaktiviert |
 | `NOVA_SONIC_MODEL_ID` | Modell-ID von Nova Sonic (`amazon.nova-sonic-v1:0`) |
 ---
-## 18. AgentCore Policy — Steuerung des Agent-Verhaltens
+## 18. AgentCore Policy: Steuerung des Agent-Verhaltens
 ### Implementierung
 Die Steuerung des Agent-Verhaltens über AgentCore Policy ist implementiert. Richtlinien werden in natürlicher Sprache definiert und beschränken den Zugriff des Agents auf Tools, APIs und MCP-Server in Echtzeit. In der GA-Version wurde die Architektur auf Policy Engine + Gateway umgestellt.
 ### Architektur
@@ -1123,7 +1123,7 @@ Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Poli
 | `AGENT_POLICY_ENABLED` | AgentCore-Policy-Funktion aktiviert/deaktiviert |
 | `POLICY_FAILURE_MODE` | Verhaltensmodus bei fehlgeschlagener Richtlinienauswertung |
 ---
-## 19. FSx for ONTAP Betriebsautomatisierung — Lambda + Step Functions
+## 19. FSx for ONTAP Betriebsautomatisierung: Lambda + Step Functions
 ### Übersicht
 Eigenständige Automatisierungssuite für FSx for NetApp ONTAP-Operationen mit Lambda + Step Functions. Keine ereignisgesteuerte Abhängigkeit — gesteuert über EventBridge Scheduler (periodisch) oder App-gesteuert. Kein NFS-Mount von Lambda — alle Operationen über ONTAP REST API / FSx API.
 ### Architektur
@@ -1271,7 +1271,7 @@ auf `snapmirror*` eingeschränkt werden.
 | `automation/fsxn-ops/cfn/fsxn-ops-stack.yaml` | Integriertes CFn-Template |
 | `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | Warum dies den Betrieb erleichtert |
 | `automation/fsxn-ops/docs/aws-verification-report.md` | AWS-Verifizierungsbericht |
-## 20. Tools — Übersetzung, Korrektur, Diagrammerzeugung, Web-Extraktion, Bilderzeugung, Anwendungsfälle
+## 20. Tools: Übersetzung, Korrektur, Diagrammerzeugung, Web-Extraktion, Bilderzeugung, Anwendungsfälle
 ### Implementierung
 Unter `/genai/tools` stehen Werkzeuge bereit, die auch ohne Dokumentengrundlage arbeiten. Sie sind über die Kategorie „Tools“ in der Kartenübersicht des KB-Modus und über die obere Navigation erreichbar.
 | Tool | Inhalt | Eingabe |
@@ -1306,7 +1306,7 @@ Das Textmodell ist `TOOLS_MODEL_ID`, wenn gesetzt, sonst die leichte Stufe des M
 | `docker/nextjs/src/components/tools/` | Oberfläche (`ToolsWorkspace.tsx`) und Mermaid-Darstellung (`MermaidView.tsx`, securityLevel `strict`) |
 | `lib/stacks/demo/demo-webapp-stack.ts` | Tabelle und gemeinsamer Index für Anwendungsfälle, Umgebungsvariablen, IAM |
 ---
-## 21. Modellauswahl — Modelle zur Laufzeit aus der Bedrock-API bestimmen
+## 21. Modellauswahl: Modelle zur Laufzeit aus der Bedrock-API bestimmen
 **Ergebnis**: Der Anwendungscode enthält keine Modell-IDs. Welche Modelle es gibt, wie sie aufgerufen werden, welches neuer ist und ob es nutzbar ist, wird zur Laufzeit aus der Bedrock-API der jeweiligen Region bestimmt. Neue Modelle und das Abkündigen alter Modelle wirken ohne Codeänderung.
 | Entscheidung | Informationsquelle |
 |---|---|
@@ -1322,7 +1322,7 @@ Das Textmodell ist `TOOLS_MODEL_ID`, wenn gesetzt, sonst die leichte Stufe des M
 - **Cache**: 1 Stunde (`MODEL_CATALOG_TTL_SECONDS`). Schlägt die Aktualisierung fehl, wird das vorherige Ergebnis verwendet
 - **Manuell festgelegt**: Nur die Familie der Stufen und Modelle, deren Wert beim Deployment nötig ist (Anfangsmodell von Bedrock Agents (Classic), Anfangseinstellung von AgentCore Optimization, Embedding-Modell, Bildmodell). `make model-ids` schlägt fehl, wenn an anderer Stelle eine Modell-ID steht
 **Umfang**: Die Auswahlregeln werden mit der am 2026-11-15 in ap-northeast-1 aufgezeichneten API-Antwort getestet (`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`). Am 2026-11-15 wurde nach ap-northeast-1 deployt und über Oberfläche und API geprüft ([Evaluation §3.7](evaluation.md)).
-## 22. PWA — Installation und Offline-Seite
+## 22. PWA: Installation und Offline-Seite
 Die Web-App lässt sich auf dem Startbildschirm oder am PC installieren. Bei unterbrochenem Netzwerk erscheint eine Seite mit dem Hinweis, die Verbindung zu prüfen. Eine Konfiguration ist nicht nötig (im Produktions-Build immer aktiv).
 | Element | Inhalt |
 |---|---|

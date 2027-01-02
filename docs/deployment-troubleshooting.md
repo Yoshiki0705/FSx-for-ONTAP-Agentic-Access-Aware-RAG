@@ -6,6 +6,8 @@
 
 ## 1. CloudFormation Guard Hook によるデプロイブロック
 
+別プロジェクトが登録した CloudFormation Guard Hook `FSxNS3AP::Guard::Hook` がアカウントで有効だと、`cdk deploy` は作成する全リソースで失敗します。
+
 ### 症状
 
 `cdk deploy` 実行時に全リソース作成が以下のエラーで失敗する:
@@ -20,6 +22,8 @@ Reason: ruleLocation contains invalid extension type"
 別プロジェクト（FSx for ONTAP S3 Access Point 検証等）で登録された CloudFormation Guard Hook `FSxNS3AP::Guard::Hook` がアカウント内でアクティブになっている。このフックは全 CloudFormation リソース作成に対して評価が実行されるが、ルール定義に問題があるため全リソースをブロックする。
 
 ### 解決方法
+
+デプロイの前に Guard Hook を無効化し、他のプロジェクトが必要とするなら、完了後に再び有効化します。
 
 #### デプロイ前: Guard Hook を無効化
 
@@ -63,6 +67,8 @@ aws cloudformation list-types \
 
 ## 2. Smart Routing Auto Mode の動作仕様
 
+Smart Routing が ON でも、モデルを手動で選んでいる間は自動ルーティングは行われません。
+
 ### 概要
 
 Smart Routing の自動モード（Auto Mode）は、ユーザーが明示的に「⚡自動」ボタンをクリックした場合にのみ有効になります。
@@ -92,6 +98,8 @@ Smart Routing の自動モード（Auto Mode）は、ユーザーが明示的に
 
 ## 3. Full-Context 分類の発動条件
 
+`full-context` は、クエリにドキュメント分析のキーワードがあり、かつコンテキストが 4000 文字を超えるときだけ選ばれます。
+
 ### 概要
 
 3層ルーティングの `full-context` 分類は、以下の **両方の条件** を同時に満たす場合にのみ発動します:
@@ -102,6 +110,8 @@ Smart Routing の自動モード（Auto Mode）は、ユーザーが明示的に
 2. **コンテキストサイズ > 4000文字**: RAG検索結果等のコンテキストが4000文字を超えている
 
 ### ドキュメント分析意図キーワード
+
+キーワードは日本語 8 語句と英語 7 語句で、クエリにそのいずれかが含まれているかを見ます。
 
 #### 日本語
 - この文書を要約
@@ -146,6 +156,8 @@ Smart Routing の自動モード（Auto Mode）は、ユーザーが明示的に
 
 ## 4. GPT-5.5 可用性エラー
 
+GPT-5.5 はリージョンによって使えるかどうかが異なり、使えない場合は ModelSelector がインラインエラーを表示します。
+
 ### 症状
 
 ModelSelector で GPT-5.5 を選択した際にインラインエラーが表示される。
@@ -167,6 +179,8 @@ GPT-5.5 はリージョンによって利用可能性が異なります。選択
 ---
 
 ## 5. CloudWatch メトリクスが表示されない
+
+Smart Routing のメトリクスは、Lambda の CloudWatch Logs に出力された EMF から自動で抽出されます。
 
 ### 確認事項
 
@@ -238,6 +252,8 @@ aws cloudformation activate-type \
 
 ## 8. S3 Access Point 作成 CLI 構文
 
+FSx for ONTAP の S3 Access Point を CLI で作るには、`--type ONTAP` と、JSON 文字列の `--ontap-configuration` が必要です。
+
 ### 概要
 
 FSx for ONTAP の S3 Access Point を CLI で作成する際、正しい構文を使用する必要があります。`--generate-cli-skeleton` で正確なフォーマットを確認できます。
@@ -295,6 +311,8 @@ aws fsx describe-s3-access-point-attachments \
 
 ## 9. Bedrock KB Data Source と S3 Access Point Alias
 
+Bedrock Knowledge Base の `CreateDataSource` は S3 Access Point の ARN を受け付けないため、alias を標準のバケット ARN 形式で渡します。
+
 ### 概要
 
 Bedrock Knowledge Base の `CreateDataSource` API は S3 Access Point ARN を直接受け付けません。代わりに、S3 AP の **alias** を標準的なバケット ARN 形式で指定する必要があります。
@@ -350,6 +368,8 @@ aws bedrock-agent list-data-sources \
 
 ## 10. Lambda invoke エンコーディング問題（macOS）
 
+macOS の zsh で `aws lambda invoke` に `--payload` をインラインで渡すと、不正な文字が混入してエンコーディングエラーになることがあります。
+
 ### 症状
 
 macOS/zsh 環境で `aws lambda invoke` に `--payload` をインラインで指定すると、エンコーディングエラーが発生する（文字 '²' 等の不正文字が混入）。
@@ -395,6 +415,8 @@ aws lambda invoke \
 ---
 
 ## 11. KB Auto-Sync 検証コマンド
+
+KB Auto-Sync は、Lambda、DynamoDB のインベントリ、インジェスションジョブ、EventBridge Scheduler、CloudWatch のメトリクスとアラームを、構成要素ごとに確認します。
 
 ### Lambda 手動実行
 
@@ -491,6 +513,8 @@ aws cloudwatch describe-alarms \
 
 ## 12. Capacity Guardrails デプロイ手順
 
+Capacity Guardrails のテンプレートは Lambda のコードを `ZipFile` のプレースホルダーで持つため、CloudFormation のデプロイの後に、実際のコードを別にデプロイします。
+
 ### CloudFormation デプロイ
 
 ```bash
@@ -538,6 +562,8 @@ aws lambda get-function \
 ```
 
 ### 検証コマンド
+
+確認するのは、DynamoDB テーブル、CloudWatch Dashboard、Lambda の手動実行、CloudWatch メトリクスの 4 つです。
 
 #### DynamoDB テーブル確認
 
@@ -630,6 +656,8 @@ DynamoDB Gateway Endpoint は Lambda サブネットのルートテーブルに�
 
 ## 13. Transfer Family StructuredLogDestinations EarlyValidation エラー
 
+`AWS::Transfer::Server` の `StructuredLogDestinations` に CloudWatch Logs の ARN と `:*` を指定すると、ChangeSet の作成段階でリジェクトされます。
+
 ### 症状
 
 `cdk deploy` 実行時に ChangeSet 作成段階で以下のエラーが発生する:
@@ -673,6 +701,8 @@ const server = new transfer.CfnServer(this, 'Server', {
 ---
 
 ## 14. Transfer Family HomeDirectoryMappings Target フォーマット
+
+`Target` の末尾に `/` があると、`Target in mapping has a trailing '/'` のエラーになります。
 
 ### 正しいフォーマット
 
@@ -738,6 +768,8 @@ const user = new transfer.CfnUser(this, 'User', {
 ---
 
 ## 15. Transfer Family デプロイ検証コマンド
+
+Transfer Family のデプロイは、サーバー、SFTP ユーザー、Ingestion Trigger Lambda、DynamoDB、EventBridge Scheduler、SFTP 接続、CloudWatch メトリクスの順に確認します。
 
 ### サーバー状態確認
 
@@ -862,6 +894,8 @@ aws cloudwatch get-metric-statistics \
 
 ## 16. Docker イメージ OCI 形式 vs Lambda Docker V2 要件
 
+CodeBuild Standard 7.0 と、BuildKit が有効なローカルの Docker は、既定で OCI Image Index 形式のマニフェストを作ります。この形式のイメージで更新した Lambda 関数は、起動に失敗しました。
+
 ### 症状
 
 Lambda 関数の Docker イメージ更新後、以下のエラーで関数が起動しない:
@@ -930,6 +964,8 @@ docker manifest inspect ${ECR_URI}:${IMAGE_TAG} | jq '.mediaType'
 
 ## 17. CDK イメージタグキャッシュ問題
 
+`latest` タグが OCI Index を指していると、CDK が比較するダイジェストがイメージのマニフェストと異なるため、`cdk deploy` は Lambda のイメージを更新しませんでした。
+
 ### 症状
 
 ECR に新しい Docker イメージをプッシュしたが、`cdk deploy` で Lambda 関数のイメージが更新されない。
@@ -972,11 +1008,15 @@ aws ecr list-images \
 
 ## 18. VoiceButton が表示されない
 
+マイクボタンが出ない原因は、ページ統合、マイク権限の状態、ビルド時の環境変数の 3 つです。
+
 ### 症状
 
 音声チャット機能を有効化（`NEXT_PUBLIC_VOICE_CHAT_ENABLED=true`）しているが、チャット画面にマイクボタンが表示されない。
 
 ### 原因パターン
+
+パターン A は `genai/page.tsx`、B は `useVoiceCapability`、C は Docker ビルドの `--build-arg` に原因があります。
 
 #### パターン A: ページ統合の問題
 
@@ -1029,6 +1069,8 @@ aws lambda get-function-configuration \
 ---
 
 ## 19. AgentCore Runtime CloudFormation 制限
+
+2026 年 6 月時点で、AgentCore Runtime と KVS の SignalingChannelPolicy は CloudFormation のリソースタイプとして未サポートです。
 
 ### 症状
 
@@ -1099,6 +1141,8 @@ new cdk.CfnOutput(this, 'VpcSubnetIds', { value: vpc.privateSubnets.map(s => s.s
 
 ## 20. Docker Layer Cache によるソース変更未反映（2026-06-08 知見）
 
+`docker buildx build` が古いソースを含むレイヤーのキャッシュを再利用すると、再デプロイしても動作が変わりません。
+
 ### 症状
 
 ソースコード（`docker/nextjs/src/` 配下）を変更してリビルド・デプロイしたが、動作が変わらない。Lambda の環境変数やイメージ URI は更新されているのに、実行時の挙動が古いコードのまま。
@@ -1142,6 +1186,8 @@ docker buildx build --platform linux/amd64 \
 
 ## 21. SID Filter のカンマ区切りフォーマット問題（2026-06-08 修正済み）
 
+Bedrock Knowledge Base が `allowed_group_sids` をカンマ区切りの 1 つの文字列で返すと、修正前の `parseDocumentSIDs()` は文字列全体を 1 つの SID として扱い、すべての文書を除外していました。
+
 ### 症状
 
 Permission-aware RAG で検索すると、メタデータが付与されているドキュメントでも「アクセス不可」として除外され、空の回答が返る。
@@ -1173,7 +1219,7 @@ if (raw.includes(',')) {
 
 ### 修正コミット
 
-- `578435b` — `fix: SID filter — support comma-separated allowed_group_sids format`
+修正はコミット `578435b`（`fix: SID filter — support comma-separated allowed_group_sids format`）です。
 
 ### テスト
 
@@ -1190,6 +1236,8 @@ if (raw.includes(',')) {
 ---
 
 ## 22. S3 Vectors Filterable Metadata 2048 Bytes 制限（2026-06-08 発見）
+
+S3 Vectors は 1 チャンクに付けられる filterable metadata の合計を 2048 bytes に制限し、超えた文書は ingestion に失敗しますが、ジョブは `COMPLETE` になります。
 
 ### 症状
 
@@ -1218,6 +1266,8 @@ Amazon S3 Vectors は、各チャンクに付与できる **filterable metadata 
 - ingestion ジョブ自体は `COMPLETE` になるため、気づきにくい
 
 ### 解決方法
+
+対処は、メタデータのサイズを減らす方法 A と、`vectorStoreType` を `opensearch-serverless` に変える方法 B の 2 つです。
 
 #### 方法 A: メタデータサイズの削減
 
@@ -1289,6 +1339,8 @@ aws bedrock-agent get-ingestion-job \
 ---
 
 ## 23. Bedrock Agent foundationModel と Inference Profile（2026-07-19 更新）
+
+`claude-3-haiku-20240307` は LEGACY 化し、30 日使わないとブロックされます。ap-northeast-1 では on-demand に対応しないモデルもあります。
 
 ### 症状
 
@@ -1418,6 +1470,8 @@ mistral.mistral-large-3-675b-instruct  # 高精度
 
 ## 24. Agent Alias ルーティング更新（create_agent_version 不要のワークアラウンド）
 
+Agent の `foundationModel` を API で更新した後も、Alias 経由で呼び出すと旧モデルで実行されます。
+
 ### 症状
 
 Agent の `foundationModel` を API で更新後、Alias 経由で呼び出すと旧モデルで実行される。`create_agent_version` API が boto3/AWS CLI で利用不可。
@@ -1475,6 +1529,8 @@ print(updated['agentAlias']['routingConfiguration'])
 
 ## 25. CDK synth が古いコンパイル結果を使用する問題
 
+`.ts` を修正しても `cdk synth` が古い値を出力するのは、古いコンパイル結果が使われているためです。
+
 ### 症状
 
 `.ts` ファイルを修正して `cdk synth` を実行しても、テンプレートに古い値が出力される。
@@ -1504,6 +1560,8 @@ grep "FoundationModel" cdk.out/<stack-name>.template.json | sort -u
 ---
 
 ## 26. S3 Access Point が AD-joined SVM で FAILED になる（2026-07-19 検証済み）
+
+AD 参加済みの SVM で S3 Access Point を作ると、Lifecycle が `CREATING` から `FAILED` に変わります。
 
 ### 症状
 
@@ -1559,6 +1617,8 @@ aws fsx describe-storage-virtual-machines \
 ---
 
 ## 27. cdk-nag AwsSolutions エラーでデプロイが止まる（2026-07-19 知見）
+
+`npx cdk deploy --all` が `Found errors` で停止すると、CloudFormation の changeset は作られません。
 
 ### 症状
 

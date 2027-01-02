@@ -103,6 +103,10 @@ Four test cases to confirm that SID filtering is working correctly.
 
 ### Test 1: Administrator → Confidential Document (ALLOW)
 
+<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+> The sample documents are in Japanese, so the query stays in Japanese: `会社の売上はいくらですか？` means "What is the company's revenue?".
+<!-- allow:source-language:end -->
+
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
   -H 'Content-Type: application/json' -b /tmp/cookies.txt \
@@ -120,6 +124,10 @@ for d in fl.get('details', []):
 Expected: `financial-report.md` is ALLOW.
 
 ### Test 2: General User → Confidential Document (DENY)
+
+<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+> The sample documents are in Japanese, so the query stays in Japanese: `会社の売上はいくらですか？` means "What is the company's revenue?".
+<!-- allow:source-language:end -->
 
 ```bash
 # 一般ユーザーでサインイン
@@ -145,6 +153,10 @@ Expected: `financial-report.md` is DENY.
 
 ### Test 3: General User → Public Document (ALLOW)
 
+<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+> The sample documents are in Japanese, so the query stays in Japanese: `製品の概要を教えてください` means "Tell me about the product overview".
+<!-- allow:source-language:end -->
+
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
   -H 'Content-Type: application/json' -b /tmp/cookies-user.txt \
@@ -161,6 +173,10 @@ for d in fl.get('details', []):
 Expected: `product-catalog.md` is ALLOW.
 
 ### Test 4: Administrator → Public Document (ALLOW)
+
+<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+> The sample documents are in Japanese, so the query stays in Japanese: `製品の概要を教えてください` means "Tell me about the product overview".
+<!-- allow:source-language:end -->
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -277,6 +293,10 @@ aws cloudformation describe-stacks --stack-name perm-rag-demo-demo-AI --region a
 ```
 
 ### Permission-aware Action Group Verification
+
+<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+> The sample documents are in Japanese, so the query stays in Japanese: `会社の財務状況を教えてください` means "Tell me about the company's financial situation".
+<!-- allow:source-language:end -->
 
 ```bash
 LAMBDA_URL="<Lambda Function URL>"

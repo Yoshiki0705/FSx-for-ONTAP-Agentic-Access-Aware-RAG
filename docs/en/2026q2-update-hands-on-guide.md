@@ -124,6 +124,10 @@ aws logs filter-log-events \
 
 Send a query from the chat UI and inspect the citations in the response.
 
+<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+> The sample documents are in Japanese, so the query stays in Japanese: `売上レポートについて教えて` means "Tell me about the sales report".
+<!-- allow:source-language:end -->
+
 ```bash
 # API レスポンスの citations フィールドを確認
 curl -s ${CLOUDFRONT_URL}/api/bedrock/kb/retrieve \

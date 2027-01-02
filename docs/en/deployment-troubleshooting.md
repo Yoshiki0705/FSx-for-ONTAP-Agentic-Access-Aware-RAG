@@ -8,6 +8,8 @@ This document covers known issues and their solutions when deploying to AWS envi
 
 ## 1. Deployment Blocked by CloudFormation Guard Hook
 
+A CloudFormation Guard Hook `FSxNS3AP::Guard::Hook` registered by another project and active in the account makes `cdk deploy` fail on every resource it creates.
+
 ### Symptoms
 
 All resource creation fails with the following error during `cdk deploy`:
@@ -22,6 +24,8 @@ Reason: ruleLocation contains invalid extension type"
 A CloudFormation Guard Hook `FSxNS3AP::Guard::Hook` registered by another project (e.g., FSx for ONTAP S3 Access Point validation) is active in the account. This hook evaluates all CloudFormation resource creation, but due to issues in its rule definition, it blocks all resources.
 
 ### Solution
+
+Deactivate the Guard Hook before deploying and, if another project needs it, reactivate it afterwards.
 
 #### Before Deployment: Deactivate the Guard Hook
 
@@ -65,6 +69,8 @@ aws cloudformation list-types \
 
 ## 2. Smart Routing Auto Mode Behavior
 
+While a model is selected by hand, Smart Routing does not route automatically even when it is ON.
+
 ### Overview
 
 Smart Routing's Auto Mode is only enabled when the user explicitly clicks the "⚡Auto" button.
@@ -94,6 +100,8 @@ Smart Routing's Auto Mode is only enabled when the user explicitly clicks the "�
 
 ## 3. Full-Context Classification Trigger Conditions
 
+`full-context` is chosen only when the query contains a document-analysis keyword and the context is longer than 4000 characters.
+
 ### Overview
 
 The 3-tier routing's `full-context` classification is triggered only when **both conditions** are met simultaneously:
@@ -104,6 +112,8 @@ The 3-tier routing's `full-context` classification is triggered only when **both
 2. **Context size > 4000 characters**: Context from RAG search results exceeds 4000 characters
 
 ### Document Analysis Intent Keywords
+
+The keywords are 8 Japanese phrases and 7 English phrases; the query must contain one of them.
 
 #### Japanese
 <!-- allow:source-language:start --> <!-- literal Japanese queries that trigger full-context routing -->
@@ -150,6 +160,8 @@ In the current implementation, `routeQuery()` is called **before** RAG search, s
 
 ## 4. GPT-5.5 Availability Error
 
+GPT-5.5 is available in some Regions and not in others; where it is not, ModelSelector shows an inline error.
+
 ### Symptoms
 
 An inline error is displayed when selecting GPT-5.5 in the ModelSelector.
@@ -171,6 +183,8 @@ GPT-5.5 availability varies by region. When selected, `ModelAccessVerifier` veri
 ---
 
 ## 5. CloudWatch Metrics Not Displaying
+
+Smart Routing metrics are extracted automatically from the EMF output in the Lambda function's CloudWatch Logs.
 
 ### Verification Items
 
@@ -242,6 +256,8 @@ aws cloudformation activate-type \
 
 ## 8. S3 Access Point Creation CLI Syntax
 
+Creating an FSx for ONTAP S3 Access Point from the CLI needs `--type ONTAP` and `--ontap-configuration` as a JSON string.
+
 ### Overview
 
 When creating FSx for ONTAP S3 Access Points via CLI, the correct syntax must be used. Use `--generate-cli-skeleton` to verify the exact format.
@@ -299,6 +315,8 @@ aws fsx describe-s3-access-point-attachments \
 
 ## 9. Bedrock KB Data Source and S3 Access Point Alias
 
+The Bedrock Knowledge Base `CreateDataSource` API does not accept an S3 Access Point ARN, so pass the alias in the standard bucket ARN form.
+
 ### Overview
 
 The Bedrock Knowledge Base `CreateDataSource` API does not accept S3 Access Point ARNs directly. Instead, you must specify the S3 AP **alias** in standard bucket ARN format.
@@ -354,6 +372,8 @@ aws bedrock-agent list-data-sources \
 
 ## 10. Lambda invoke Encoding Issue (macOS)
 
+On macOS with zsh, passing `--payload` inline to `aws lambda invoke` can inject invalid characters and cause an encoding error.
+
 ### Symptoms
 
 When specifying `--payload` inline with `aws lambda invoke` in a macOS/zsh environment, encoding errors occur (invalid characters like '²' are injected).
@@ -399,6 +419,8 @@ aws lambda invoke \
 ---
 
 ## 11. KB Auto-Sync Verification Commands
+
+Check KB Auto-Sync component by component: the Lambda function, the DynamoDB inventory, the ingestion job, EventBridge Scheduler, and the CloudWatch metrics and alarm.
 
 ### Manual Lambda Execution
 
@@ -496,6 +518,8 @@ aws cloudwatch describe-alarms \
 
 ## 12. Capacity Guardrails Deployment Procedure
 
+The Capacity Guardrails template carries the Lambda code as a `ZipFile` placeholder, so deploy the real code separately after the CloudFormation deployment.
+
 ### CloudFormation Deployment
 
 ```bash
@@ -543,6 +567,8 @@ aws lambda get-function \
 ```
 
 ### Verification Commands
+
+Verify four things: the DynamoDB table, the CloudWatch dashboard, a manual Lambda run, and the CloudWatch metrics.
 
 #### DynamoDB Table Check
 
@@ -634,6 +660,8 @@ The DynamoDB Gateway Endpoint requires association with the Lambda subnet's rout
 
 ## 13. Transfer Family StructuredLogDestinations EarlyValidation Error
 
+Setting `StructuredLogDestinations` on `AWS::Transfer::Server` to a CloudWatch Logs ARN with the `:*` suffix is rejected when the ChangeSet is created.
+
 ### Symptoms
 
 The following error occurs during ChangeSet creation when running `cdk deploy`:
@@ -677,6 +705,8 @@ const server = new transfer.CfnServer(this, 'Server', {
 ---
 
 ## 14. Transfer Family HomeDirectoryMappings Target Format
+
+A trailing `/` in `Target` fails with `Target in mapping has a trailing '/'`.
 
 ### Correct Format
 
@@ -742,6 +772,8 @@ const user = new transfer.CfnUser(this, 'User', {
 ---
 
 ## 15. Transfer Family Deployment Verification Commands
+
+Verify a Transfer Family deployment in this order: the server, SFTP users, the Ingestion Trigger Lambda, DynamoDB, EventBridge Scheduler, an SFTP connection, and the CloudWatch metrics.
 
 ### Server Status Check
 
@@ -865,6 +897,8 @@ aws cloudwatch get-metric-statistics \
 
 ## 16. Docker Image OCI Format vs Lambda Docker V2 Requirements
 
+CodeBuild Standard 7.0 and local Docker with BuildKit enabled produce an OCI Image Index manifest by default. A Lambda function updated with an image in that format failed to start.
+
 ### Symptoms
 
 After updating a Lambda function's Docker image, the function fails to start with:
@@ -933,6 +967,8 @@ docker manifest inspect ${ECR_URI}:${IMAGE_TAG} | jq '.mediaType'
 
 ## 17. CDK Image Tag Cache Issue
 
+When the `latest` tag points to an OCI Index, `cdk deploy` left the Lambda image unchanged, because the digest CDK compares differs from the image manifest.
+
 ### Symptoms
 
 A new Docker image was pushed to ECR, but `cdk deploy` does not update the Lambda function's image.
@@ -975,11 +1011,15 @@ aws ecr list-images \
 
 ## 18. VoiceButton Not Displaying
 
+The microphone button can be missing for three reasons: page integration, the microphone permission state, and an environment variable at build time.
+
 ### Symptoms
 
 Voice chat is enabled (`NEXT_PUBLIC_VOICE_CHAT_ENABLED=true`) but the microphone button does not appear on the chat screen.
 
 ### Cause Patterns
+
+Pattern A comes from `genai/page.tsx`, pattern B from `useVoiceCapability`, and pattern C from the `--build-arg` of the Docker build.
 
 #### Pattern A: Page Integration Issue
 
@@ -1032,6 +1072,8 @@ aws lambda get-function-configuration \
 ---
 
 ## 19. AgentCore Runtime CloudFormation Limitation
+
+As of June 2026, AgentCore Runtime and the KVS SignalingChannelPolicy are not supported as CloudFormation resource types.
 
 ### Symptoms
 
@@ -1101,6 +1143,8 @@ new cdk.CfnOutput(this, 'VpcSubnetIds', { value: vpc.privateSubnets.map(s => s.s
 
 ## 20. Source Changes Not Reflected Due to Docker Layer Cache (Finding of 2026-06-08)
 
+When `docker buildx build` reuses a cached layer that holds old source files, the redeployed function behaves as before.
+
 ### Symptoms
 
 After changing source code (under `docker/nextjs/src/`), rebuilding and deploying, the behavior does not change. The Lambda environment variables and image URI are updated, but the runtime behavior still matches the old code.
@@ -1144,6 +1188,8 @@ In addition to the build command above, adding the following four items to the p
 
 ## 21. SID Filter Comma-Separated Format Issue (Fixed 2026-06-08)
 
+When Bedrock Knowledge Base returns `allowed_group_sids` as one comma-separated string, the old `parseDocumentSIDs()` treated the whole string as a single SID and excluded every document.
+
 ### Symptoms
 
 When searching with Permission-aware RAG, documents that have metadata are excluded as "access denied", and an empty answer is returned.
@@ -1175,7 +1221,7 @@ if (raw.includes(',')) {
 
 ### Fix Commit
 
-- `578435b` — `fix: SID filter — support comma-separated allowed_group_sids format`
+The fix is commit `578435b` (`fix: SID filter — support comma-separated allowed_group_sids format`).
 
 ### Tests
 
@@ -1191,6 +1237,8 @@ if (raw.includes(',')) {
 ---
 
 ## 22. S3 Vectors Filterable Metadata 2048 Bytes Limit (Discovered 2026-06-08)
+
+S3 Vectors limits the total filterable metadata on a chunk to 2048 bytes; documents over the limit fail to ingest while the job still ends as `COMPLETE`.
 
 ### Symptoms
 
@@ -1219,6 +1267,8 @@ Amazon S3 Vectors limits the total size of **filterable metadata** attached to e
 - The ingestion job itself reaches `COMPLETE`, so the problem is easy to miss
 
 ### Solution
+
+There are two fixes: reduce the metadata size (method A), or change `vectorStoreType` to `opensearch-serverless` (method B).
 
 #### Option A: Reduce the Metadata Size
 
@@ -1289,6 +1339,8 @@ aws bedrock-agent get-ingestion-job \
 ---
 
 ## 23. Bedrock Agent foundationModel and Inference Profile (Updated 2026-07-19)
+
+`claude-3-haiku-20240307` became LEGACY and is blocked after 30 days without use, and some models have no on-demand support in ap-northeast-1.
 
 ### Symptoms
 
@@ -1417,6 +1469,8 @@ mistral.mistral-large-3-675b-instruct  # High accuracy
 
 ## 24. Agent Alias Routing Update (Workaround Without create_agent_version)
 
+After you update an Agent's `foundationModel` through the API, invoking it through the Alias still runs the old model.
+
 ### Symptoms
 
 After updating an Agent's `foundationModel` via the API, invoking it through the Alias still runs the old model. The `create_agent_version` API is not available in boto3/AWS CLI.
@@ -1474,6 +1528,8 @@ print(updated['agentAlias']['routingConfiguration'])
 
 ## 25. CDK synth Uses Stale Compiled Output
 
+When `cdk synth` prints old values after you edit a `.ts` file, it is using stale compiled output.
+
 ### Symptoms
 
 After editing a `.ts` file and running `cdk synth`, the template still contains old values.
@@ -1502,6 +1558,8 @@ grep "FoundationModel" cdk.out/<stack-name>.template.json | sort -u
 ---
 
 ## 26. S3 Access Points Creation Fails (FAILED) on an AD-joined SVM (Verified 2026-07-19)
+
+On an AD-joined SVM, the Lifecycle of a newly created S3 Access Point changes from `CREATING` to `FAILED`.
 
 ### Symptoms
 
@@ -1557,6 +1615,8 @@ aws fsx describe-storage-virtual-machines \
 ---
 
 ## 27. Deployment Stops on cdk-nag AwsSolutions Errors (Finding of 2026-07-19)
+
+When `npx cdk deploy --all` stops with `Found errors`, CloudFormation does not create a changeset.
 
 ### Symptoms
 

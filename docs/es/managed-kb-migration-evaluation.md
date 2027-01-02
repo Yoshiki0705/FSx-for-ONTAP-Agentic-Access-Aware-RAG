@@ -123,14 +123,14 @@ Enmarcado como "la herramienta adecuada para la tarea", no "reemplazar a un comp
 
 Según la [documentación del connector target de AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html), Managed KB tiene dos métodos de control de acceso.
 
-**(A) Operadores `filter` de metadatos (herramienta `Retrieve`)**
+#### (A) Operadores `filter` de metadatos (herramienta `Retrieve`)
 
 `managedSearchConfiguration.filter` admite estos operadores (resumiendo la intención de la fuente):
 `equals`, `notEquals`, `greaterThan`, `greaterThanOrEquals`, `lessThan`, `lessThanOrEquals`, `in`, `notIn`, `startsWith`, `listContains`, `stringContains`, `andAll`, `orAll`
 
 → **`listContains` podría ser usable para coincidir un SID de usuario con `allowed_group_sids` (un array)**. Esto podría empujar la coincidencia actual del lado de la aplicación hacia la capa de recuperación.
 
-**(B) Filtrado de control de acceso vía `userContext`**
+#### (B) Filtrado de control de acceso vía `userContext`
 
 Según la documentación, cuando un KB aplica control de acceso por usuario/grupo, la aplicación que llama incluye `userContext` (p. ej. `userId`) en la solicitud. El Gateway lo pasa al KB, que aplica el filtrado según `userContext`. Crítico: **el Gateway no rellena `userContext` a partir de la identidad IAM del llamante — la aplicación debe proporcionarlo explícitamente**. También se indica explícitamente que **`userContext` lo proporciona la aplicación, no el modelo**.
 
@@ -234,7 +234,7 @@ Confirme todos los siguientes elementos antes de una decisión de migración.
 
 ## 7. Recomendación
 
-**Veredicto actual: REQUEST CHANGES (migración en espera hasta completar la verificación)**
+### Veredicto actual: REQUEST CHANGES (migración en espera hasta completar la verificación)
 
 Condiciones para levantarlo:
 
@@ -243,7 +243,7 @@ Condiciones para levantarlo:
 3. El diseño debe mantener el paso 4 de defensa en profundidad (coincidencia ACL final del lado de la aplicación)
 4. La comparación de costos muestra que no hay desventaja frente al actual, o la reducción de carga operativa supera cualquier aumento de costo
 
-**Fundamento:**
+### Fundamento
 
 - La reducción de carga operativa, Smart Parsing y Agentic Retriever de Managed KB ofrecen un valor claro para este proyecto (public evidence).
 - Sin embargo, el **requisito de máxima prioridad de este proyecto es la aplicación estricta de ACL para Permission-aware RAG**, y el comportamiento del filtro SID en el almacenamiento gestionado está **sin verificar**.

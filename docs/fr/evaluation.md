@@ -204,7 +204,7 @@ Les documents non autorisés ont été récupérés puis retirés par le filtre 
 
 ### 3.5 Résultats de vérification en mode Agent (AgentCore Runtime)
 
-**[verified 2026-11-14 / ap-northeast-1]** Déploiement avec `-c enableAgent=true -c enableMultiAgent=true` (`agentBackend=agentcore` par défaut), chargement du pack juridique de 3.4, puis vérification du mode Agent. La configuration est celle de 3.3 (volume jetable). Les agents s'exécutent sur un AgentCore Runtime générique unique, et la recherche passe par la Lambda `permission-search` derrière une AgentCore Gateway dédiée aux agents ([point 8 de la vue d'ensemble de l'implémentation](implementation-overview.md#8-mode-agent--ia-agentique-sensible-aux-permissions-sur-amazon-bedrock-agentcore)). Le déploiement CDK a pris 891 secondes pour 6 stacks.
+**[verified 2026-11-14 / ap-northeast-1]** Déploiement avec `-c enableAgent=true -c enableMultiAgent=true` (`agentBackend=agentcore` par défaut), chargement du pack juridique de 3.4, puis vérification du mode Agent. La configuration est celle de 3.3 (volume jetable). Les agents s'exécutent sur un AgentCore Runtime générique unique, et la recherche passe par la Lambda `permission-search` derrière une AgentCore Gateway dédiée aux agents ([point 8 de la vue d'ensemble de l'implémentation](implementation-overview.md#8-mode-agent-ia-agentique-sensible-aux-permissions-sur-amazon-bedrock-agentcore)). Le déploiement CDK a pris 891 secondes pour 6 stacks.
 
 | Vérification | Acteur (groupe) | Résultat |
 |---|---|---|

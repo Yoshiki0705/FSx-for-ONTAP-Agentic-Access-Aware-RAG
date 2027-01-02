@@ -64,14 +64,14 @@ User -> CloudFront -> Next.js Sign-in Page
 
 ### 管理员操作
 
-**Step 1：创建 Cognito 用户**
+#### Step 1：创建 Cognito 用户
 
 ```bash
 # post-deploy-setup.sh 自动执行，或手动执行：
 bash demo-data/scripts/create-demo-users.sh
 ```
 
-**Step 2：注册 DynamoDB SID 数据**
+#### Step 2：注册 DynamoDB SID 数据
 
 ```bash
 # 手动注册 SID 数据
@@ -122,12 +122,12 @@ AD User -> CloudFront UI -> "AD Sign-in" button
 | Managed AD | LDAP 或通过 SSM 执行 PowerShell | AWS Managed AD +（可选）Windows EC2 |
 | Self-managed AD | 通过 SSM 执行 PowerShell | Windows EC2（已加入 AD） |
 
-**缓存行为：**
+#### 缓存行为
 - 首次登录：查询 AD 获取 SID，保存到 DynamoDB
 - 后续登录（24 小时内）：使用 DynamoDB 缓存，跳过 AD 查询
 - 24 小时后：下次登录时从 AD 重新获取
 
-**错误时的行为：**
+#### 错误时的行为
 - AD Sync Lambda 失败时登录不会被阻止（仅记录错误日志）
 - 如果没有 SID 数据，SID 过滤采用 Fail-Closed（拒绝所有文档）
 
@@ -143,7 +143,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**设置步骤：**
+#### 设置步骤
 1. CDK 部署（创建 Managed AD + SAML IdP + Cognito Domain）
 2. SVM 加入 AD（`post-deploy-setup.sh` 自动执行）
 3. 在 IAM Identity Center 中创建面向 Cognito 的 SAML 应用程序（或通过 `samlMetadataUrl` 指定外部 IdP）
@@ -160,7 +160,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**设置步骤：**
+#### 设置步骤
 1. 将 Windows EC2 加入 AD 并启用 SSM Agent
 2. 在 Entra ID 中创建 SAML 应用程序并获取元数据 URL
 3. CDK 部署
@@ -284,7 +284,7 @@ OIDC 用户登录时，以下操作将全部自动完成：
 }
 
 ```
-**设置步骤：**
+#### 设置步骤
 1. 在 OIDC IdP（Keycloak 等）中创建客户端应用程序，获取 `clientId` / `clientSecret` / `issuerUrl`
 2. 将 LDAP 绑定密码注册到 Secrets Manager 并获取 ARN
 3. 将上述参数设置到 `cdk.context.json` 并部署 CDK
@@ -497,7 +497,7 @@ Permission Resolver (策略自动选择)
 Match -> ALLOW, No match -> DENY
 ```
 
-**SID 数据注册来源的差异：**
+#### SID 数据注册来源的差异
 
 | 认证模式 | SID 数据注册来源 | `source` 字段 |
 |---------|----------------|--------------|
@@ -583,6 +583,6 @@ Auth0 OIDC 登录成功后的聊天界面：
 ## 相关文档
 
 - [README.md — AD SAML 联合认证](../../README.zh-CN.md#ad-saml-联合认证选项) — CDK 部署步骤
-- [docs/implementation-overview.md — 第 3 节：IAM 认证](../zh-CN/implementation-overview.md#3-iam-认证--lambda-function-url-iam-auth--cloudfront-oac) — 基础设施层认证设计
+- [docs/implementation-overview.md — 第 3 节：IAM 认证](../zh-CN/implementation-overview.md#3-iam-认证-lambda-function-url-iam-auth--cloudfront-oac) — 基础设施层认证设计
 - [docs/SID-Filtering-Architecture.md](../zh-CN/SID-Filtering-Architecture.md) — SID 过滤详细设计
 - [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) — FSx for ONTAP AD 集成设置

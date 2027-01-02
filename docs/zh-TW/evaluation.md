@@ -205,7 +205,7 @@
 
 ### 3.5 Agent 模式（AgentCore Runtime）的確認結果
 
-**[verified 2026-11-14 / ap-northeast-1]** 以 `-c enableAgent=true -c enableMultiAgent=true`（預設的 `agentBackend=agentcore`）部署，載入 3.4 的法務資料包後確認 Agent 模式。配置與 3.3 相同的拋棄式磁碟區，Agent 為 1 個通用的 AgentCore Runtime，搜尋經由 Agent 專用 AgentCore Gateway 背後的 `permission-search` Lambda（[實作概要的第 8 項](implementation-overview.md#8-agent-モード--amazon-bedrock-agentcore-上の-permission-aware-agentic-ai)）。CDK 部署為 6 個堆疊，耗時 891 秒。
+**[verified 2026-11-14 / ap-northeast-1]** 以 `-c enableAgent=true -c enableMultiAgent=true`（預設的 `agentBackend=agentcore`）部署，載入 3.4 的法務資料包後確認 Agent 模式。配置與 3.3 相同的拋棄式磁碟區，Agent 為 1 個通用的 AgentCore Runtime，搜尋經由 Agent 專用 AgentCore Gateway 背後的 `permission-search` Lambda（[實作概要的第 8 項](implementation-overview.md#8-agent-模式-基於-amazon-bedrock-agentcore-的-permission-aware-agentic-ai)）。CDK 部署為 6 個堆疊，耗時 891 秒。
 
 | 確認項目 | 主體（所屬群組） | 結果 |
 |---|---|---|

@@ -43,14 +43,14 @@ Benutzer werden direkt im Cognito User Pool erstellt und melden sich mit ihrer E
 
 ### Administratoraufgaben
 
-**Schritt 1: Cognito-Benutzer erstellen**
+#### Schritt 1: Cognito-Benutzer erstellen
 
 ```bash
 # post-deploy-setup.sh wird automatisch ausgeführt, oder manuell:
 bash demo-data/scripts/create-demo-users.sh
 ```
 
-**Schritt 2: DynamoDB SID-Daten registrieren**
+#### Schritt 2: DynamoDB SID-Daten registrieren
 
 ```bash
 # SID-Daten manuell registrieren
@@ -101,12 +101,12 @@ Keine manuelle Administratorarbeit erforderlich.
 | Managed AD | LDAP oder PowerShell über SSM | AWS Managed AD + (optional) Windows EC2 |
 | Self-managed AD | PowerShell über SSM | Windows EC2 (AD-beigetreten) |
 
-**Cache-Verhalten:**
+#### Cache-Verhalten
 - Erste Anmeldung: Fragt AD ab, um SIDs zu erhalten, speichert in DynamoDB
 - Folgende Anmeldungen (innerhalb von 24 Stunden): Verwendet DynamoDB-Cache, überspringt AD-Abfrage
 - Nach 24 Stunden: Erneute Abfrage von AD bei der nächsten Anmeldung
 
-**Verhalten bei Fehlern:**
+#### Verhalten bei Fehlern
 - Die Anmeldung wird auch bei einem Fehler von AD Sync Lambda nicht blockiert (nur Fehlerprotokoll)
 - Wenn keine SID-Daten vorhanden sind, arbeitet die SID-Filterung im Fail-Closed-Modus (alle Dokumente abgelehnt)
 
@@ -122,7 +122,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**Einrichtungsschritte:**
+#### Einrichtungsschritte
 1. CDK-Deployment (erstellt Managed AD + SAML IdP + Cognito Domain)
 2. SVM AD-Beitritt (`post-deploy-setup.sh` wird automatisch ausgeführt)
 3. SAML-Anwendung für Cognito in IAM Identity Center erstellen (oder externen IdP mit `samlMetadataUrl` angeben)
@@ -139,7 +139,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**Einrichtungsschritte:**
+#### Einrichtungsschritte
 1. Windows EC2-Instanz dem AD beitreten lassen und SSM Agent aktivieren
 2. SAML-Anwendung in Entra ID erstellen und Metadaten-URL abrufen
 3. CDK-Deployment
@@ -263,6 +263,11 @@ Anmeldebildschirm bei aktivierter AD Federation und OIDC Federation (SAML + OIDC
   "permissionMappingStrategy": "uid-gid"
 }
 ```
+#### Einrichtungsschritte
+1. Im OIDC-IdP (z. B. Keycloak) eine Client-Anwendung erstellen und `clientId`, `clientSecret` und `issuerUrl` abrufen
+2. Das LDAP-Bind-Passwort in Secrets Manager registrieren und die ARN abrufen
+3. Die obigen Parameter in `cdk.context.json` setzen und mit CDK bereitstellen
+4. Über die Schaltfläche „Mit {providerName} anmelden“ in der CloudFront-UI die OIDC-Authentifizierung ausführen
 
 ### Muster D: OIDC Claims Only (ohne LDAP)
 
@@ -477,7 +482,7 @@ Permission Resolver (automatische Strategieauswahl)
 Match -> ALLOW, No match -> DENY
 ```
 
-**Unterschiede bei der SID-Datenquelle:**
+#### Unterschiede bei der SID-Datenquelle
 
 | Authentifizierungsmodus | SID-Datenquelle | `source`-Feld |
 |------------------------|----------------|---------------|
@@ -563,6 +568,6 @@ Chat-Seite nach erfolgreicher Auth0-OIDC-Anmeldung:
 ## Verwandte Dokumente
 
 - [README.md — AD SAML-Föderation](../../README.de.md#ad-saml-föderation-option) — CDK-Deployment-Anleitung
-- [docs/implementation-overview.md — Abschnitt 3: IAM-Authentifizierung](../de/implementation-overview.md#3-iam-authentifizierung--lambda-function-url-iam-auth--cloudfront-oac) — Authentifizierungsdesign auf Infrastrukturebene
+- [docs/implementation-overview.md — Abschnitt 3: IAM-Authentifizierung](../de/implementation-overview.md#3-iam-authentication-lambda-function-url-iam-auth--cloudfront-oac) — Authentifizierungsdesign auf Infrastrukturebene
 - [docs/SID-Filtering-Architecture.md](../de/SID-Filtering-Architecture.md) — Detailliertes Design der SID-Filterung
 - [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) — FSx for ONTAP AD-Integrationseinrichtung

@@ -65,14 +65,14 @@ Les utilisateurs sont créés directement dans le Cognito User Pool et se connec
 
 ### Tâches de l'administrateur
 
-**Étape 1 : Créer des utilisateurs Cognito**
+#### Étape 1 : Créer des utilisateurs Cognito
 
 ```bash
 # post-deploy-setup.sh s'exécute automatiquement, ou manuellement :
 bash demo-data/scripts/create-demo-users.sh
 ```
 
-**Étape 2 : Enregistrer les données SID dans DynamoDB**
+#### Étape 2 : Enregistrer les données SID dans DynamoDB
 
 ```bash
 # Enregistrer manuellement les données SID
@@ -123,12 +123,12 @@ Aucune intervention manuelle de l'administrateur n'est requise.
 | Managed AD | LDAP ou PowerShell via SSM | AWS Managed AD + (optionnel) Windows EC2 |
 | Self-managed AD | PowerShell via SSM | Windows EC2 (joint à AD) |
 
-**Comportement du cache :**
+#### Comportement du cache
 - Première connexion : interroge AD pour récupérer les SID, enregistre dans DynamoDB
 - Connexions suivantes (dans les 24 heures) : utilise le cache DynamoDB, ignore la requête AD
 - Après 24 heures : récupère à nouveau depuis AD lors de la prochaine connexion
 
-**Comportement en cas d'erreur :**
+#### Comportement en cas d'erreur
 - La connexion n'est pas bloquée même si AD Sync Lambda échoue (journal d'erreurs uniquement)
 - En l'absence de données SID, le filtrage SID est en mode Fail-Closed (tous les documents refusés)
 
@@ -144,7 +144,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**Étapes de configuration :**
+#### Étapes de configuration
 1. Déploiement CDK (création de Managed AD + SAML IdP + Cognito Domain)
 2. Jonction SVM à AD (`post-deploy-setup.sh` s'exécute automatiquement)
 3. Créer une application SAML pour Cognito dans IAM Identity Center (ou spécifier un IdP externe avec `samlMetadataUrl`)
@@ -161,7 +161,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**Étapes de configuration :**
+#### Étapes de configuration
 1. Joindre une instance Windows EC2 à AD et activer SSM Agent
 2. Créer une application SAML dans Entra ID et obtenir l'URL des métadonnées
 3. Déploiement CDK
@@ -285,7 +285,7 @@ Le nom affiché sur le bouton est déterminé par la valeur de `oidcProviderConf
 }
 ```
 
-**Étapes de configuration :**
+#### Étapes de configuration
 1. Créer une application cliente dans l'IdP OIDC (Keycloak, etc.) et obtenir `clientId` / `clientSecret` / `issuerUrl`
 2. Enregistrer le mot de passe de liaison LDAP dans Secrets Manager et obtenir l'ARN
 3. Définir les paramètres ci-dessus dans `cdk.context.json` et lancer le déploiement CDK
@@ -510,7 +510,7 @@ Permission Resolver (sélection automatique de stratégie)
 Match -> ALLOW, No match -> DENY
 ```
 
-**Différences de source d'enregistrement des données SID :**
+#### Différences de source d'enregistrement des données SID
 
 | Mode d'authentification | Source des données SID | Champ `source` |
 |------------------------|----------------------|----------------|
@@ -599,6 +599,6 @@ Page de connexion de la configuration hybride SAML + OIDC :
 ## Documents associés
 
 - [README.md — Fédération AD SAML](../../README.fr.md#fédération-ad-saml-option) — Instructions de déploiement CDK
-- [docs/implementation-overview.md — Section 3 : Authentification IAM](../fr/implementation-overview.md#3-authentification-iam--lambda-function-url-iam-auth--cloudfront-oac) — Conception de l'authentification au niveau infrastructure
+- [docs/implementation-overview.md — Section 3 : Authentification IAM](../fr/implementation-overview.md#3-authentification-iam-lambda-function-url-iam-auth--cloudfront-oac) — Conception de l'authentification au niveau infrastructure
 - [docs/SID-Filtering-Architecture.md](../fr/SID-Filtering-Architecture.md) — Conception détaillée du filtrage SID
 - [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) — Configuration de l'intégration AD FSx for ONTAP
