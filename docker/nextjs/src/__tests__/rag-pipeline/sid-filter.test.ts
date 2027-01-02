@@ -9,8 +9,9 @@
 
 import { describe, it, expect } from 'vitest';
 
-// Import the pure function directly (no AWS SDK dependency)
-// We test checkSIDAccess which is a pure function
+// This file checks a re-declared copy of checkSIDAccess, so it documents the algorithm but cannot
+// fail when the shipped code changes. The shipped filter is covered by sid-filter-sentinel.test.ts
+// (inline path) and lambda/permissions/__tests__/metadata-filter-handler.sentinel.test.ts (Lambda path).
 const checkSIDAccess = (userSIDs: string[], docSIDs: string[]): boolean => {
   if (!Array.isArray(docSIDs) || docSIDs.length === 0) return false;
   return userSIDs.some(sid => docSIDs.includes(sid));
