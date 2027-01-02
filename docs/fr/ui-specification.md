@@ -801,21 +801,21 @@ Les 8 langues sont prises en charge. Les clés de traduction sont définies dans
 {
   "cards": {
     "categories": {
-      "all": "すべて",
-      "search": "検索",
-      "summary": "要約",
-      "learning": "学習",
-      "analysis": "分析",
-      "output": "資料作成",
-      "financial": "財務",
-      "project": "プロジェクト",
-      "hr": "人事",
-      "presentation": "資料作成",
-      "approval": "申請・稟議",
-      "minutes": "議事録",
-      "report": "レポート",
-      "contract": "契約",
-      "onboarding": "オンボーディング"
+      "all": "All",
+      "search": "Search",
+      "summary": "Summary",
+      "learning": "Learning",
+      "analysis": "Analysis",
+      "output": "Document Creation",
+      "financial": "Financial",
+      "project": "Project",
+      "hr": "HR",
+      "presentation": "Document Creation",
+      "approval": "Approval",
+      "minutes": "Minutes",
+      "report": "Report",
+      "contract": "Contract",
+      "onboarding": "Onboarding"
     },
     "kb": {
       "docSearch": { "title": "...", "description": "...", "prompt": "..." },
@@ -850,23 +850,23 @@ Les 8 langues sont prises en charge. Les clés de traduction sont définies dans
       "onboarding": { "title": "...", "description": "...", "prompt": "..." }
     },
     "infoBanner": {
-      "directoriesCount": "{count}個のディレクトリにアクセス可能",
-      "showDetails": "詳細を表示",
-      "hideDetails": "詳細を隠す",
-      "user": "ユーザー",
-      "role": "ロール",
+      "directoriesCount": "Access to {count} directories",
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "user": "User",
+      "role": "Role",
       "sid": "SID",
-      "directories": "ディレクトリ",
-      "permissions": "権限",
-      "read": "読み取り",
-      "write": "書き込み",
-      "execute": "実行",
-      "available": "可能",
-      "unavailable": "不可"
+      "directories": "Directories",
+      "permissions": "Permissions",
+      "read": "Read",
+      "write": "Write",
+      "execute": "Execute",
+      "available": "Available",
+      "unavailable": "Unavailable"
     },
     "favorites": {
-      "addToFavorites": "お気に入りに追加",
-      "removeFromFavorites": "お気に入りから削除"
+      "addToFavorites": "Add to favorites",
+      "removeFromFavorites": "Remove from favorites"
     }
   }
 }
@@ -1115,14 +1115,14 @@ Pour ajouter une nouvelle valeur de `access_level`, ajouter un case dans la fonc
 function getAccessLevelLabel(accessLevel: string): string {
   switch (accessLevel) {
     case 'public':
-      return '全員アクセス可';
+      return 'Accessible to all';
     case 'confidential':
-      return '管理者のみ';
+      return 'Admins only';
     case 'restricted':
-      return '特定グループ';
+      return 'Specific groups';
     // Add a new access level:
     case 'internal':
-      return '社内限定';
+      return 'Internal only';
     default:
       return accessLevel; // Undefined values are shown as-is
   }

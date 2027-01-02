@@ -12,7 +12,7 @@
 以 Next.js 15（App Router）實作的 RAG 聊天機器人應用程式，透過 AWS Lambda Web Adapter 以無伺服器方式執行。
 ### 架構
 ```
-ブラウザ → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.js (standalone)
+Browser → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.js (standalone)
 ```
 ### 技術堆疊
 | 層級 | 技術 |
@@ -387,19 +387,19 @@ Agent 模式的 Agent 在 Amazon Bedrock AgentCore Runtime 上執行。Agent 的
 預設後端為 `agentBackend=agentcore`。先前的 Amazon Bedrock Agents（`CfnAgent` + Action Group）以 `-c agentBackend=bedrock-agents` 僅保留 1 個版本，並於下一版移除。
 ### 架構
 ```
-Agent Directory / チャット画面
-  -> /api/bedrock/*（応答の形は以前と同じ。画面の変更なし）
-     作成・編集・削除: DynamoDB ${prefix}-agent-definitions（状態は常に PREPARED）
-     実行: InvokeAgentRuntime（定義・メッセージ・ログイン中の userId を payload で渡す）
+Agent Directory / chat screen
+  -> /api/bedrock/* (same response shapes as before; no screen changes)
+     create, edit, delete: DynamoDB ${prefix}-agent-definitions (status is always PREPARED)
+     run: InvokeAgentRuntime (definition, message, signed-in userId in the payload)
   -> AgentCore Runtime（docker/agentcore-agent、Python / Strands Agents、arm64）
-       Strands Agent（定義のモデルと指示）
-       +-- search_documents(query, max_results)   ← モデルが見る引数はこの 2 つだけ
+       Strands Agent (model and instruction from the definition)
+       +-- search_documents(query, max_results)   <- the only arguments the model sees
             -> SigV4 -> agent-tools Gateway（AWS_IAM、MCP）
             -> permission-search Lambda
-                 +-- KB Retrieve（max_results の 3 倍を取得）
-                 +-- DynamoDB user-access（ユーザーの SID）
-                 +-- filterByPermissions（sid-filter.ts、KB モードと同じ実装）
-                 +-- 許可された文書だけを返す
+                 +-- KB Retrieve (3x max_results)
+                 +-- DynamoDB user-access (the user's SIDs)
+                 +-- filterByPermissions (sid-filter.ts, same code as KB mode)
+                 +-- return allowed documents only
 ```
 多 Agent（`enableMultiAgent`）以 Strands 的 agents-as-tools 運作。團隊的監督者 Agent 會將各協作 Agent（預設團隊有檢索、分析、輸出 3 個）當作工具呼叫。團隊定義位於 DynamoDB `${prefix}-agent-teams`。
 ### CDK 資源（`enableAgent=true`、`agentBackend=agentcore`）
@@ -616,11 +616,11 @@ MonitoringConstruct (in WebAppStack)
 ### CDK 堆疊
 以 `DemoWebAppStack` 內的 `MonitoringConstruct` 實作。僅在 `enableMonitoring=true` 時才會建立資源。
 ```bash
-# 監視機能を有効化してデプロイ
+# Deploy with monitoring enabled
 npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableMonitoring=true \
   -c monitoringEmail=ops@example.com
-# AgentCore Observabilityも有効化
+# Also enable AgentCore Observability
 npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableMonitoring=true \
   -c monitoringEmail=ops@example.com \
@@ -697,11 +697,11 @@ Authentication Flow
 在 Agent Directory（`/[locale]/genai/agents`）新增「Registry」分頁，實作與 AWS Agent Registry 連動的功能。該服務於 2026-08-06 從 `bedrock-agentcore` 移至專用的 `agent-registry` 命名空間，舊命名空間已於 2026-10-30 結束（[遷移指南](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-faq.html)）。本應用程式只使用新的命名空間。可對組織內管理的 Agent、工具、MCP 伺服器等資源進行語意檢索、瀏覽、匯入與發布。
 ### 架構
 ```
-ブラウザ (Registry Tab)
-  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry データプレーン (Agent_Registry_Region)
-  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry データプレーン
-  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry データプレーン + Bedrock Agent API (デプロイリージョン)
-  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry コントロールプレーン
+Browser (Registry Tab)
+  → /api/bedrock/agent-registry/search   → registry-client.ts → Agent Registry data plane (Agent_Registry_Region)
+  → /api/bedrock/agent-registry/detail   → registry-client.ts → Agent Registry data plane
+  → /api/bedrock/agent-registry/import   → registry-client.ts → Agent Registry data plane + Bedrock Agent API (deployment Region)
+  → /api/bedrock/agent-registry/publish  → registry-client.ts → Agent Registry control plane
 ```
 ### 資料流程
 1. **檢索流程**: 使用者輸入檢索查詢 → 300ms debounce → `/api/bedrock/agent-registry/search` → `registry-client.ts` → `SearchDiscoverableRegistryRecords`（空查詢為依新到舊的清單）→ 以卡片網格顯示
@@ -732,7 +732,7 @@ Registry 分頁以 React Error Boundary 與獨立的 Zustand store（`useRegistr
 ```
 cdk.context.json                    CDK Deploy Time
   embeddingModel ──────► EmbeddingModelRegistry ──► KBConfigStrategy
-  multimodalKbMode ─┘        (モデルカタログ)          (モデル非依存KB構成)
+  multimodalKbMode ─┘        (model catalog)          (model-independent KB config)
                                                           │
                               ┌───────────────────────────┤
                               ▼                           ▼
@@ -779,8 +779,8 @@ cdk.context.json                    CDK Deploy Time
 Runtime (Lambda / Next.js)
   User Input ──► Bedrock API (with guardrailIdentifier)
                     │
-                    ├─► Standalone Guardrails チェック
-                    └─► Organizational Safeguards チェック（自動適用）
+                    ├─► Standalone Guardrails check
+                    └─► Organizational Safeguards check (applied automatically)
                     │
                     ▼
               guardrailTrace
@@ -820,9 +820,9 @@ Guardrails 服務發生故障時採用 Fail-Open 策略，優先維持聊天功�
 實作以 Amazon Nova Sonic 進行的語音對話功能。接收瀏覽器麥克風的語音輸入，以 Bedrock Converse API 進行語音→文字轉換後，輸入既有的 RAG 管線（包含 Permission Filter），並同時輸出文字與語音。
 ### 架構（Phase 1: REST 型）
 ```
-ブラウザ (マイク) → POST /api/voice/stream → Bedrock Converse API (音声→テキスト)
-                                              → KB/Agent RAG パイプライン
-                                              → テキスト + 音声レスポンス → ブラウザ
+Browser (microphone) → POST /api/voice/stream → Bedrock Converse API (speech → text)
+                                              → KB/Agent RAG pipeline
+                                              → text + audio response → Browser
 ```
 ### 主要元件
 | 元件 | 說明 |
@@ -847,10 +847,10 @@ Guardrails 服務發生故障時採用 Fail-Open 策略，優先維持聊天功�
 實作以 AgentCore Policy 進行的 Agent 行為控制。以自然語言定義政策，即時限制 Agent 對工具、API、MCP 伺服器的存取。GA 版已改為 Policy Engine + Gateway 架構。
 ### 架構
 ```
-Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Policy API
-                         ↓ allowed=true → アクション実行
-                         ↓ allowed=false → ブロック + 違反ログ（EMF）
-                         ↓ エラー → fail-open: 実行継続 / fail-closed: ブロック
+Before an Agent action → PolicyEvaluationMiddleware → AgentCore Policy API
+                         ↓ allowed=true → run the action
+                         ↓ allowed=false → block + violation log (EMF)
+                         ↓ error → fail-open: continue / fail-closed: block
 ```
 ### 主要元件
 | 元件 | 說明 |
@@ -880,24 +880,24 @@ Lambda 不進行 NFS 掛載，僅以 ONTAP REST API / FSx API 操作。
 ```
 EventBridge Scheduler (5分間隔)
   └→ Lambda: capacity_monitor
-       ├→ ONTAP REST API: ボリューム使用率取得
-       ├→ FSx API: ファイルシステム容量取得
+       ├→ ONTAP REST API: get volume utilization
+       ├→ FSx API: get file system capacity
        └→ 閾値超過 → 自動拡張 + SNS 通知
 手動 / API Gateway
   └→ Step Functions: snapmirror-failover
        ├→ Lambda: discover (SnapMirror 関係検出)
        ├→ Lambda: discover_shares (CIFS/NFS 共有検出)
        ├→ Lambda: final_transfer → check_transfer (Map: 並列)
-       ├→ Lambda: break (SnapMirror ブレーク)
+       ├→ Lambda: break (SnapMirror break)
        ├→ Lambda: recreate_shares (DR 側共有再作成)
        └→ Lambda: validate (状態検証)
-手動 / アプリ
+Manual / application
   └→ Lambda: ontap_api_executor
-       └→ ONTAP REST API: 任意の管理操作 (セキュリティ制御付き)
-EventBridge / アプリ
+       └→ ONTAP REST API: arbitrary management operations (with security controls)
+EventBridge / application
   └→ Lambda: data_preprocessor
-       ├→ S3 Access Point: ソースデータ一覧
-       ├→ ONTAP REST API: メタデータ (ACL等) 収集
+       ├→ S3 Access Point: list source data
+       ├→ ONTAP REST API: collect metadata (ACLs etc.)
        └→ S3: 処理結果出力
 ```
 ### 實作的使用案例
@@ -989,7 +989,7 @@ Gateway 與 KB 檢索用的 Gateway 分開建立（`DemoSfnToolsGatewayStack`）
 npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
   -c enableSfnTools=true \
   -c sfnFailoverArn=arn:aws:states:<region>:<account>:stateMachine:<standard-workflow>
-# 書き込みを有効化し、operator ロールだけに許可する場合
+# To enable write ops for an operator role only:
 #   -c enableSfnWriteOps=true -c sfnWriteOpsRolePattern=snapmirror-operator
 ```
 狀態機 ARN 以 context 傳入。`automation/fsxn-ops` 是另一個 SAM / CFn 堆疊，

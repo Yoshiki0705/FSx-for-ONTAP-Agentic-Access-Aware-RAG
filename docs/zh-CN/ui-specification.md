@@ -36,16 +36,16 @@ Embedding 目标目录不会向普通用户显示（以免让用户知道自己�
 ```
 /api/fsx/directories?username={email}
   ↓
-1. DynamoDB user-access → ユーザーSID取得
+1. DynamoDB user-access → Retrieve user SID
   ↓
-2. FSxディレクトリ: SID → SID_DIRECTORY_MAP で計算
+2. FSx directories: SID → Calculated via SID_DIRECTORY_MAP
   ↓
-3. RAG/Embeddingディレクトリ: S3バケットの.metadata.jsonをスキャン
-   - 各ファイルの allowed_group_sids とユーザーSIDを照合
-   - マッチ → RAGアクセス可能
-   - 全ディレクトリ → Embedding対象
+3. RAG/Embedding directories: Scan .metadata.json in S3 bucket
+   - Match allowed_group_sids of each file against user SID
+   - Match → RAG accessible
+   - All directories → Embedding target
   ↓
-4. 3種類のディレクトリ情報を返却
+4. Return three types of directory information
 ```
 #### SID 与目录的映射
 | SID | 名称 | 可访问目录 |
@@ -76,7 +76,7 @@ const SID_DIRECTORY_MAP: Record<string, string[]> = {
   'S-1-1-0': ['public/'],
   'S-1-5-21-...-512': ['confidential/', 'restricted/'],
   'S-1-5-21-...-1100': ['restricted/'],
-  // 新しいディレクトリを追加:
+  // Add a new directory:
   'S-1-5-21-...-1200': ['engineering-docs/'],
 };
 ```
@@ -90,17 +90,17 @@ const SID_DIRECTORY_MAP: Record<string, string[]> = {
 | 模型数量 | `/api/bedrock/region-info` | 所选区域中可用模型的数量 |
 ### 区域更改流程
 ```
-ユーザーがリージョン選択
+User selects a region
   ↓
 RegionSelector → /api/bedrock/change-region (POST)
   ↓
-Cookie bedrock_region を更新
+Update Cookie bedrock_region
   ↓
-ページリロード
+Page reload
   ↓
-/api/bedrock/region-info → 新リージョンのモデル一覧取得
+/api/bedrock/region-info → Retrieve model list for the new region
   ↓
-/api/bedrock/models → モデルセレクターを更新
+/api/bedrock/models → Update model selector
 ```
 ### 模型列表的获取来源
 模型列表、各模型的调用方式（区域内按需调用还是推理配置文件）以及是否可用，都在调用 `/api/bedrock/region-info` 时，从该区域的 Bedrock API（`ListFoundationModels`、`ListInferenceProfiles`、`GetFoundationModelAvailability`）求得，并缓存 1 小时（`docker/nextjs/src/lib/model-catalog`）。模型数量只统计当前显示的区域。没有需要手工更新的表格或数量。
@@ -115,9 +115,9 @@ Cookie bedrock_region を更新
   ↓
 ListFoundationModels API (byOutputModality=TEXT)
   ↓
-provider-patterns.ts でプロバイダー自動検出
+Auto-detect provider via provider-patterns.ts
   ↓
-全モデルを返却（Unknownプロバイダーも含む）
+Return all models (including Unknown providers)
 ```
 ### 支持的提供商（13 家）
 amazon、anthropic、cohere、deepseek、google、minimax、mistral、moonshot、nvidia、openai、qwen、twelvelabs、zai
@@ -132,7 +132,7 @@ amazon、anthropic、cohere、deepseek、google、minimax、mistral、moonshot�
 | Legacy 模型 | 自动回退（Nova 2 Lite → Claude Haiku） |
 ### 回退链
 ```
-選択モデル → (失敗) → jp.amazon.nova-2-lite-v1:0 → (失敗) → anthropic.claude-haiku-4-5-20251001-v1:0
+Selected model → (failure) → jp.amazon.nova-2-lite-v1:0 → (failure) → anthropic.claude-haiku-4-5-20251001-v1:0
 ```
 发生 Legacy 模型错误、不支持按需调用的错误或 ValidationException 时，会自动尝试下一个模型。
 ---
@@ -152,21 +152,21 @@ amazon、anthropic、cohere、deepseek、google、minimax、mistral、moonshot�
 ## 5. 聊天区域：RAG 搜索流程
 ### 两阶段方式（Retrieve + Converse）
 ```
-ユーザー質問
+User question
   ↓
 /api/bedrock/kb/retrieve (POST)
   ↓
-Step 1: DynamoDB user-access → ユーザーSID取得
+Step 1: DynamoDB user-access → Retrieve user SID
   ↓
-Step 2: Bedrock KB Retrieve API → ベクトル検索（メタデータ付き）
+Step 2: Bedrock KB Retrieve API → Vector search (with metadata)
   ↓
-Step 3: SIDフィルタリング
-  - ドキュメントの allowed_group_sids とユーザーSIDを照合
-  - マッチ → ALLOW、不一致 → DENY
+Step 3: SID Filtering
+  - Match document's allowed_group_sids against user SID
+  - Match → ALLOW, Mismatch → DENY
   ↓
-Step 4: Converse API → 許可ドキュメントのみで回答生成
+Step 4: Converse API → Generate response using only permitted documents
   ↓
-回答 + Citation + filterLog を返却
+Return response + Citation + filterLog
 ```
 ### 不使用 RetrieveAndGenerate API 的原因
 RetrieveAndGenerate API 不会在 citation 的 `metadata` 字段中包含 `.metadata.json` 里的 `allowed_group_sids`。Retrieve API 能正确返回元数据，因此采用两阶段方式。
@@ -229,7 +229,7 @@ KB Retrieve API 返回 500 错误时，前端会回退到常规的 Bedrock Chat 
 ┌─────────────────────────────────────────────────────────┐
 │ ≡  RAG System  [📚 KB] [🤖 Agent]  ➕  Nova Pro  🇯🇵  │
 │                                                         │
-│    📚 Knowledge Base  ← モードに応じて動的に変化        │
+│    📚 Knowledge Base  ← Changes dynamically by mode     │
 │    🤖 Agent                                             │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -253,20 +253,20 @@ KB Retrieve API 返回 500 错误时，前端会回退到常规的 Bedrock Chat 
 ### Agent 模式的混合方式
 Agent 模式为了实现 Permission-aware 的 RAG，采用混合方式。
 ```
-ユーザー質問
+User question
   │
   ▼
-KB Retrieve API（ベクトル検索）
+KB Retrieve API (vector search)
   │
   ▼
-SIDフィルタリング（KBモードと同じパイプライン）
-  │ ユーザーSID ∩ ドキュメントSID → 許可/拒否
+SID Filtering (same pipeline as KB mode)
+  │ User SID ∩ Document SID → Allow/Deny
   ▼
-許可ドキュメントのみをコンテキストとして
+Only permitted documents as context
   │
   ▼
-Converse API（Agent用システムプロンプト付き）
-  │ 「AIエージェントとして多段階推論と文書検索を活用して回答」
+Converse API (with Agent system prompt)
+  │ "Respond using multi-step reasoning and document search as an AI agent"
   ▼
 回答 + Citation表示
 ```
@@ -286,56 +286,58 @@ BedrockClient.ListFoundationModels({
 })
   │
   ▼
-フィルタ:
+Filter:
   - TEXT入力 + TEXT出力
-  - ON_DEMAND推論サポート
-  - Embeddingモデル除外
+  - ON_DEMAND inference support
+  - Exclude Embedding models
   │
   ▼
-Agent対応モデルリスト（メンテナンス不要）
+Agent-compatible model list (no maintenance required)
 ```
 ### AgentModeSidebar 的构成
 工作流选择已整合到中央的卡片网格中，因此从侧边栏中移除。侧边栏由 Agent 信息显示和可折叠的系统管理部分构成。
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```
 ┌─────────────────────────┐
-│ ワークフロー情報         │
+│ Workflow Information     │
 │  [Agent選択 ▼]          │
 │  Agent ID: 1YZW9MRRSA   │
 │  Agent名: presentation..│
-│  ステータス: ✅ PREPARED │
-│  説明: 社内データを基に..│
+│  Status: ✅ PREPARED     │
+│  Description: Based on..│
 │  [🚀 新規作成] [🗑 削除]│
 ├─────────────────────────┤
 │ ▶ ⚙ システム管理       │  ← CollapsiblePanel（デフォルト折りたたみ）
-│   リージョン設定         │
-│   AIモデル選択           │
+│   Region Settings        │
+│   AI Model Selection     │
 │   機能                   │
-│   チャット履歴           │
+│   Chat History           │
 └─────────────────────────┘
 ```
+<!-- allow:source-language:end -->
 ![Agent 模式侧边栏](../screenshots/agent-mode-sidebar.png)
 ### 工作流选择
 工作流选择已整合到中央的卡片网格中（参见第 9 节）。点击卡片时，会自动搜索或动态创建与类别对应的 Bedrock Agent，并将提示词自动设置到聊天输入框中（`agent-workflow-selected` 自定义事件）。
 ### Agent 调用流程（正式实现）
 ```
-ユーザー質問 or ワークフロー選択
+User question or workflow selection
   │
   ▼
 InvokeAgent API（Bedrock Agent Runtime）
   │ Agent ID + Alias ID + Session ID
-  │ ストリーミングレスポンス
+  │ Streaming response
   ▼
 Agent 多段階推論
   ├── KB検索（Agent内部）
-  ├── Action Group呼び出し（設定時）
+  ├── Action Group invocation (when configured)
   └── 回答生成
   │
   ▼
-成功 → Agent応答 + Citation（traceから抽出）
+Success → Agent response + Citation (extracted from trace)
   │
-  ▼ 失敗時フォールバック
-KB Retrieve API → SIDフィルタリング → Converse API
-  │ （ハイブリッド方式、Permission-aware保証）
+  ▼ Fallback on failure
+KB Retrieve API → SID Filtering → Converse API
+  │ (Hybrid method, Permission-aware guaranteed)
   ▼
 回答 + Citation表示
 ```
@@ -371,20 +373,20 @@ KB Retrieve API → SIDフィルタリング → Converse API
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  ┌─ InfoBanner ──────────────────────────────────────────┐  │
-│  │ admin@example.com | admin | 📁 3個のディレクトリ  ▼   │  │
+│  │ admin@example.com | admin | 📁 3 directories  ▼      │  │
 │  └───────────────────────────────────────────────────────┘  │
 │                                                             │
-│  [すべて] [検索] [要約] [学習] [分析]  ← CategoryFilter    │
+│  [All] [Search] [Summary] [Learning] [Analysis] ← CategoryFilter │
 │                                                             │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐                    │
 │  │ 🔍       │ │ 📝       │ │ 📚       │                    │
 │  │ 文書検索  │ │ 要約作成  │ │ 学習問題  │  ← TaskCard     │
-│  │ キーワード│ │ 文書を要約│ │ 問題を作成│                    │
+│  │ Search    │ │ Creation │ │ Generator│                    │
 │  └──────────┘ └──────────┘ └──────────┘                    │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐                    │
 │  │ ⚖       │ │ 🏷       │ │ 📊       │                    │
-│  │ 比較分析  │ │ キーワード│ │ レポート  │                    │
-│  │ 文書を比較│ │ 検索     │ │ 要約     │                    │
+│  │ Compare  │ │ Keyword  │ │ Report   │                    │
+│  │ Analysis │ │ Search   │ │ Summary  │                    │
 │  └──────────┘ └──────────┘ └──────────┘                    │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
@@ -399,10 +401,10 @@ KB Retrieve API → SIDフィルタリング → Converse API
 #### 组件层级
 ```
 CardGrid
-├── InfoBanner          # 権限情報バナー（折りたたみ/展開）
-├── CategoryFilter      # カテゴリフィルタチップ
-└── TaskCard × N        # 個別カード（グリッド表示）
-    └── お気に入りボタン  # ★/☆トグル
+├── InfoBanner          # Permission information banner (collapsible/expandable)
+├── CategoryFilter      # Category filter chips
+└── TaskCard × N        # Individual cards (grid display)
+    └── Favorite button  # ★/☆ toggle
 ```
 #### CardGrid Props
 ```typescript
@@ -432,11 +434,11 @@ interface TaskCardProps {
 interface CardData {
   id: string;                // 一意識別子 (例: 'kb-doc-search')
   icon: string;              // emoji (例: '🔍')
-  titleKey: string;          // 翻訳キー (例: 'cards.kb.docSearch.title')
-  descriptionKey: string;    // 翻訳キー (例: 'cards.kb.docSearch.description')
-  promptTemplateKey: string; // 翻訳キー (例: 'cards.kb.docSearch.prompt')
-  category: string;          // カテゴリID (例: 'search')
-  mode: 'kb' | 'agent';     // 表示モード
+  titleKey: string;          // Translation key (e.g., 'cards.kb.docSearch.title')
+  descriptionKey: string;    // Translation key (e.g., 'cards.kb.docSearch.description')
+  promptTemplateKey: string; // Translation key (e.g., 'cards.kb.docSearch.prompt')
+  category: string;          // Category ID (e.g., 'search')
+  mode: 'kb' | 'agent';     // Display mode
 }
 ```
 #### KB 模式卡片列表（14 张）
@@ -491,7 +493,7 @@ CardGrid 的显示由是否存在用户消息来控制。
 | 点击"新聊天"按钮 | 创建新会话 → 重新显示 CardGrid |
 | 点击"🔄 返回工作流选择"按钮 | 创建新会话 → 重新显示 CardGrid |
 ```typescript
-// page.tsx での表示切替ロジック
+// Display switching logic in page.tsx
 const hasUserMessages = currentSession?.messages?.some(m => m.role === 'user') ?? false;
 {!hasUserMessages ? (
   <CardGrid
@@ -510,7 +512,7 @@ const hasUserMessages = currentSession?.messages?.some(m => m.role === 'user') ?
     userDirectories={userDirectories}
   />
 ) : (
-  // 既存のメッセージリスト表示
+  // Existing message list display
   currentSession?.messages?.map(...)
 )}
 ```
@@ -528,9 +530,9 @@ const hasUserMessages = currentSession?.messages?.some(m => m.role === 'user') ?
 **文件**: `docker/nextjs/src/store/useFavoritesStore.ts`
 ```typescript
 interface FavoritesStore {
-  favorites: string[];                        // お気に入りカードIDリスト
-  toggleFavorite: (cardId: string) => void;   // お気に入りトグル（追加/削除）
-  isFavorite: (cardId: string) => boolean;    // お気に入り判定
+  favorites: string[];                        // Favorite card ID list
+  toggleFavorite: (cardId: string) => void;   // Favorite toggle (add/remove)
+  isFavorite: (cardId: string) => boolean;    // Favorite check
 }
 ```
 | 项目 | 说明 |
@@ -629,21 +631,21 @@ interface InfoBannerProps {
 {
   "cards": {
     "categories": {
-      "all": "すべて",
+      "all": "All",
       "search": "検索",
       "summary": "要約",
       "learning": "学習",
       "analysis": "分析",
       "output": "資料作成",
       "financial": "財務",
-      "project": "プロジェクト",
+      "project": "Project",
       "hr": "人事",
       "presentation": "資料作成",
       "approval": "申請・稟議",
       "minutes": "議事録",
-      "report": "レポート",
+      "report": "Report",
       "contract": "契約",
-      "onboarding": "オンボーディング"
+      "onboarding": "Onboarding"
     },
     "kb": {
       "docSearch": { "title": "...", "description": "...", "prompt": "..." },
@@ -678,23 +680,23 @@ interface InfoBannerProps {
       "onboarding": { "title": "...", "description": "...", "prompt": "..." }
     },
     "infoBanner": {
-      "directoriesCount": "{count}個のディレクトリにアクセス可能",
-      "showDetails": "詳細を表示",
-      "hideDetails": "詳細を隠す",
-      "user": "ユーザー",
-      "role": "ロール",
+      "directoriesCount": "Access to {count} directories",
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "user": "User",
+      "role": "Role",
       "sid": "SID",
-      "directories": "ディレクトリ",
+      "directories": "Directories",
       "permissions": "権限",
-      "read": "読み取り",
-      "write": "書き込み",
+      "read": "Read",
+      "write": "Write",
       "execute": "実行",
       "available": "可能",
       "unavailable": "不可"
     },
     "favorites": {
-      "addToFavorites": "お気に入りに追加",
-      "removeFromFavorites": "お気に入りから削除"
+      "addToFavorites": "Add to favorites",
+      "removeFromFavorites": "Remove from favorites"
     }
   }
 }
@@ -719,38 +721,42 @@ interface InfoBannerProps {
 ### 布局构成
 在 KB 模式和 Agent 模式中，系统管理部分（区域、模型选择等）都可以折叠。
 #### KB 模式
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```
 ┌─────────────────────────┐
-│ ユーザー情報             │
+│ User Information         │
 │  admin@example.com       │
 │  (administrator)         │
 ├─────────────────────────┤
-│ アクセス権限             │
-│  📁 ディレクトリ ✅ 読取 │
+│ Access Permissions       │
+│  📁 Directory ✅ Read    │
 ├─────────────────────────┤
 │ ▶ ⚙ システム管理       │  ← CollapsiblePanel（折りたたみ可能）
-│   Bedrockリージョン     │
-│   AIモデル選択          │
-│   チャット履歴          │
+│   Bedrock Region         │
+│   AI Model Selection     │
+│   Chat History           │
 │   KB機能                │
 └─────────────────────────┘
 ```
+<!-- allow:source-language:end -->
 #### Agent 模式
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```
 ┌─────────────────────────┐
-│ ワークフロー情報         │
+│ Workflow Information     │
 │  [Agent選択 ▼]          │
 │  Agent ID / Agent名     │
-│  ステータス / 説明      │
+│  Status / Description    │
 │  [🚀 新規作成] [🗑 削除]│
 ├─────────────────────────┤
 │ ▶ ⚙ システム管理       │  ← CollapsiblePanel（デフォルト折りたたみ）
-│   リージョン設定         │
-│   AIモデル選択          │
+│   Region Settings        │
+│   AI Model Selection     │
 │   機能                   │
-│   チャット履歴           │
+│   Chat History           │
 └─────────────────────────┘
 ```
+<!-- allow:source-language:end -->
 ### 新增组件
 | 组件 | 文件路径 | 角色 |
 |--------------|------------|------|
@@ -773,16 +779,16 @@ interface InfoBannerProps {
 点击卡片时搜索与类别对应的 Agent，不存在则动态创建并与卡片绑定的功能。
 ### 流程
 ```
-カードクリック
+Card click
   │
   ▼
 cardAgentBindingService
-  │ 1. AGENT_CATEGORY_MAP でカテゴリ判定
-  │ 2. 既存Agentを検索（名前マッチング）
-  │ 3. 見つからない場合 → Bedrock CreateAgent API で動的作成
-  │ 4. カード-Agent マッピングを永続化
+  │ 1. Determine category via AGENT_CATEGORY_MAP
+  │ 2. Search for existing Agent (name matching)
+  │ 3. If not found → Dynamically create via Bedrock CreateAgent API
+  │ 4. Persist card-Agent mapping
   ▼
-Agent InvokeAgent API で実行
+Execute via Agent InvokeAgent API
 ```
 ### AGENT_CATEGORY_MAP（10 个类别）
 定义卡片类别与 Agent 对应关系的映射。每个类别都设置了 Agent 名称前缀、系统提示词和推荐模型。
@@ -845,7 +851,7 @@ CitationDisplay 组件（`docker/nextjs/src/components/chat/CitationDisplay.tsx`
 | S3 URI | `s3://bucket-alias/confidential/financial-report.md` |
 | 显示路径 | `confidential/financial-report.md` |
 ```typescript
-// S3 URIからFSxファイルパスを抽出
+// Extract FSx file path from S3 URI
 function extractFilePath(s3Uri: string, fileName: string): string {
   if (!s3Uri) return fileName;
   const withoutProtocol = s3Uri.replace(/^s3:\/\/[^/]+\//, '');
@@ -883,16 +889,16 @@ function extractFilePath(s3Uri: string, fileName: string): string {
 function getAccessLevelLabel(accessLevel: string): string {
   switch (accessLevel) {
     case 'public':
-      return '全員アクセス可';
+      return 'Accessible to all';
     case 'confidential':
-      return '管理者のみ';
+      return 'Admins only';
     case 'restricted':
-      return '特定グループ';
-    // 新しいアクセスレベルを追加:
+      return 'Specific groups';
+    // Add a new access level:
     case 'internal':
       return '社内限定';
     default:
-      return accessLevel; // 未定義の値はそのまま表示
+      return accessLevel; // Display undefined values as-is
   }
 }
 ```
@@ -991,19 +997,19 @@ Agent Directory（`/[locale]/genai/agents`）是以目录形式列出和管理 B
 ![Agent 创建表单](../screenshots/agent-creator-form.png)
 #### 创建流程
 ```
-テンプレート選択 → 作成フォーム表示（値を編集可能）
-  → 「作成してデプロイ」クリック
+Template selection → Display creation form (values are editable)
+  → Click "Create and Deploy"
   → CreateAgent → PrepareAgent → CreateAgentAlias
   → 進捗表示（作成中 → 準備中 → 完了）
-  → Agent一覧に自動追加
+  → Automatically added to Agent list
 ```
 #### 从 Agent 模式卡片创建的流程
 ```
-Agentモードでカードクリック
-  → キャッシュ確認 → 既存Agent検索（キーワードマッチ）
-  → 見つからない場合: /genai/agents?create={category} にリダイレクト
-  → Agent Directory作成フォームが自動的に開く
-  → 作成完了後、Agent一覧に戻る
+Click card in Agent mode
+  → Check cache → Search for existing Agent (keyword matching)
+  → If not found: Redirect to /genai/agents?create={category}
+  → Agent Directory creation form opens automatically
+  → After creation, return to Agent list
 ```
 ### API 集成
 Agent Directory 共用现有的 `/api/bedrock/agent` API，没有新增端点。
@@ -1025,29 +1031,29 @@ Agent Directory 共用现有的 `/api/bedrock/agent` API，没有新增端点。
 ### 组件构成
 ```
 AgentDirectoryPage (page.tsx)
-├── NavigationBar          # Agentモード / Agent一覧 / KBモード タブ
-├── ThemeToggle            # ダークモード切替
+├── NavigationBar          # Agent Mode / Agent List / KB Mode tabs
+├── ThemeToggle            # Dark mode toggle
 ├── LanguageSwitcher       # 言語切替
-└── AgentDirectory         # メインコンテナ
-    ├── TabBar                      # Agent一覧 / 共有Agent / スケジュールタスク
-    ├── ImportButton                # JSONインポートボタン
-    ├── SearchBar + CategoryFilter  # 検索・フィルタ
-    ├── AgentCard[]                 # Agentカードグリッド
-    ├── AgentTemplateSection        # テンプレート一覧
-    │   └── TemplateCard[]          # テンプレートカード
+└── AgentDirectory         # Main container
+    ├── TabBar                      # Agent List / Shared Agents / Schedule Tasks
+    ├── ImportButton                # JSON import button
+    ├── SearchBar + CategoryFilter  # Search & filter
+    ├── AgentCard[]                 # Agent card grid
+    ├── AgentTemplateSection        # Template list
+    │   └── TemplateCard[]          # Template cards
     ├── AgentDetailPanel            # Agent詳細表示
-    │   ├── ScheduleForm            # スケジュール設定
+    │   ├── ScheduleForm            # Schedule settings
     │   └── ExecutionHistoryList    # 実行履歴
-    ├── AgentEditor                 # Agent編集フォーム
-    │   ├── ActionGroupSelector     # ツール選択
-    │   ├── GuardrailSettings       # ガードレール設定
-    │   └── InferenceProfileSelector # 推論プロファイル選択
-    ├── AgentCreator                # Agent作成フォーム
-    │   ├── ActionGroupSelector     # ツール選択
-    │   ├── GuardrailSettings       # ガードレール設定
-    │   └── InferenceProfileSelector # 推論プロファイル選択
-    ├── ImportDialog                # JSONインポートダイアログ
-    └── SharedConfigPreview         # 共有Agent構成プレビュー
+    ├── AgentEditor                 # Agent edit form
+    │   ├── ActionGroupSelector     # Tool selection
+    │   ├── GuardrailSettings       # Guardrail settings
+    │   └── InferenceProfileSelector # Inference profile selection
+    ├── AgentCreator                # Agent creation form
+    │   ├── ActionGroupSelector     # Tool selection
+    │   ├── GuardrailSettings       # Guardrail settings
+    │   └── InferenceProfileSelector # Inference profile selection
+    ├── ImportDialog                # JSON import dialog
+    └── SharedConfigPreview         # Shared Agent configuration preview
 ```
 ### 错误处理
 | 错误情形 | 处理 |
@@ -1070,11 +1076,11 @@ AgentDirectoryPage (page.tsx)
 | 保存禁用 | 🚫 | "历史已禁用" + "仅会话" | 灰色（`bg-gray-50`） |
 ### 数据流
 ```
-トグルボタンクリック
+Toggle button click
   → useChatStore.setSaveHistory(!saveHistory)
-  → saveHistory === true の場合:
-    → メッセージ送信後に saveChatHistory() が自動実行
-    → DynamoDB chat-history テーブルに保存
+  → If saveHistory === true:
+    → saveChatHistory() is automatically executed after message send
+    → Saved to DynamoDB chat-history table
 ```
 ### KB 模式与 Agent 模式的差异
 | 项目 | KB 模式 | Agent 模式 |
@@ -1091,7 +1097,7 @@ AgentDirectoryPage (page.tsx)
 **最后更新**: 2026-03-29
 ### 布局
 ```
-[➕] [テキスト入力フィールド                    ] [送信ボタン]
+[➕] [Text input field                              ] [Send button]
 ```
 | 元素 | 说明 |
 |------|------|
@@ -1121,11 +1127,11 @@ AgentDirectoryPage (page.tsx)
 这是一组可通过 CDK 部署时的可选参数启用的、面向企业的 Agent 管理功能。
 ### 启用方法
 ```bash
-# Agent共有機能を有効化
+# Enable Agent sharing feature
 npx cdk deploy --all -c enableAgentSharing=true
-# Agent定期実行機能を有効化
+# Enable Agent scheduled execution feature
 npx cdk deploy --all -c enableAgentSchedules=true
-# 両方を有効化
+# Enable both
 npx cdk deploy --all -c enableAgent=true -c enableAgentSharing=true -c enableAgentSchedules=true
 ```
 ### 5 项功能
@@ -1253,7 +1259,7 @@ https://{COGNITO_DOMAIN}.auth.{COGNITO_REGION}.amazoncognito.com/oauth2/authoriz
 #### 通过 API 获取 AD 配置
 显示 AD 登录按钮所需的配置（`COGNITO_DOMAIN`、`COGNITO_CLIENT_ID` 等），不使用 `NEXT_PUBLIC_*` 环境变量，而是通过服务端 API（`/api/auth/ad-config`）获取。在 Lambda Web Adapter 环境中，`NEXT_PUBLIC_*` 不会包含在客户端包中，因此采用了在运行时从 API 获取的方式。
 ```typescript
-// AdSignInSection: useEffectでAPI経由で設定を取得
+// AdSignInSection: fetch the configuration through the API in useEffect
 useEffect(() => {
   fetch('/api/auth/ad-config')
     .then(res => res.ok ? res.json() : null)

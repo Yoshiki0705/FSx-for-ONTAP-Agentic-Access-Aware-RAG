@@ -77,16 +77,16 @@ aws cloudwatch get-metric-statistics \
 Deliberately provoke a permission violation and confirm that Automated Reasoning blocks it.
 
 ```bash
-# 1. Guardrails有効でデプロイ
+# 1. Deploy with Guardrails enabled
 npx cdk deploy ${PREFIX}-AI \
   -c enableGuardrails=true \
   -c 'guardrailsConfig={"enableAutomatedReasoning":true,"contextualGrounding":true}'
 
-# 2. チャットUIで Permission 境界外のクエリを試行
-#    例: 管理者専用文書について一般ユーザーで質問
-#    → 「この回答はセキュリティポリシーにより制限されました」が返ることを確認
+# 2. In the chat UI, try a query outside the permission boundary
+#    Example: ask a regular user about an administrator-only document
+#    → Confirm that the reply says the answer was restricted by the security policy
 
-# 3. Guardrail介入ログ確認
+# 3. Check the Guardrail intervention log
 aws logs filter-log-events \
   --log-group-name "/aws/lambda/${PREFIX}-webapp" \
   --filter-pattern '"guardrailResult"' \
@@ -98,22 +98,22 @@ aws logs filter-log-events \
 ## Step 4: AgentCore Gateway and the Permission Interceptor (15 min)
 
 ```bash
-# 1. Gateway有効でデプロイ
+# 1. Deploy with the Gateway enabled
 npx cdk deploy ${PREFIX}-AI -c enableAgentCoreGateway=true
 
-# 2. Stack出力からGateway URLを取得
+# 2. Get the Gateway URL from the stack outputs
 aws cloudformation describe-stacks \
   --stack-name ${PREFIX}-AI \
   --query 'Stacks[0].Outputs[?contains(OutputKey,`GatewayUrl`)].OutputValue' \
   --output text
 
-# 3. Interceptor Lambdaのログ確認
+# 3. Check the Interceptor Lambda log
 aws logs filter-log-events \
   --log-group-name "/aws/lambda/${PREFIX}-gateway-interceptor" \
   --filter-pattern '"permission_decision"' \
   --region ap-northeast-1
 
-# 期待されるログ:
+# Expected logs:
 # {"event":"permission_decision","toolName":"list_volumes","decision":"ALLOW",...}
 # {"event":"permission_decision","toolName":"expand_volume","decision":"DENY",...}
 ```
@@ -124,37 +124,37 @@ aws logs filter-log-events \
 
 Send a query from the chat UI and inspect the citations in the response.
 
-<!-- allow:source-language:start --> <!-- the query must match the Japanese sample documents -->
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 > The sample documents are in Japanese, so the query stays in Japanese: `売上レポートについて教えて` means "Tell me about the sales report".
-<!-- allow:source-language:end -->
 
 ```bash
-# API レスポンスの citations フィールドを確認
+# Check the citations field of the API response
 curl -s ${CLOUDFRONT_URL}/api/bedrock/kb/retrieve \
   -H "Authorization: Bearer ${TOKEN}" \
   -d '{"query":"売上レポートについて教えて","userId":"user@example.com","knowledgeBaseId":"'${KB_ID}'"}' \
   | jq '.citations[] | {index, fileName, boundaryType, permissionVerified}'
 
-# 期待値:
+# Expected:
 # { "index": 1, "fileName": "quarterly-report.pdf", "boundaryType": "verified", "permissionVerified": true }
 ```
+<!-- allow:source-language:end -->
 
 ---
 
 ## Step 6: Graph RAG (optional, 5 min)
 
 ```bash
-# 1. Graph RAG有効でデプロイ（Neptune Analytics起動に~10分）
+# 1. Deploy with Graph RAG enabled (Neptune Analytics takes about 10 minutes to start)
 npx cdk deploy ${PREFIX}-AI -c enableGraphRAG=true
 
-# 2. Neptune Analytics エンドポイント確認
+# 2. Check the Neptune Analytics endpoint
 aws cloudformation describe-stacks \
   --stack-name ${PREFIX}-AI \
   --query 'Stacks[0].Outputs[?contains(OutputKey,`GraphEndpoint`)].OutputValue' \
   --output text
 
-# 3. グラフへのテストクエリ（Lambda経由）
-# ドキュメント関連性グラフの構築は別途スクリプト実行が必要
+# 3. Send a test query to the graph (through Lambda)
+# Building the document relationship graph needs a separate script run
 ```
 
 ---
@@ -164,13 +164,13 @@ aws cloudformation describe-stacks \
 Disable the new features to save cost:
 
 ```bash
-# Graph RAG無効化（Neptune Analytics停止）
+# Disable Graph RAG (stops Neptune Analytics)
 npx cdk deploy ${PREFIX}-AI -c enableGraphRAG=false
 
-# Gateway無効化
+# Disable the Gateway
 npx cdk deploy ${PREFIX}-AI -c enableAgentCoreGateway=false
 
-# Guardrails無効化
+# Disable Guardrails
 npx cdk deploy ${PREFIX}-AI -c enableGuardrails=false
 ```
 

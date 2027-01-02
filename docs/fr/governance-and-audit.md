@@ -24,6 +24,7 @@ Ce document organise la conception des journaux d'audit, le cadre de gouvernance
 
 Les informations suivantes sont enregistrées pour toutes les requêtes de recherche RAG.
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -80,6 +81,7 @@ Les informations suivantes sont enregistrées pour toutes les requêtes de reche
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Journal d'audit du mode Agent
 
@@ -185,6 +187,7 @@ Configuration des Guardrails activée avec `enableGuardrails=true` :
 
 ### Exemple de politique Guardrails
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -220,6 +223,7 @@ Configuration des Guardrails activée avec `enableGuardrails=true` :
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Contrôles par classification des données
 

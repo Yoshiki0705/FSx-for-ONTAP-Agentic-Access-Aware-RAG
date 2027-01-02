@@ -41,10 +41,10 @@
 ### 파트너가 키를 생성하는 경우
 
 ```bash
-# RSA 4096bit（推奨: 互換性が高い）
+# RSA 4096-bit (recommended for compatibility)
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/transfer-family-key -N ""
 
-# Ed25519（推奨: より安全、短い鍵長）
+# Ed25519 (recommended for security, shorter key length)
 ssh-keygen -t ed25519 -f ~/.ssh/transfer-family-key -N ""
 ```
 
@@ -55,7 +55,7 @@ ssh-keygen -t ed25519 -f ~/.ssh/transfer-family-key -N ""
 ### 시스템 관리자가 키를 등록하는 경우
 
 ```bash
-# パートナーから受け取った公開鍵を Transfer Family ユーザーに登録
+# Register the public key received from the partner to the Transfer Family user
 aws transfer import-ssh-public-key \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-a \
@@ -127,8 +127,8 @@ sftp -i ~/.ssh/transfer-family-key \
 # SFTP接続後
 sftp> cd /uploads/partner-a/contracts
 sftp> put local-contract.pdf
-sftp> put -r local-folder/    # ディレクトリごとアップロード
-sftp> ls                      # アップロード確認
+sftp> put -r local-folder/    # Upload entire directory
+sftp> ls                      # Verify upload
 ```
 
 ### 파일 명명 규칙
@@ -162,7 +162,7 @@ sftp> ls                      # アップロード確認
 ### 확인 방법(시스템 관리자용)
 
 ```bash
-# 最新のインジェスションジョブ確認
+# Check the latest ingestion job
 aws bedrock-agent list-ingestion-jobs \
   --knowledge-base-id XXXXXXXXXX \
   --data-source-id XXXXXXXXXX \
@@ -204,10 +204,10 @@ aws bedrock-agent list-ingestion-jobs \
 ### 파트너의 액세스 범위
 
 ```
-✅ 許可: /uploads/partner-a/ 配下の読み書き
-❌ 拒否: 他パートナーのディレクトリ
-❌ 拒否: .metadata.json の作成・変更・削除
-❌ 拒否: ホームディレクトリ外のアクセス
+✅ Allowed: Read/write within /uploads/partner-a/
+❌ Denied: Other partners' directories
+❌ Denied: Creating/modifying/deleting .metadata.json
+❌ Denied: Access outside home directory
 ```
 
 ### 권한 메타데이터의 자동 생성
@@ -234,7 +234,7 @@ aws bedrock-agent list-ingestion-jobs \
 ### 신규 파트너 추가
 
 ```bash
-# 1. DynamoDB 権限マッピングに登録
+# 1. Register in the DynamoDB permission mapping
 aws dynamodb put-item \
   --table-name ${PREFIX}-transfer-permission-mapping \
   --item '{
@@ -246,9 +246,9 @@ aws dynamodb put-item \
   }' \
   --region ap-northeast-1
 
-# 2. Transfer Family ユーザー作成（CDK再デプロイ or CLI）
-# cdk.context.json の transferFamilyUsers に追加してデプロイ
-# または CLI で直接作成:
+# 2. Create the Transfer Family user (CDK redeploy or CLI)
+# Add to transferFamilyUsers in cdk.context.json and deploy,
+# or create directly via CLI:
 aws transfer create-user \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-b \
@@ -257,7 +257,7 @@ aws transfer create-user \
   --home-directory-mappings '[{"Entry":"/","Target":"/${S3_AP_ALIAS}/uploads/partner-b"}]' \
   --region ap-northeast-1
 
-# 3. SSH公開鍵の登録
+# 3. Register the SSH public key
 aws transfer import-ssh-public-key \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-b \
@@ -268,7 +268,7 @@ aws transfer import-ssh-public-key \
 ### 파트너 비활성화
 
 ```bash
-# SSH鍵を削除（接続不可にする）
+# Delete the SSH key (makes connection impossible)
 aws transfer delete-ssh-public-key \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-b \

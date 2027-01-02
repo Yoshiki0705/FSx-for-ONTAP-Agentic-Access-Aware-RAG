@@ -103,6 +103,9 @@ curl -s "${CF_URL}/api/auth/session" -b /tmp/cookies.txt | python3 -m json.tool
 
 ### 測試 1：管理員 → 機密文件（允許）
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`会社の売上はいくらですか？` 的意思是「公司的營收是多少？」。
+
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
   -H 'Content-Type: application/json' -b /tmp/cookies.txt \
@@ -112,14 +115,18 @@ import sys, json
 r = json.load(sys.stdin)
 fl = r.get('filterLog', {})
 print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocuments\",0)}件, 拒否: {fl.get(\"deniedDocuments\",0)}件')
-print(f'フィルタ方式: {fl.get(\"filterMethod\",\"N/A\")}')
+print(f'Filter method: {fl.get(\"filterMethod\",\"N/A\")}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 預期結果：`financial-report.md` 為 ALLOW。
 
 ### 測試 2：一般使用者 → 機密文件（拒絕）
+
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`会社の売上はいくらですか？` 的意思是「公司的營收是多少？」。
 
 ```bash
 # 以一般使用者登入
@@ -136,14 +143,18 @@ import sys, json
 r = json.load(sys.stdin)
 fl = r.get('filterLog', {})
 print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocuments\",0)}件, 拒否: {fl.get(\"deniedDocuments\",0)}件')
-print(f'フィルタ方式: {fl.get(\"filterMethod\",\"N/A\")}')
+print(f'Filter method: {fl.get(\"filterMethod\",\"N/A\")}')
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 預期結果：`financial-report.md` 為 DENY。
 
 ### 測試 3：一般使用者 → 公開文件（允許）
+
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`製品の概要を教えてください` 的意思是「請介紹產品概要」。
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -157,10 +168,14 @@ print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocu
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 預期結果：`product-catalog.md` 為 ALLOW。
 
 ### 測試 4：管理員 → 公開文件（允許）
+
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`製品の概要を教えてください` 的意思是「請介紹產品概要」。
 
 ```bash
 curl -s -X POST "${CF_URL}/api/bedrock/kb/retrieve" \
@@ -174,6 +189,7 @@ print(f'検索: {fl.get(\"totalDocuments\",0)}件, 許可: {fl.get(\"allowedDocu
 for d in fl.get('details', []):
     print(f'  {d.get(\"fileName\",\"?\")}: {\"ALLOW\" if d.get(\"matched\") else \"DENY\"}')"
 ```
+<!-- allow:source-language:end -->
 
 預期結果：`product-catalog.md` 為 ALLOW。
 
@@ -277,6 +293,9 @@ aws cloudformation describe-stacks --stack-name perm-rag-demo-demo-AI --region a
 
 ### Permission-aware Action Group 驗證
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`会社の財務状況を教えてください` 的意思是「請介紹公司的財務狀況」。
+
 ```bash
 LAMBDA_URL="<Lambda Function URL>"
 
@@ -290,6 +309,7 @@ curl -s -X POST "${LAMBDA_URL}/api/bedrock/agent" \
   -H "Content-Type: application/json" \
   -d '{"message":"会社の財務状況を教えてください","userId":"user@example.com","sessionId":"test-user","action":"invoke"}'
 ```
+<!-- allow:source-language:end -->
 
 ### 預期結果
 

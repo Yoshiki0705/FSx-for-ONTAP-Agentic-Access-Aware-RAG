@@ -24,6 +24,7 @@
 
 所有 RAG 搜尋請求都會記錄以下資訊。
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -80,6 +81,7 @@
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Agent 模式稽核日誌
 
@@ -183,6 +185,7 @@
 
 ### Guardrails 範例政策
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -218,6 +221,7 @@
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### 依資料分類的控制
 

@@ -115,6 +115,9 @@ aws bedrock-agent get-ingestion-job \
   --query 'ingestionJob.statistics'
 ```
 ### 驗證查詢
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
+> 範例文件是日文的，因此查詢維持日文：`糖尿病の臨床ガイドライン` 的意思是「糖尿病臨床指引」。
+
 ```bash
 # 依產業進行搜尋測試
 aws bedrock-agent-runtime retrieve \
@@ -124,6 +127,7 @@ aws bedrock-agent-runtime retrieve \
   --retrieval-configuration '{"vectorSearchConfiguration":{"numberOfResults":3}}' \
   --query 'retrievalResults[].metadata.allowed_group_sids'
 ```
+<!-- allow:source-language:end -->
 ### 產業 SID 對應表
 各產業的 SID 請參閱[產業別展示資料包 README](../../demo-data/industry-packs/README.md) 中的 SID 清單（21 個產業）。`python3 scripts/check-industry-packs.py` 會檢查中繼資料中的 SID 是否在此清單內。若要連同各部門的展示使用者一併建立，請使用 `demo-data/scripts/load-industry-pack.sh`。
 ---

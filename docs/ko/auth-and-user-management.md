@@ -443,10 +443,10 @@ bash demo-data/scripts/verify-ontap-namemapping.sh
 그룹 이름이 CDK context의 `adminGroupNames`(쉼표 구분, 기본값 `admins`) 중 하나와 일치하면 관리자입니다(대소문자 구분 없음). 부분 일치로는 관리자가 되지 않습니다. 이메일 주소의 형태도 관계없습니다. 첫 번째 이름은 사용자 풀의 그룹으로 CDK가 생성합니다. 두 번째 이후는 IdP만 보내는 그룹 이름(공백을 포함한 AD 그룹 등)에 사용합니다.
 
 ```bash
-# メール/パスワードの利用者を管理者にする（post-deploy-setup.sh は admin@example.com に対して実行する）
+# Make an email/password user an administrator (post-deploy-setup.sh does this for admin@example.com)
 aws cognito-idp admin-add-user-to-group --user-pool-id <USER_POOL_ID> \
   --username <email> --group-name admins
-# AD の Domain Admins も管理者として扱う
+# Also treat AD Domain Admins as administrators
 npx cdk deploy --all -c adminGroupNames='admins,Domain Admins'
 ```
 

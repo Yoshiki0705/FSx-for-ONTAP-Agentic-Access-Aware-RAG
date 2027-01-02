@@ -41,10 +41,10 @@ Los socios solo necesitan un cliente SFTP. No se requiere acceso a la interfaz w
 ### Cuando el socio genera la clave
 
 ```bash
-# RSA 4096bit（推奨: 互換性が高い）
+# RSA 4096-bit (recommended for compatibility)
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/transfer-family-key -N ""
 
-# Ed25519（推奨: より安全、短い鍵長）
+# Ed25519 (recommended for security, shorter key length)
 ssh-keygen -t ed25519 -f ~/.ssh/transfer-family-key -N ""
 ```
 
@@ -55,7 +55,7 @@ Envíe la **clave pública** generada (`~/.ssh/transfer-family-key.pub`) al admi
 ### Cuando el administrador del sistema registra la clave
 
 ```bash
-# パートナーから受け取った公開鍵を Transfer Family ユーザーに登録
+# Register the public key received from the partner to the Transfer Family user
 aws transfer import-ssh-public-key \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-a \
@@ -124,11 +124,11 @@ El directorio principal del socio está limitado a `/uploads/partner-a/`.
 ### Operaciones de carga
 
 ```bash
-# SFTP接続後
+# After connecting via SFTP
 sftp> cd /uploads/partner-a/contracts
 sftp> put local-contract.pdf
-sftp> put -r local-folder/    # ディレクトリごとアップロード
-sftp> ls                      # アップロード確認
+sftp> put -r local-folder/    # Upload entire directory
+sftp> ls                      # Verify upload
 ```
 
 ### Convenciones de nomenclatura de archivos
@@ -162,7 +162,7 @@ Tras la carga, los documentos se procesan según el siguiente cronograma:
 ### Método de verificación (para el administrador del sistema)
 
 ```bash
-# 最新のインジェスションジョブ確認
+# Check the latest ingestion job
 aws bedrock-agent list-ingestion-jobs \
   --knowledge-base-id XXXXXXXXXX \
   --data-source-id XXXXXXXXXX \
@@ -204,10 +204,10 @@ aws bedrock-agent list-ingestion-jobs \
 ### Alcance de acceso del socio
 
 ```
-✅ 許可: /uploads/partner-a/ 配下の読み書き
-❌ 拒否: 他パートナーのディレクトリ
-❌ 拒否: .metadata.json の作成・変更・削除
-❌ 拒否: ホームディレクトリ外のアクセス
+✅ Allowed: Read/write within /uploads/partner-a/
+❌ Denied: Other partners' directories
+❌ Denied: Creating/modifying/deleting .metadata.json
+❌ Denied: Access outside home directory
 ```
 
 ### Generación automática de metadatos de permisos
@@ -234,7 +234,7 @@ Esta información de permisos se deriva de la tabla de configuración gestionada
 ### Agregar un nuevo socio
 
 ```bash
-# 1. DynamoDB 権限マッピングに登録
+# 1. Register in the DynamoDB permission mapping
 aws dynamodb put-item \
   --table-name ${PREFIX}-transfer-permission-mapping \
   --item '{
@@ -246,9 +246,9 @@ aws dynamodb put-item \
   }' \
   --region ap-northeast-1
 
-# 2. Transfer Family ユーザー作成（CDK再デプロイ or CLI）
-# cdk.context.json の transferFamilyUsers に追加してデプロイ
-# または CLI で直接作成:
+# 2. Create the Transfer Family user (CDK redeploy or CLI)
+# Add to transferFamilyUsers in cdk.context.json and deploy,
+# or create directly via CLI:
 aws transfer create-user \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-b \
@@ -257,7 +257,7 @@ aws transfer create-user \
   --home-directory-mappings '[{"Entry":"/","Target":"/${S3_AP_ALIAS}/uploads/partner-b"}]' \
   --region ap-northeast-1
 
-# 3. SSH公開鍵の登録
+# 3. Register the SSH public key
 aws transfer import-ssh-public-key \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-b \
@@ -268,7 +268,7 @@ aws transfer import-ssh-public-key \
 ### Desactivación de un socio
 
 ```bash
-# SSH鍵を削除（接続不可にする）
+# Delete the SSH key (makes connection impossible)
 aws transfer delete-ssh-public-key \
   --server-id s-XXXXXXXXXXXXXXXXX \
   --user-name partner-b \

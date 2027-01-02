@@ -24,6 +24,7 @@ This document organizes the audit log design, governance framework, and Responsi
 
 The following information is recorded for all RAG search requests.
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "eventType": "RAG_SEARCH",
@@ -80,6 +81,7 @@ The following information is recorded for all RAG search requests.
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Agent Mode Audit Log
 
@@ -183,6 +185,7 @@ Guardrails configuration enabled with `enableGuardrails=true`:
 
 ### Guardrails Sample Policy
 
+<!-- allow:source-language:start --> <!-- sample data or a query that must match the Japanese sample documents -->
 ```json
 {
   "contentPolicyConfig": {
@@ -218,6 +221,7 @@ Guardrails configuration enabled with `enableGuardrails=true`:
   }
 }
 ```
+<!-- allow:source-language:end -->
 
 ### Controls by Data Classification
 
