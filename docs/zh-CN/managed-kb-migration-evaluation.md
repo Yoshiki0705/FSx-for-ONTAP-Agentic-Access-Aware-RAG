@@ -123,14 +123,14 @@ Bedrock KB Retrieve API → 检索结果 + 元数据(allowed_group_sids)
 
 根据 [AgentCore Gateway connector target 文档](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html)，Managed KB 拥有两种访问控制手段。
 
-**(A) 元数据 `filter` 运算符 (`Retrieve` 工具)**
+#### (A) 元数据 `filter` 运算符 (`Retrieve` 工具)
 
 `managedSearchConfiguration.filter` 支持以下运算符（概括出处主旨）：
 `equals`、`notEquals`、`greaterThan`、`greaterThanOrEquals`、`lessThan`、`lessThanOrEquals`、`in`、`notIn`、`startsWith`、`listContains`、`stringContains`、`andAll`、`orAll`
 
 → **`listContains` 有可能用于将用户 SID 与 `allowed_group_sids`（数组）匹配**。这可将现行的应用端匹配下推到检索层。
 
-**(B) 通过 `userContext` 的访问控制过滤**
+#### (B) 通过 `userContext` 的访问控制过滤
 
 根据文档，当 KB 执行用户/组级访问控制时，调用应用在请求中包含 `userContext`（例如 `userId`）。Gateway 将其传递给 KB，KB 基于 `userContext` 应用过滤。关键在于，**Gateway 不会从调用者的 IAM 身份自动补全 `userContext`，应用必须显式传递**。此外明确指出，**`userContext` 由应用而非模型提供**。
 
@@ -234,7 +234,7 @@ Bedrock KB Retrieve API → 检索结果 + 元数据(allowed_group_sids)
 
 ## 7. 推荐判定
 
-**当前判定: REQUEST CHANGES（验证完成前暂缓迁移）**
+### 当前判定: REQUEST CHANGES（验证完成前暂缓迁移）
 
 解除条件：
 
@@ -243,7 +243,7 @@ Bedrock KB Retrieve API → 检索结果 + 元数据(allowed_group_sids)
 3. 设计须维持纵深防御步骤 4（应用端最终 ACL 匹配）
 4. 成本单价比较显示不逊于现行，或运维负担降低超过成本增加
 
-**判定依据：**
+### 判定依据
 
 - Managed KB 的运维负担降低·Smart Parsing·Agentic Retriever 对本项目有明确价值（Public evidence）。
 - 然而，本项目的**最优先要求是 Permission-aware RAG 的 ACL 严格应用**，而托管存储中的 SID 过滤行为**尚未验证**。

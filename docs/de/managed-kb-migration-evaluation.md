@@ -123,14 +123,14 @@ Kann der SID-basierte ACL-Filter dieses Projekts mit dem verwalteten Speicher vo
 
 Gemäß der [AgentCore Gateway Connector-Target-Dokumentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html) verfügt Managed KB über zwei Zugriffskontrollmethoden.
 
-**(A) Metadaten-`filter`-Operatoren (`Retrieve`-Tool)**
+#### (A) Metadaten-`filter`-Operatoren (`Retrieve`-Tool)
 
 `managedSearchConfiguration.filter` unterstützt diese Operatoren (Zusammenfassung der Quellenabsicht):
 `equals`, `notEquals`, `greaterThan`, `greaterThanOrEquals`, `lessThan`, `lessThanOrEquals`, `in`, `notIn`, `startsWith`, `listContains`, `stringContains`, `andAll`, `orAll`
 
 → **`listContains` könnte verwendbar sein, um eine Benutzer-SID mit `allowed_group_sids` (einem Array) abzugleichen**. Dies könnte den aktuellen Abgleich auf Anwendungsseite in die Retrieval-Schicht verlagern.
 
-**(B) Zugriffskontrollfilterung über `userContext`**
+#### (B) Zugriffskontrollfilterung über `userContext`
 
 Laut Dokumentation fügt die aufrufende Anwendung, wenn ein KB eine Zugriffskontrolle pro Benutzer/Gruppe anwendet, `userContext` (z. B. `userId`) in die Anfrage ein. Das Gateway leitet dies an das KB weiter, das die Filterung basierend auf `userContext` anwendet. Entscheidend: **Das Gateway füllt `userContext` nicht aus der IAM-Identität des Aufrufers aus — die Anwendung muss es explizit bereitstellen**. Es wird auch explizit angegeben, dass **`userContext` von der Anwendung, nicht vom Modell bereitgestellt wird**.
 
@@ -234,7 +234,7 @@ Bestätigen Sie alle folgenden Punkte vor einer Migrationsentscheidung.
 
 ## 7. Empfehlung
 
-**Aktuelles Urteil: REQUEST CHANGES (Migration ausgesetzt bis zum Abschluss der Verifizierung)**
+### Aktuelles Urteil: REQUEST CHANGES (Migration ausgesetzt bis zum Abschluss der Verifizierung)
 
 Bedingungen zur Aufhebung:
 
@@ -243,7 +243,7 @@ Bedingungen zur Aufhebung:
 3. Das Design muss Defense-in-Depth-Schritt 4 (finaler ACL-Abgleich auf Anwendungsseite) beibehalten
 4. Der Kostenvergleich zeigt keinen Nachteil gegenüber dem aktuellen, oder die Betriebslastreduzierung überwiegt jede Kostensteigerung
 
-**Begründung:**
+### Begründung
 
 - Die Betriebslastreduzierung, Smart Parsing und Agentic Retriever von Managed KB bieten klaren Wert für dieses Projekt (public evidence).
 - Die **oberste Anforderung dieses Projekts ist jedoch die strikte ACL-Durchsetzung für Permission-aware RAG**, und das SID-Filterverhalten im verwalteten Speicher ist **nicht verifiziert**.

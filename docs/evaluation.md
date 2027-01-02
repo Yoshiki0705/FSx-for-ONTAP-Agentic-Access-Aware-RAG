@@ -198,7 +198,7 @@ Permission Violation Rate = (権限外ドキュメント表示回数) / (全検�
 
 ### 3.5 Agent モード（AgentCore Runtime）での確認結果
 
-**[verified 2026-11-14 / ap-northeast-1]** `-c enableAgent=true -c enableMultiAgent=true`（既定の `agentBackend=agentcore`）でデプロイし、3.4 の法務パックを読み込んで Agent モードを確かめた。構成は 3.3 と同じ使い捨てボリュームで、エージェントは 1 つの汎用 AgentCore Runtime、検索は Agent 専用の AgentCore Gateway の背後の `permission-search` Lambda を通る（[実装概要の項目 8](implementation-overview.md#8-agent-モード--amazon-bedrock-agentcore-上の-permission-aware-agentic-ai)）。CDK のデプロイは 6 スタックで 891 秒だった。
+**[verified 2026-11-14 / ap-northeast-1]** `-c enableAgent=true -c enableMultiAgent=true`（既定の `agentBackend=agentcore`）でデプロイし、3.4 の法務パックを読み込んで Agent モードを確かめた。構成は 3.3 と同じ使い捨てボリュームで、エージェントは 1 つの汎用 AgentCore Runtime、検索は Agent 専用の AgentCore Gateway の背後の `permission-search` Lambda を通る（[実装概要の項目 8](implementation-overview.md#8-agent-モード-amazon-bedrock-agentcore-上の-permission-aware-agentic-ai)）。CDK のデプロイは 6 スタックで 891 秒だった。
 
 | 確認したこと | 主体（所属グループ） | 結果 |
 |---|---|---|

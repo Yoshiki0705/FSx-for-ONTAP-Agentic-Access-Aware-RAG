@@ -15,7 +15,7 @@
 
 ---
 
-## 1. Chatbotアプリケーション — Next.js RAG Chatbot on AWS Lambda
+## 1. Chatbotアプリケーション: Next.js RAG Chatbot on AWS Lambda
 
 ### 実装内容
 
@@ -59,7 +59,7 @@ Next.js 15（App Router）で実装したRAGチャットボットアプリケー
 
 ---
 
-## 2. AWS WAF — IPやGeo情報による保護
+## 2. AWS WAF: IPやGeo情報による保護
 
 ### 実装内容
 
@@ -98,7 +98,7 @@ CloudFrontレベルで地理的アクセス制限を適用します（デフォ�
 
 ---
 
-## 3. IAM認証 — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. IAM認証: Lambda Function URL IAM Auth + CloudFront OAC
 
 > 認証モードの選択（メール/パスワード vs AD Federation vs OIDC/LDAP Federation）、ユーザーのSID/UID/GID自動登録、AD/OIDC/LDAP連携設定の詳細は [認証・ユーザー管理ガイド](auth-and-user-management.md) を参照してください。
 
@@ -164,7 +164,7 @@ AD FederationおよびOIDC/LDAP Federationモードでは「ゼロタッチユ�
 
 ---
 
-## 4. ベクトルデータベース — S3 Vectors / Amazon OpenSearch Serverless
+## 4. ベクトルデータベース: S3 Vectors / Amazon OpenSearch Serverless
 
 ### 実装内容
 
@@ -228,7 +228,7 @@ AOSS構成（`vectorStoreType=opensearch-serverless`）:
 
 ---
 
-## 5. Embedding Server — FSx for ONTAP CIFSマウント + ベクトルDB書き込み
+## 5. Embedding Server: FSx for ONTAP CIFSマウント + ベクトルDB書き込み
 
 ### 実装内容
 
@@ -320,7 +320,7 @@ docker/embed/
 
 ---
 
-## 6. Amazon Titan Text Embeddings — ベクトル化モデル
+## 6. Amazon Titan Text Embeddings: ベクトル化モデル
 
 ### 実装内容
 
@@ -513,7 +513,7 @@ Retrieve APIを使用する理由: RetrieveAndGenerate APIはcitationのメタ�
 
 ---
 
-## 8. Agent モード — Amazon Bedrock AgentCore 上の Permission-aware Agentic AI
+## 8. Agent モード: Amazon Bedrock AgentCore 上の Permission-aware Agentic AI
 
 ### 実装内容
 
@@ -607,7 +607,7 @@ AgentModeSidebarにプリセットワークフローを配置:
 
 ---
 
-## 9. 画像分析RAG — Bedrock Vision API統合
+## 9. 画像分析RAG: Bedrock Vision API統合
 
 ### 実装内容
 
@@ -659,7 +659,7 @@ Browser (FileReader -> Base64 -> useState)
 - チャット履歴にも画像データは保存されない（テキストメッセージのみ）
 - ページリロード後に「どの画像について質問したか」は復元不可
 
-### 将来の実装検討 — 画像データの永続化とAgentCore Memory統合
+### 将来の実装検討: 画像データの永続化とAgentCore Memory統合
 
 #### 検討背景
 
@@ -705,7 +705,7 @@ Context continuation:
 
 ---
 
-## 10. Knowledge Base接続UI — Agent × KB管理
+## 10. Knowledge Base接続UI: Agent × KB管理
 
 ### 実装内容
 
@@ -732,7 +732,7 @@ Agent Directory（`/genai/agents`）のAgent作成・編集時に、Bedrock Know
 
 ---
 
-## 11. Smart Routing — コスト最適化モデル選択
+## 11. Smart Routing: コスト最適化モデル選択
 
 ### 実装内容
 
@@ -767,7 +767,7 @@ Agent Directory（`/genai/agents`）のAgent作成・編集時に、Bedrock Know
 
 ---
 
-## 12. 監視・アラート — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. 監視・アラート: CloudWatch Dashboard + SNS Alerts + EventBridge
 
 ### 実装内容
 
@@ -848,7 +848,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
 
 ---
 
-## 13. AgentCore Memory — 会話コンテキスト維持
+## 13. AgentCore Memory: 会話コンテキスト維持
 
 ### 実装内容
 
@@ -939,7 +939,7 @@ Authentication Flow
 
 ---
 
-## 14. Agent Registry 統合 — AWS Agent Registry 連携
+## 14. Agent Registry 統合: AWS Agent Registry 連携
 
 ### 実装内容
 
@@ -989,7 +989,7 @@ Registry タブは React Error Boundary と独立した Zustand ストア（`use
 
 ---
 
-## 15. マルチモーダル RAG 検索 — Amazon Nova Multimodal Embeddings 統合
+## 15. マルチモーダル RAG 検索: Amazon Nova Multimodal Embeddings 統合
 
 ### 実装内容
 
@@ -1042,7 +1042,7 @@ cdk.context.json                    CDK Deploy Time
 
 ---
 
-## 16. Guardrails Organizational Safeguards — Bedrock Guardrails 拡張
+## 16. Guardrails Organizational Safeguards: Bedrock Guardrails 拡張
 
 ### 実装内容
 
@@ -1105,7 +1105,7 @@ Guardrails サービスの障害時は Fail-Open 戦略を採用し、チャッ�
 
 ---
 
-## 17. 音声チャット（Nova Sonic） — Amazon Nova Sonic 音声対話
+## 17. 音声チャット（Nova Sonic）: Amazon Nova Sonic 音声対話
 
 ### 実装内容
 
@@ -1144,7 +1144,7 @@ Amazon Nova Sonic による音声対話機能を実装しています。ブラ�
 
 ---
 
-## 18. AgentCore Policy — エージェント行動制御
+## 18. AgentCore Policy: エージェント行動制御
 
 ### 実装内容
 
@@ -1185,7 +1185,7 @@ Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Poli
 
 ---
 
-## 19. FSx for ONTAP 運用自動化 — Lambda + Step Functions による運用省力化
+## 19. FSx for ONTAP 運用自動化: Lambda + Step Functions による運用省力化
 
 ### 概要
 
@@ -1379,7 +1379,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 | `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | 楽になる理由 |
 | `automation/fsxn-ops/docs/aws-verification-report.md` | AWS 検証レポート |
 
-## 20. ツール — 翻訳・校正・図の生成・Web 抽出・画像の生成・ユースケース
+## 20. ツール: 翻訳・校正・図の生成・Web 抽出・画像の生成・ユースケース
 
 ### 実装内容
 
@@ -1426,7 +1426,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 
 ---
 
-## 21. モデルの選び方 — Bedrock の API から実行時に決めるモデル
+## 21. モデルの選び方: Bedrock の API から実行時に決めるモデル
 
 **結論**: アプリのコードはモデル ID を持ちません。どのモデルがあるか、どう呼ぶか、どれが新しいか、使えるかどうかを、そのリージョンの Bedrock の API から実行時に求めます。新しいモデルの公開と古いモデルの廃止は、コードを変えずに反映されます。
 
@@ -1447,7 +1447,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 
 **範囲**: 選び方の規則は、2026-11-15 に ap-northeast-1 で記録した API の応答（`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`）でテストしています。2026-11-15 に ap-northeast-1 へデプロイして、画面と API で確かめました（[評価 §3.7](evaluation.md)）。
 
-## 22. PWA — インストールとオフラインのページ
+## 22. PWA: インストールとオフラインのページ
 Web アプリをホーム画面や PC にインストールでき、ネットワークが切れたときは接続を確認する案内のページを出します。設定は要りません（本番のビルドで常に有効）。
 | 要素 | 内容 |
 |---|---|

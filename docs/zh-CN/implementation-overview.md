@@ -15,7 +15,7 @@
 
 ---
 
-## 1. 聊天机器人应用 — Next.js RAG Chatbot on AWS Lambda
+## 1. 聊天机器人应用: Next.js RAG Chatbot on AWS Lambda
 
 ### 实现详情
 
@@ -59,7 +59,7 @@
 
 ---
 
-## 2. AWS WAF — 通过 IP 和地理信息进行防护
+## 2. AWS WAF: 通过 IP 和地理信息进行防护
 
 ### 实现详情
 
@@ -98,7 +98,7 @@
 
 ---
 
-## 3. IAM 认证 — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. IAM 认证: Lambda Function URL IAM Auth + CloudFront OAC
 
 > 有关认证模式的选择（邮箱/密码 vs AD Federation vs OIDC/LDAP Federation）、用户 SID/UID/GID 的自动注册，以及 AD/OIDC/LDAP 集成设置的详细信息，请参阅[认证与用户管理指南](auth-and-user-management.md)。
 
@@ -164,7 +164,7 @@ AD Federation 和 OIDC/LDAP Federation 模式实现了"零接触用户配置"，
 
 ---
 
-## 4. 向量数据库 — S3 Vectors / Amazon OpenSearch Serverless
+## 4. 向量数据库: S3 Vectors / Amazon OpenSearch Serverless
 
 ### 实现详情
 
@@ -228,7 +228,7 @@ AOSS 配置（`vectorStoreType=opensearch-serverless`）：
 
 ---
 
-## 5. Embedding Server — FSx for ONTAP CIFS 挂载 + 向量数据库写入
+## 5. Embedding Server: FSx for ONTAP CIFS 挂载 + 向量数据库写入
 
 ### 实现详情
 
@@ -320,7 +320,7 @@ docker/embed/
 
 ---
 
-## 6. Amazon Titan Text Embeddings — 向量化模型
+## 6. Amazon Titan Text Embeddings: 向量化模型
 
 ### 实现详情
 
@@ -513,7 +513,7 @@ User            Next.js API         DynamoDB        Bedrock KB      Converse API
 
 ---
 
-## 8. Agent 模式 — 基于 Amazon Bedrock AgentCore 的权限感知 Agentic AI
+## 8. Agent 模式: 基于 Amazon Bedrock AgentCore 的权限感知 Agentic AI
 
 ### 实现详情
 
@@ -607,7 +607,7 @@ AgentModeSidebar 使用 CollapsiblePanel 使 System Settings（区域、模型�
 
 ---
 
-## 9. 图像分析 RAG — Bedrock Vision API 集成
+## 9. 图像分析 RAG: Bedrock Vision API 集成
 
 ### 实现详情
 
@@ -659,7 +659,7 @@ Browser (FileReader -> Base64 -> useState)
 - 聊天历史中也不保存图像数据（仅文本消息）
 - 页面重新加载后，无法恢复"针对哪张图像提过问"
 
-### 未来的实现探讨 — 图像数据的持久化与 AgentCore Memory 集成
+### 未来的实现探讨: 图像数据的持久化与 AgentCore Memory 集成
 
 #### 探讨背景
 
@@ -705,7 +705,7 @@ Context continuation:
 
 ---
 
-## 10. Knowledge Base 连接 UI — Agent × KB 管理
+## 10. Knowledge Base 连接 UI: Agent × KB 管理
 
 ### 实现详情
 
@@ -732,7 +732,7 @@ Context continuation:
 
 ---
 
-## 11. Smart Routing — 成本优化模型选择
+## 11. Smart Routing: 成本优化模型选择
 
 ### 实现详情
 
@@ -767,7 +767,7 @@ Context continuation:
 
 ---
 
-## 12. 监控与告警 — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. 监控与告警: CloudWatch Dashboard + SNS Alerts + EventBridge
 
 ### 实现详情
 
@@ -848,7 +848,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
 
 ---
 
-## 13. AgentCore Memory — 对话上下文保持
+## 13. AgentCore Memory: 对话上下文保持
 
 ### 实现详情
 
@@ -939,7 +939,7 @@ Authentication Flow
 
 ---
 
-## 14. Agent Registry 集成 — AWS Agent Registry 联动
+## 14. Agent Registry 集成: AWS Agent Registry 联动
 
 ### 实现详情
 
@@ -989,7 +989,7 @@ Registry 标签页通过 React Error Boundary 和独立的 Zustand 存储（`use
 
 ---
 
-## 15. 多模态 RAG 搜索 — Amazon Nova Multimodal Embeddings 集成
+## 15. 多模态 RAG 搜索: Amazon Nova Multimodal Embeddings 集成
 
 ### 实现详情
 
@@ -1042,7 +1042,7 @@ cdk.context.json                    CDK Deploy Time
 
 ---
 
-## 16. Guardrails Organizational Safeguards — Bedrock Guardrails 扩展
+## 16. Guardrails Organizational Safeguards: Bedrock Guardrails 扩展
 
 ### 实现详情
 
@@ -1105,7 +1105,7 @@ Guardrails 服务发生故障时采用 Fail-Open 策略，优先保证聊天功�
 
 ---
 
-## 17. 语音聊天（Nova Sonic） — Amazon Nova Sonic 语音对话
+## 17. 语音聊天（Nova Sonic）: Amazon Nova Sonic 语音对话
 
 ### 实现详情
 
@@ -1144,7 +1144,7 @@ Guardrails 服务发生故障时采用 Fail-Open 策略，优先保证聊天功�
 
 ---
 
-## 18. AgentCore Policy — Agent 行为控制
+## 18. AgentCore Policy: Agent 行为控制
 
 ### 实现详情
 
@@ -1185,7 +1185,7 @@ Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Poli
 
 ---
 
-## 19. FSx for ONTAP 运维自动化 — 通过 Lambda + Step Functions 减轻运维负担
+## 19. FSx for ONTAP 运维自动化: 通过 Lambda + Step Functions 减轻运维负担
 
 ### 概述
 
@@ -1379,7 +1379,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 | `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | 为什么会更轻松 |
 | `automation/fsxn-ops/docs/aws-verification-report.md` | AWS 验证报告 |
 
-## 20. 工具 — 翻译、校对、图表生成、Web 提取、图像生成、用例
+## 20. 工具: 翻译、校对、图表生成、Web 提取、图像生成、用例
 
 ### 实现详情
 
@@ -1428,7 +1428,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 
 ---
 
-## 21. 模型的选择方式 — 由 Bedrock API 在运行时决定模型
+## 21. 模型的选择方式: 由 Bedrock API 在运行时决定模型
 
 **结论**: 应用代码中没有模型 ID。有哪些模型、如何调用、哪个更新、能否使用，都在运行时从该区域的 Bedrock API 求得。新模型的发布和旧模型的废弃，无需更改代码即可反映。
 
@@ -1449,7 +1449,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 
 **范围**: 选择方式的规则，使用 2026-11-15 在 ap-northeast-1 记录的 API 响应（`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`）进行测试。2026-11-15 已部署到 ap-northeast-1，并通过画面和 API 验证（[评估 §3.7](evaluation.md)）。
 
-## 22. PWA — 安装与离线页面
+## 22. PWA: 安装与离线页面
 
 Web 应用可以安装到主屏幕或电脑上，网络断开时显示提示确认连接的页面。无需设置（生产构建中始终启用）。
 

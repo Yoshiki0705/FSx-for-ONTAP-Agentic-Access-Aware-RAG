@@ -15,7 +15,7 @@
 
 ---
 
-## 1. 챗봇 애플리케이션 — AWS Lambda 기반 Next.js RAG 챗봇
+## 1. 챗봇 애플리케이션: AWS Lambda 기반 Next.js RAG 챗봇
 
 ### 구현 상세
 
@@ -59,7 +59,7 @@ Browser → CloudFront → Lambda Function URL → Lambda Web Adapter → Next.j
 
 ---
 
-## 2. AWS WAF — IP 및 Geo 정보를 통한 보호
+## 2. AWS WAF: IP 및 Geo 정보를 통한 보호
 
 ### 구현 상세
 
@@ -98,7 +98,7 @@ CloudFront 수준에서 지리적 접근 제한이 적용됩니다 (기본값: �
 
 ---
 
-## 3. IAM 인증 — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. IAM 인증: Lambda Function URL IAM Auth + CloudFront OAC
 > 인증 모드 선택, SID/UID/GID 자동 등록, AD/OIDC/LDAP 연동 설정에 대한 자세한 내용은 [인증 및 사용자 관리 가이드](../ko/auth-and-user-management.md)를 참조하세요.
 
 ### 구현 상세
@@ -163,7 +163,7 @@ AD Federation 및 OIDC/LDAP Federation 모드는 "제로터치 사용자 프로�
 
 ---
 
-## 4. 벡터 데이터베이스 — S3 Vectors / Amazon OpenSearch Serverless
+## 4. 벡터 데이터베이스: S3 Vectors / Amazon OpenSearch Serverless
 
 ### 구현 상세
 
@@ -226,7 +226,7 @@ AOSS 구성 (`vectorStoreType=opensearch-serverless`):
 
 ---
 
-## 5. Embedding 서버 — FSx for ONTAP CIFS 마운트 + 벡터 DB 쓰기
+## 5. Embedding 서버: FSx for ONTAP CIFS 마운트 + 벡터 DB 쓰기
 
 ### 구현 상세
 
@@ -318,7 +318,7 @@ docker/embed/
 
 ---
 
-## 6. Amazon Titan Text Embeddings — 벡터화 모델
+## 6. Amazon Titan Text Embeddings: 벡터화 모델
 
 ### 구현 상세
 
@@ -511,7 +511,7 @@ Retrieve API를 사용하는 이유: RetrieveAndGenerate API는 Citation 메타�
 
 ---
 
-## 8. Agent 모드 — Amazon Bedrock AgentCore 기반 권한 인식 Agentic AI
+## 8. Agent 모드: Amazon Bedrock AgentCore 기반 권한 인식 Agentic AI
 
 ### 구현 상세
 
@@ -606,7 +606,7 @@ AgentModeSidebar에 프리셋 워크플로우가 배치됩니다:
 
 ---
 
-## 9. 이미지 분석 RAG — Bedrock Vision API 통합
+## 9. 이미지 분석 RAG: Bedrock Vision API 통합
 
 ### 구현 상세
 
@@ -658,7 +658,7 @@ Browser (FileReader → Base64 → useState)
 - 이미지 데이터는 채팅 기록에 저장되지 않음 (텍스트 메시지만)
 - 페이지 새로고침 후 "어떤 이미지에 대해 질문했는지" 복원 불가
 
-### 향후 고려사항 — 이미지 데이터 영속화 및 AgentCore Memory 통합
+### 향후 고려사항: 이미지 데이터 영속화 및 AgentCore Memory 통합
 
 #### 배경
 
@@ -704,7 +704,7 @@ Vision 분석 후:
 
 ---
 
-## 10. Knowledge Base 연결 UI — Agent × KB 관리
+## 10. Knowledge Base 연결 UI: Agent × KB 관리
 
 ### 구현 상세
 
@@ -731,7 +731,7 @@ Agent Directory(`/genai/agents`)에서 Agent를 생성하거나 편집할 때, B
 
 ---
 
-## 11. Smart Routing — 비용 최적화 모델 선택
+## 11. Smart Routing: 비용 최적화 모델 선택
 
 ### 구현 상세
 
@@ -766,7 +766,7 @@ Agent Directory(`/genai/agents`)에서 Agent를 생성하거나 편집할 때, B
 
 ---
 
-## 12. 모니터링 및 알림 — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. 모니터링 및 알림: CloudWatch Dashboard + SNS Alerts + EventBridge
 
 ### 구현 상세
 
@@ -846,7 +846,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
 ```
 ---
 
-## 13. AgentCore Memory — 대화 컨텍스트 유지
+## 13. AgentCore Memory: 대화 컨텍스트 유지
 
 ### 구현 상세
 
@@ -937,7 +937,7 @@ Next.js API Routes
 
 ---
 
-## 14. Agent Registry 통합 — AWS Agent Registry 연동
+## 14. Agent Registry 통합: AWS Agent Registry 연동
 
 ### 구현 상세
 
@@ -987,7 +987,7 @@ Registry 탭은 React Error Boundary와 독립된 Zustand 스토어(`useRegistry
 
 ---
 
-## 15. 멀티모달 RAG 검색 — Amazon Nova Multimodal Embeddings 통합
+## 15. 멀티모달 RAG 검색: Amazon Nova Multimodal Embeddings 통합
 
 ### 구현 상세
 
@@ -1040,7 +1040,7 @@ cdk.context.json                    CDK Deploy Time
 
 ---
 
-## 16. Guardrails Organizational Safeguards — Bedrock Guardrails 확장
+## 16. Guardrails Organizational Safeguards: Bedrock Guardrails 확장
 
 ### 구현 상세
 
@@ -1102,7 +1102,7 @@ Guardrails 서비스 장애 시에는 Fail-Open 전략을 채택하여 채팅 �
 
 ---
 
-## 17. 음성 채팅 (Nova Sonic) — Amazon Nova Sonic 음성 대화
+## 17. 음성 채팅 (Nova Sonic): Amazon Nova Sonic 음성 대화
 
 ### 구현 상세
 
@@ -1141,7 +1141,7 @@ Amazon Nova Sonic에 의한 음성 대화 기능을 구현했습니다. 브라�
 
 ---
 
-## 18. AgentCore Policy — 에이전트 행동 제어
+## 18. AgentCore Policy: 에이전트 행동 제어
 
 ### 구현 상세
 
@@ -1181,7 +1181,7 @@ Agent 액션 실행 전 → PolicyEvaluationMiddleware → AgentCore Policy API
 | `POLICY_FAILURE_MODE` | 정책 평가 실패 시 동작 모드 |
 
 ---
-## 19. FSx for ONTAP 운영 자동화 — Lambda + Step Functions를 통한 운영 효율화
+## 19. FSx for ONTAP 운영 자동화: Lambda + Step Functions를 통한 운영 효율화
 
 ### 개요
 
@@ -1369,7 +1369,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 | `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | 편해지는 이유 |
 | `automation/fsxn-ops/docs/aws-verification-report.md` | AWS 검증 보고서 |
 
-## 20. 도구 — 번역·교정·다이어그램 생성·Web 추출·이미지 생성·유스케이스
+## 20. 도구: 번역·교정·다이어그램 생성·Web 추출·이미지 생성·유스케이스
 
 ### 구현 상세
 
@@ -1415,7 +1415,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 
 ---
 
-## 21. 모델 선택 방법 — Bedrock API에서 실행 시점에 결정하는 모델
+## 21. 모델 선택 방법: Bedrock API에서 실행 시점에 결정하는 모델
 
 **결론**: 애플리케이션 코드는 모델 ID를 갖지 않습니다. 어떤 모델이 있는지, 어떻게 호출하는지, 어느 것이 최신인지, 사용할 수 있는지를 해당 리전의 Bedrock API에서 실행 시점에 구합니다. 새 모델의 공개와 오래된 모델의 폐지는 코드를 변경하지 않고 반영됩니다.
 
@@ -1436,7 +1436,7 @@ npx cdk deploy perm-rag-demo-demo-SfnToolsGateway --require-approval never \
 
 **범위**: 선택 규칙은 2026-11-15에 ap-northeast-1에서 기록한 API 응답(`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`)으로 테스트합니다. 2026-11-15에 ap-northeast-1에 배포하여 화면과 API로 확인했습니다([평가 §3.7](../evaluation.md)).
 
-## 22. PWA — 설치와 오프라인 페이지
+## 22. PWA: 설치와 오프라인 페이지
 
 웹 앱을 홈 화면이나 PC에 설치할 수 있으며, 네트워크가 끊겼을 때는 연결을 확인하라는 안내 페이지를 표시합니다. 설정은 필요 없습니다(프로덕션 빌드에서 항상 활성화).
 

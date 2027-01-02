@@ -43,14 +43,14 @@ Cognito User Pool에 직접 사용자를 생성하고, 이메일 주소와 비�
 
 ### 관리자 작업
 
-**Step 1: Cognito 사용자 생성**
+#### Step 1: Cognito 사용자 생성
 
 ```bash
 # post-deploy-setup.sh 가 자동 실행, 또는 수동으로:
 bash demo-data/scripts/create-demo-users.sh
 ```
 
-**Step 2: DynamoDB SID 데이터 등록**
+#### Step 2: DynamoDB SID 데이터 등록
 
 ```bash
 # SID 데이터를 수동 등록
@@ -101,12 +101,12 @@ AD 사용자가 SAML을 통해 로그인하면 다음 3가지가 모두 자동�
 | Managed AD | LDAP 또는 SSM 경유 PowerShell | AWS Managed AD + (옵션) Windows EC2 |
 | Self-managed AD | SSM 경유 PowerShell | Windows EC2 (AD 참가 완료) |
 
-**캐시 동작:**
+#### 캐시 동작
 - 첫 로그인: AD에 쿼리하여 SID를 취득, DynamoDB에 저장
 - 이후 로그인 (24시간 이내): DynamoDB 캐시를 사용, AD 쿼리를 건너뜀
 - 24시간 경과 후: 다음 로그인 시 AD에서 재취득
 
-**오류 시 동작:**
+#### 오류 시 동작
 - AD Sync Lambda 실패 시에도 로그인은 차단되지 않음 (오류 로그만 기록)
 - SID 데이터가 없는 경우, SID 필터링은 Fail-Closed (전체 문서 거부)
 
@@ -122,7 +122,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**설정 절차:**
+#### 설정 절차
 1. CDK 배포 (Managed AD + SAML IdP + Cognito Domain 생성)
 2. SVM AD 참가 (`post-deploy-setup.sh`가 자동 실행)
 3. IAM Identity Center에서 Cognito용 SAML 애플리케이션 생성 (또는 `samlMetadataUrl`로 외부 IdP 지정)
@@ -139,7 +139,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**설정 절차:**
+#### 설정 절차
 1. Windows EC2를 AD에 참가시키고 SSM Agent를 활성화
 2. Entra ID에서 SAML 애플리케이션을 생성하고 메타데이터 URL을 취득
 3. CDK 배포
@@ -262,6 +262,11 @@ AD Federation 및 OIDC Federation이 활성화된 경우의 로그인 화면 (SA
   "permissionMappingStrategy": "uid-gid"
 }
 ```
+#### 설정 절차
+1. OIDC IdP(Keycloak 등)에서 클라이언트 애플리케이션을 만들고 `clientId`/`clientSecret`/`issuerUrl`을 확보
+2. LDAP 바인드 비밀번호를 Secrets Manager에 등록하고 ARN을 확보
+3. 위 파라미터를 `cdk.context.json`에 설정하고 CDK로 배포
+4. CloudFront UI의 "{providerName}(으)로 로그인" 버튼에서 OIDC 인증을 실행
 
 ### 패턴 D: OIDC Claims Only (LDAP 없음)
 
@@ -476,7 +481,7 @@ Permission Resolver (전략 자동 선택)
 Match -> ALLOW, No match -> DENY
 ```
 
-**SID 데이터 등록 출처의 차이:**
+#### SID 데이터 등록 출처의 차이
 
 | 인증 모드 | SID 데이터 등록 출처 | `source` 필드 |
 |----------|-------------------|--------------|
@@ -550,6 +555,6 @@ Match -> ALLOW, No match -> DENY
 ## 관련 문서
 
 - [README.md: AD SAML 페더레이션](../../README.ko.md#ad-saml-페더레이션-옵션) (CDK 배포 절차)
-- [docs/implementation-overview.md 섹션 3: IAM 인증](../ko/implementation-overview.md#3-iam-인증--lambda-function-url-iam-auth--cloudfront-oac) (인프라 계층의 인증 설계)
+- [docs/implementation-overview.md 섹션 3: IAM 인증](../ko/implementation-overview.md#3-iam-인증-lambda-function-url-iam-auth--cloudfront-oac) (인프라 계층의 인증 설계)
 - [docs/SID-Filtering-Architecture.md](../ko/SID-Filtering-Architecture.md) (SID 필터링 상세 설계)
 - [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) (FSx for ONTAP AD 연동 설정)

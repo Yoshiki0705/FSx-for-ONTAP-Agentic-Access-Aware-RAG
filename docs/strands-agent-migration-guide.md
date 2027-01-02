@@ -2,7 +2,7 @@
 
 **🌐 Language:** **日本語** | [English](en/strands-agent-migration-guide.md)
 
-Agent モードのエージェントは、Amazon Bedrock Agents（`CfnAgent` + Action Group）から、Amazon Bedrock AgentCore Runtime 上の Strands Agents（Python）に移りました。この文書は、移行で何が変わり、何が変わっていないか、旧バックエンドをいつまで使えるかをまとめたものです。仕組みの全体は [実装概要の項目 8](implementation-overview.md#8-agent-モード--amazon-bedrock-agentcore-上の-permission-aware-agentic-ai) にあります。
+Agent モードのエージェントは、Amazon Bedrock Agents（`CfnAgent` + Action Group）から、Amazon Bedrock AgentCore Runtime 上の Strands Agents（Python）に移りました。この文書は、移行で何が変わり、何が変わっていないか、旧バックエンドをいつまで使えるかをまとめたものです。仕組みの全体は [実装概要の項目 8](implementation-overview.md#8-agent-モード-amazon-bedrock-agentcore-上の-permission-aware-agentic-ai) にあります。
 
 ## 変更点の一覧
 
@@ -53,7 +53,7 @@ Agent モードのエージェントは、Amazon Bedrock Agents（`CfnAgent` + A
 
 | ドキュメント | 内容 |
 |-------------|------|
-| [実装概要の項目 8](implementation-overview.md#8-agent-モード--amazon-bedrock-agentcore-上の-permission-aware-agentic-ai) | アーキテクチャ、CDK リソース、権限の境界 |
+| [実装概要の項目 8](implementation-overview.md#8-agent-モード-amazon-bedrock-agentcore-上の-permission-aware-agentic-ai) | アーキテクチャ、CDK リソース、権限の境界 |
 | [Agent Mode 開発ガイド](agent-mode-development-guide.md) | 画面側の実装 |
 | [Strands Agents の AgentCore Runtime へのデプロイ](https://strandsagents.com/latest/documentation/docs/user-guide/deploy/deploy_to_bedrock_agentcore/) | Strands Agents の公式手順 |
 | [Amazon Bedrock AgentCore 開発者ガイド](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | Runtime と Gateway |

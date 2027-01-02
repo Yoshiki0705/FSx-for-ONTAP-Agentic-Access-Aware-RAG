@@ -15,7 +15,7 @@ Toute l'infrastructure est définie avec AWS CDK (TypeScript) et peut être dép
 
 ---
 
-## 1. Application chatbot — Chatbot RAG Next.js sur AWS Lambda
+## 1. Application chatbot: Chatbot RAG Next.js sur AWS Lambda
 
 ### Détails d'implémentation
 
@@ -59,7 +59,7 @@ Navigateur → CloudFront → Lambda Function URL → Lambda Web Adapter → Nex
 
 ---
 
-## 2. AWS WAF — Protection via IP et informations géographiques
+## 2. AWS WAF: Protection via IP et informations géographiques
 
 ### Détails d'implémentation
 
@@ -98,7 +98,7 @@ Contrôlé via `cdk.context.json` :
 
 ---
 
-## 3. Authentification IAM — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. Authentification IAM: Lambda Function URL IAM Auth + CloudFront OAC
 
 ### Détails d'implémentation
 
@@ -163,7 +163,7 @@ La configuration IAM authentication + OAC ci-dessus est recommandée pour l'util
 
 ---
 
-## 4. Base de données vectorielle — S3 Vectors / Amazon OpenSearch Serverless
+## 4. Base de données vectorielle: S3 Vectors / Amazon OpenSearch Serverless
 
 ### Détails d'implémentation
 
@@ -226,7 +226,7 @@ Configuration AOSS (`vectorStoreType=opensearch-serverless`) :
 
 ---
 
-## 5. Serveur d'Embedding — Montage CIFS FSx for ONTAP + écriture dans la base vectorielle
+## 5. Serveur d'Embedding: Montage CIFS FSx for ONTAP + écriture dans la base vectorielle
 
 ### Détails d'implémentation
 
@@ -320,7 +320,7 @@ Pour plus de détails sur le serveur d'Embedding, voir [embedding-server-design.
 
 ---
 
-## 6. Amazon Titan Text Embeddings — Modèle de vectorisation
+## 6. Amazon Titan Text Embeddings: Modèle de vectorisation
 
 ### Détails d'implémentation
 
@@ -513,7 +513,7 @@ Si le modèle de tri renvoie une erreur ou dépasse le délai (3 secondes), les 
 
 ---
 
-## 8. Mode Agent — IA agentique sensible aux permissions sur Amazon Bedrock AgentCore
+## 8. Mode Agent: IA agentique sensible aux permissions sur Amazon Bedrock AgentCore
 
 ### Détails d'implémentation
 
@@ -607,7 +607,7 @@ Des workflows prédéfinis sont placés dans AgentModeSidebar :
 
 ---
 
-## 9. RAG par analyse d'images — Intégration de l'API Vision Bedrock
+## 9. RAG par analyse d'images: Intégration de l'API Vision Bedrock
 
 ### Détails d'implémentation
 
@@ -659,7 +659,7 @@ Browser (FileReader -> Base64 -> useState)
 - Les données d'image ne sont pas enregistrées dans l'historique du chat (messages texte uniquement)
 - Après un rechargement de la page, il est impossible de retrouver « sur quelle image la question portait »
 
-### Étude pour une implémentation future — persistance des images et intégration d'AgentCore Memory
+### Étude pour une implémentation future: persistance des images et intégration d'AgentCore Memory
 
 #### Contexte de l'étude
 
@@ -705,7 +705,7 @@ Avec cette méthode, l'image elle-même est stockée à faible coût dans S3, et
 
 ---
 
-## 10. Interface de connexion Knowledge Base — Gestion Agent × KB
+## 10. Interface de connexion Knowledge Base: Gestion Agent × KB
 
 ### Détails d'implémentation
 
@@ -732,7 +732,7 @@ Trois actions ajoutées à l'existant `/api/bedrock/agent` (pas de changements a
 
 ---
 
-## 11. Routage intelligent — Sélection de modèle optimisée en coût
+## 11. Routage intelligent: Sélection de modèle optimisée en coût
 
 ### Détails d'implémentation
 
@@ -769,7 +769,7 @@ Score < 0.5 → simple, ≥ 0.5 → complexe. Confiance = |score - 0.5| × 2.
 
 ---
 
-## 12. Monitoring et alertes — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. Monitoring et alertes: CloudWatch Dashboard + SNS Alerts + EventBridge
 
 ### Détails d'implémentation
 
@@ -850,7 +850,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
 
 ---
 
-## 13. AgentCore Memory — Maintien du contexte de conversation
+## 13. AgentCore Memory: Maintien du contexte de conversation
 
 ### Détails d'implémentation
 
@@ -941,7 +941,7 @@ La mémoire épisodique est conçue en « best effort ». En cas de panne, les f
 
 ---
 
-## 14. Intégration Agent Registry — Connexion à AWS Agent Registry
+## 14. Intégration Agent Registry: Connexion à AWS Agent Registry
 
 ### Détails d'implémentation
 
@@ -991,7 +991,7 @@ L'onglet Registry est isolé des autres onglets par un React Error Boundary et u
 
 ---
 
-## 15. Recherche RAG multimodale — Intégration d'Amazon Nova Multimodal Embeddings
+## 15. Recherche RAG multimodale: Intégration d'Amazon Nova Multimodal Embeddings
 
 ### Détails d'implémentation
 
@@ -1044,7 +1044,7 @@ cdk.context.json                    CDK Deploy Time
 
 ---
 
-## 16. Guardrails Organizational Safeguards — Extension de Bedrock Guardrails
+## 16. Guardrails Organizational Safeguards: Extension de Bedrock Guardrails
 
 ### Détails d'implémentation
 
@@ -1107,7 +1107,7 @@ En cas de panne du service Guardrails, la stratégie Fail-Open est adoptée afin
 
 ---
 
-## 17. Chat vocal (Nova Sonic) — Dialogue vocal avec Amazon Nova Sonic
+## 17. Chat vocal (Nova Sonic): Dialogue vocal avec Amazon Nova Sonic
 
 ### Détails d'implémentation
 
@@ -1146,7 +1146,7 @@ Navigateur (micro) → POST /api/voice/stream → Bedrock Converse API (voix →
 
 ---
 
-## 18. AgentCore Policy — Contrôle du comportement des agents
+## 18. AgentCore Policy: Contrôle du comportement des agents
 
 ### Détails d'implémentation
 
@@ -1187,7 +1187,7 @@ Avant l'exécution d'une action de l'Agent → PolicyEvaluationMiddleware → Ag
 
 ---
 
-## 19. Automatisation des opérations FSx for ONTAP — Lambda + Step Functions pour alléger l'exploitation
+## 19. Automatisation des opérations FSx for ONTAP: Lambda + Step Functions pour alléger l'exploitation
 
 ### Vue d'ensemble
 
@@ -1383,7 +1383,7 @@ restreindre les outils à `snapmirror*`.
 
 Détails dans [automation/fsxn-ops/](../../automation/fsxn-ops/).
 
-## 20. Outils — Traduction, relecture, génération de diagrammes, extraction Web, génération d'images, cas d'usage
+## 20. Outils: Traduction, relecture, génération de diagrammes, extraction Web, génération d'images, cas d'usage
 
 ### Détails d'implémentation
 
@@ -1430,7 +1430,7 @@ Le modèle de texte est `TOOLS_MODEL_ID` s'il est défini, sinon le niveau lége
 
 ---
 
-## 21. Choix des modèles — modèles déterminés à l'exécution depuis les API Bedrock
+## 21. Choix des modèles: modèles déterminés à l'exécution depuis les API Bedrock
 
 **Conclusion** : le code de l'application ne contient aucun ID de modèle. Les modèles disponibles, leur mode d'appel, le plus récent et leur disponibilité sont déterminés à l'exécution à partir des API Bedrock de la région. La publication d'un nouveau modèle et le retrait d'un ancien sont pris en compte sans modifier le code.
 
@@ -1451,7 +1451,7 @@ Le modèle de texte est `TOOLS_MODEL_ID` s'il est défini, sinon le niveau lége
 
 **Périmètre** : les règles de choix sont testées avec les réponses d'API enregistrées le 2026-11-15 en ap-northeast-1 (`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`). Le déploiement en ap-northeast-1 du 2026-11-15 a été vérifié par l'écran et l'API ([évaluation §3.7](evaluation.md)).
 
-## 22. PWA — Installation et page hors ligne
+## 22. PWA: Installation et page hors ligne
 
 L'application Web peut être installée sur l'écran d'accueil ou sur un PC, et lorsque le réseau est coupé, une page invite à vérifier la connexion. Aucune configuration n'est nécessaire (toujours activé dans le build de production).
 

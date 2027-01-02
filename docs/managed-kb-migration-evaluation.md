@@ -123,14 +123,14 @@ Managed KB のマネージドストレージで、本プロジェクトの SID �
 
 [AgentCore Gateway connector target ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html) によると、Managed KB は2つのアクセス制御手段を持つ。
 
-**(A) メタデータ `filter` 演算子（`Retrieve` ツール）**
+#### (A) メタデータ `filter` 演算子（`Retrieve` ツール）
 
 `managedSearchConfiguration.filter` で以下の演算子が利用可能（出典の趣旨を要約）:
 `equals`, `notEquals`, `greaterThan`, `greaterThanOrEquals`, `lessThan`, `lessThanOrEquals`, `in`, `notIn`, `startsWith`, `listContains`, `stringContains`, `andAll`, `orAll`
 
 → **`listContains` が `allowed_group_sids`（配列）に対するユーザー SID 照合に使える可能性がある**。これは現行のアプリ側照合を、リトリーバル層に押し込める設計につながる。
 
-**(B) `userContext` によるアクセス制御フィルタ**
+#### (B) `userContext` によるアクセス制御フィルタ
 
 ドキュメントによると、KB がユーザー/グループ単位のアクセス制御を行う場合、呼び出しアプリが `userContext`（例: `userId`）をリクエストに含める。Gateway はこれを KB に渡し、KB が `userContext` に基づきフィルタを適用する。重要な点として、**Gateway は呼び出し元の IAM アイデンティティから `userContext` を自動補完しない。アプリが明示的に渡す必要がある**。また、`userContext` は**モデルではなくアプリが付与する**ことが明記されている。
 
@@ -234,7 +234,7 @@ Managed KB のマネージドストレージで、本プロジェクトの SID �
 
 ## 7. 推奨判定
 
-**現時点の判定: REQUEST CHANGES（検証完了まで移行保留）**
+### 現時点の判定: REQUEST CHANGES（検証完了まで移行保留）
 
 解除条件:
 
@@ -243,7 +243,7 @@ Managed KB のマネージドストレージで、本プロジェクトの SID �
 3. 多層防御の手順4（アプリ側最終 ACL 照合）を維持する設計であること
 4. コスト単価比較で現行より不利でない、または運用負荷削減がコスト増を上回ると判断できること
 
-**判定の根拠:**
+### 判定の根拠
 
 - Managed KB の運用負荷削減・Smart Parsing・Agentic Retriever は本プロジェクトにとって明確な価値がある（Public evidence）。
 - 一方、本プロジェクトの**最優先要件は Permission-aware RAG の ACL 厳密適用**であり、マネージドストレージでの SID フィルタ挙動は**未検証**である。

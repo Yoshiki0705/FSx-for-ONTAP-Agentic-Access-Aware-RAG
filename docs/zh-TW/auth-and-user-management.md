@@ -66,14 +66,14 @@ User -> CloudFront -> Next.js Sign-in Page
 
 ### 管理員操作
 
-**Step 1：建立 Cognito 使用者**
+#### Step 1：建立 Cognito 使用者
 
 ```bash
 # post-deploy-setup.sh 自動執行，或手動執行：
 bash demo-data/scripts/create-demo-users.sh
 ```
 
-**Step 2：註冊 DynamoDB SID 資料**
+#### Step 2：註冊 DynamoDB SID 資料
 
 ```bash
 # 手動註冊 SID 資料
@@ -124,13 +124,13 @@ AD 使用者透過 SAML 登入時，以下 3 項將全部自動完成：
 | Managed AD | LDAP 或透過 SSM 執行 PowerShell | AWS Managed AD +（選用）Windows EC2 |
 | Self-managed AD | 透過 SSM 執行 PowerShell | Windows EC2（已加入 AD） |
 
-**快取行為：**
+#### 快取行為
 
 - 首次登入：查詢 AD 取得 SID，儲存到 DynamoDB
 - 後續登入（24 小時內）：使用 DynamoDB 快取，略過 AD 查詢
 - 24 小時後：下次登入時從 AD 重新取得
 
-**錯誤時的行為：**
+#### 錯誤時的行為
 
 - AD Sync Lambda 失敗時登入不會被阻擋（僅記錄錯誤日誌）
 - 如果沒有 SID 資料，SID 過濾採用 Fail-Closed（拒絕所有文件）
@@ -147,7 +147,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**設定步驟：**
+#### 設定步驟
 
 1. CDK 部署（建立 Managed AD + SAML IdP + Cognito Domain）
 2. SVM 加入 AD（`post-deploy-setup.sh` 自動執行）
@@ -165,7 +165,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**設定步驟：**
+#### 設定步驟
 
 1. 將 Windows EC2 加入 AD 並啟用 SSM Agent
 2. 在 Entra ID 中建立 SAML 應用程式並取得中繼資料 URL
@@ -290,7 +290,7 @@ AD Federation 和 OIDC Federation 同時啟用時的登入畫面（SAML + OIDC �
 }
 ```
 
-**設定步驟：**
+#### 設定步驟
 
 1. 在 OIDC IdP（Keycloak 等）中建立用戶端應用程式，取得 `clientId`/`clientSecret`/`issuerUrl`
 2. 將 LDAP 繫結密碼註冊到 Secrets Manager 並取得 ARN
@@ -514,7 +514,7 @@ Permission Resolver (策略自動選擇)
 Match -> ALLOW, No match -> DENY
 ```
 
-**SID 資料註冊來源的差異：**
+#### SID 資料註冊來源的差異
 
 | 認證模式 | SID 資料註冊來源 | `source` 欄位 |
 |---------|----------------|--------------|
@@ -600,6 +600,6 @@ Auth0 OIDC 登入成功後的聊天畫面：
 ## 相關文件
 
 - [README.md — AD SAML 聯合認證](../../README.zh-TW.md#ad-saml-聯合認證選項) — CDK 部署步驟
-- [docs/implementation-overview.md — 第 3 節：IAM 認證](../zh-TW/implementation-overview.md#3-iam-認證--lambda-function-url-iam-auth--cloudfront-oac) — 基礎設施層認證設計
+- [docs/implementation-overview.md — 第 3 節：IAM 認證](../zh-TW/implementation-overview.md#3-iam-認證-lambda-function-url-iam-auth--cloudfront-oac) — 基礎設施層認證設計
 - [docs/SID-Filtering-Architecture.md](../zh-TW/SID-Filtering-Architecture.md) — SID 過濾詳細設計
 - [demo-data/guides/ontap-setup-guide.md](../../demo-data/guides/ontap-setup-guide.md) — FSx for ONTAP AD 整合設定

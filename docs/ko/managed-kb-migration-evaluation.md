@@ -123,14 +123,14 @@ Managed KB의 관리형 스토리지에서 본 프로젝트의 SID 기반 ACL �
 
 [AgentCore Gateway connector target 문서](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html)에 따르면, Managed KB는 2개의 액세스 제어 수단을 가집니다.
 
-**(A) 메타데이터 `filter` 연산자 (`Retrieve` 툴)**
+#### (A) 메타데이터 `filter` 연산자 (`Retrieve` 툴)
 
 `managedSearchConfiguration.filter`에서 다음 연산자를 사용 가능(출처의 취지를 요약):
 `equals`, `notEquals`, `greaterThan`, `greaterThanOrEquals`, `lessThan`, `lessThanOrEquals`, `in`, `notIn`, `startsWith`, `listContains`, `stringContains`, `andAll`, `orAll`
 
 → **`listContains`가 `allowed_group_sids`(배열)에 대한 사용자 SID 대조에 사용될 가능성이 있습니다**. 이는 현행의 앱 측 대조를 검색 계층으로 밀어넣는 설계로 이어집니다.
 
-**(B) `userContext`에 의한 액세스 제어 필터**
+#### (B) `userContext`에 의한 액세스 제어 필터
 
 문서에 따르면, KB가 사용자/그룹 단위의 액세스 제어를 수행할 경우, 호출 애플리케이션이 `userContext`(예: `userId`)를 요청에 포함합니다. Gateway는 이를 KB로 전달하고, KB가 `userContext`에 기반하여 필터를 적용합니다. 중요한 점으로, **Gateway는 호출자의 IAM 아이덴티티에서 `userContext`를 자동 보완하지 않습니다. 애플리케이션이 명시적으로 전달해야 합니다**. 또한 **`userContext`는 모델이 아니라 애플리케이션이 부여**한다고 명기되어 있습니다.
 
@@ -234,7 +234,7 @@ Managed KB의 관리형 스토리지에서 본 프로젝트의 SID 기반 ACL �
 
 ## 7. 권장 판정
 
-**현시점의 판정: REQUEST CHANGES (검증 완료까지 마이그레이션 보류)**
+### 현시점의 판정: REQUEST CHANGES (검증 완료까지 마이그레이션 보류)
 
 해제 조건:
 
@@ -243,7 +243,7 @@ Managed KB의 관리형 스토리지에서 본 프로젝트의 SID 기반 ACL �
 3. 다층 방어 스텝 4(앱 측 최종 ACL 대조)를 유지하는 설계일 것
 4. 비용 단가 비교에서 현행보다 불리하지 않거나, 운영 부하 절감이 비용 증가를 상회한다고 판단할 수 있을 것
 
-**판정의 근거:**
+### 판정의 근거
 
 - Managed KB의 운영 부하 절감·Smart Parsing·Agentic Retriever는 본 프로젝트에 명확한 가치가 있습니다(Public evidence).
 - 한편, 본 프로젝트의 **최우선 요건은 Permission-aware RAG의 ACL 엄격 적용**이며, 관리형 스토리지에서의 SID 필터 동작은 **미검증**입니다.

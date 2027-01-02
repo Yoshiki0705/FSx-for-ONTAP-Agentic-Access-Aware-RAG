@@ -123,14 +123,14 @@ Can this project's SID-based ACL filter be preserved with Managed KB's managed s
 
 Per the [AgentCore Gateway connector target documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html), Managed KB has two access control methods.
 
-**(A) Metadata `filter` operators (`Retrieve` tool)**
+#### (A) Metadata `filter` operators (`Retrieve` tool)
 
 `managedSearchConfiguration.filter` supports these operators (summarizing the source's intent):
 `equals`, `notEquals`, `greaterThan`, `greaterThanOrEquals`, `lessThan`, `lessThanOrEquals`, `in`, `notIn`, `startsWith`, `listContains`, `stringContains`, `andAll`, `orAll`
 
 → **`listContains` may be usable to match a user SID against `allowed_group_sids` (an array)**. This could push the current app-side matching down into the retrieval layer.
 
-**(B) Access control filtering via `userContext`**
+#### (B) Access control filtering via `userContext`
 
 Per the documentation, when a KB applies per-user/group access control, the calling application includes `userContext` (e.g., `userId`) in the request. The Gateway passes this through to the KB, which applies filtering based on `userContext`. Critically, **the Gateway does not populate `userContext` from the caller's IAM identity; the application must supply it explicitly**. It is also explicitly stated that **`userContext` is supplied by the application, not the model**.
 
@@ -234,7 +234,7 @@ Confirm all of the following before a migration decision.
 
 ## 7. Recommendation
 
-**Current verdict: REQUEST CHANGES (migration on hold until verification complete)**
+### Current verdict: REQUEST CHANGES (migration on hold until verification complete)
 
 Conditions to lift:
 
@@ -243,7 +243,7 @@ Conditions to lift:
 3. Design must maintain defense-in-depth step 4 (app-side final ACL match)
 4. Cost comparison shows no disadvantage vs current, or operational-burden reduction outweighs any cost increase
 
-**Rationale:**
+### Rationale
 
 - Managed KB's operational-burden reduction, Smart Parsing, and Agentic Retriever offer clear value for this project (public evidence).
 - However, this project's **top-priority requirement is strict ACL enforcement for Permission-aware RAG**, and SID filter behavior in managed storage is **unverified**.

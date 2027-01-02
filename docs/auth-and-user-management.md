@@ -65,14 +65,14 @@ Cognito User Poolに直接ユーザーを作成し、メールアドレスとパ
 
 ### 管理者の作業
 
-**Step 1: Cognitoユーザー作成**
+#### Step 1: Cognitoユーザー作成
 
 ```bash
 # post-deploy-setup.sh が自動実行、または手動で:
 bash demo-data/scripts/create-demo-users.sh
 ```
 
-**Step 2: DynamoDB SIDデータ登録**
+#### Step 2: DynamoDB SIDデータ登録
 
 ```bash
 # SIDデータを手動登録
@@ -123,12 +123,12 @@ ADユーザーがSAML経由でサインインすると、次の 3 つが全て�
 | Managed AD | LDAP or SSM経由PowerShell | AWS Managed AD + (オプション) Windows EC2 |
 | Self-managed AD | SSM経由PowerShell | Windows EC2 (AD参加済み) |
 
-**キャッシュ動作:**
+#### キャッシュ動作
 - 初回サインイン: ADにクエリしてSIDを取得、DynamoDBに保存
 - 2回目以降（24時間以内）: DynamoDBキャッシュを使用、ADクエリをスキップ
 - 24時間経過後: 次回サインイン時にADから再取得
 
-**エラー時の動作:**
+#### エラー時の動作
 - AD Sync Lambda失敗時もサインインはブロックされない（エラーログのみ）
 - SIDデータがない場合、SIDフィルタリングはFail-Closed（全ドキュメント拒否）
 
@@ -144,7 +144,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**セットアップ手順:**
+#### セットアップ手順
 1. CDKデプロイ（Managed AD + SAML IdP + Cognito Domain作成）
 2. SVM AD参加（`post-deploy-setup.sh` が自動実行）
 3. IAM Identity CenterでCognito向けSAMLアプリケーション作成（または `samlMetadataUrl` で外部IdP指定）
@@ -161,7 +161,7 @@ npx cdk deploy --all \
   -c cloudFrontUrl="https://dxxxxxxxx.cloudfront.net"
 ```
 
-**セットアップ手順:**
+#### セットアップ手順
 1. Windows EC2をADに参加させ、SSM Agentを有効化
 2. Entra IDでSAMLアプリケーションを作成し、メタデータURLを取得
 3. CDKデプロイ
@@ -285,7 +285,7 @@ AD FederationおよびOIDC Federationが有効な場合のサインイン画面�
 }
 ```
 
-**セットアップ手順:**
+#### セットアップ手順
 1. OIDC IdP（Keycloak等）でクライアントアプリケーションを作成し、`clientId`/`clientSecret`/`issuerUrl` を取得
 2. LDAPバインドパスワードをSecrets Managerに登録し、ARNを取得
 3. 上記パラメータを `cdk.context.json` に設定してCDKデプロイ
@@ -510,7 +510,7 @@ Permission Resolver (戦略自動選択)
 Match -> ALLOW, No match -> DENY
 ```
 
-**SIDデータの登録元の違い:**
+#### SIDデータの登録元の違い
 
 | 認証モード | SIDデータの登録元 | `source` フィールド |
 |-----------|-----------------|-------------------|
@@ -596,6 +596,6 @@ Auth0 OIDCサインイン成功後のチャット画面:
 ## 関連ドキュメント
 
 - [README.md: AD SAMLフェデレーション](auth-and-user-management.md#モード2-ad-federationの場合)（CDKデプロイ手順）
-- [docs/implementation-overview.md セクション3: IAM認証](implementation-overview.md#3-iam認証--lambda-function-url-iam-auth--cloudfront-oac)（インフラ層の認証設計）
+- [docs/implementation-overview.md セクション3: IAM認証](implementation-overview.md#3-iam認証-lambda-function-url-iam-auth--cloudfront-oac)（インフラ層の認証設計）
 - [docs/SID-Filtering-Architecture.md](SID-Filtering-Architecture.md)（SIDフィルタリングの詳細設計）
 - [demo-data/guides/ontap-setup-guide.md](../demo-data/guides/ontap-setup-guide.md)（FSx for ONTAP AD連携設定）

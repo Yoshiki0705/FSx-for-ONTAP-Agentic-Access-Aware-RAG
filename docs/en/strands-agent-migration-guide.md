@@ -2,7 +2,7 @@
 
 **🌐 Language:** [日本語](../strands-agent-migration-guide.md) | **English**
 
-Agent-mode agents moved from Amazon Bedrock Agents (`CfnAgent` + Action Group) to Strands Agents (Python) on Amazon Bedrock AgentCore Runtime. This document lists what changed, what did not, and how long the old backend stays available. The full design is in [Implementation Overview, section 8](implementation-overview.md#8-agent-mode--permission-aware-agentic-ai-on-amazon-bedrock-agentcore).
+Agent-mode agents moved from Amazon Bedrock Agents (`CfnAgent` + Action Group) to Strands Agents (Python) on Amazon Bedrock AgentCore Runtime. This document lists what changed, what did not, and how long the old backend stays available. The full design is in [Implementation Overview, section 8](implementation-overview.md#8-agent-mode-permission-aware-agentic-ai-on-amazon-bedrock-agentcore).
 
 ## Summary of Changes
 
@@ -53,7 +53,7 @@ This migration moved agent creation, runs, multi-agent, model change and Memory 
 
 | Document | Content |
 |----------|---------|
-| [Implementation Overview, section 8](implementation-overview.md#8-agent-mode--permission-aware-agentic-ai-on-amazon-bedrock-agentcore) | Architecture, CDK resources, permission boundary |
+| [Implementation Overview, section 8](implementation-overview.md#8-agent-mode-permission-aware-agentic-ai-on-amazon-bedrock-agentcore) | Architecture, CDK resources, permission boundary |
 | [Agent Mode Development Guide](agent-mode-development-guide.md) | Screen-side implementation |
 | [Deploying Strands Agents to AgentCore Runtime](https://strandsagents.com/latest/documentation/docs/user-guide/deploy/deploy_to_bedrock_agentcore/) | Official Strands Agents procedure |
 | [Amazon Bedrock AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | Runtime and Gateway |

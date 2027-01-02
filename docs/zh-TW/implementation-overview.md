@@ -7,7 +7,7 @@
 本系統是結合 Amazon FSx for NetApp ONTAP 與 Amazon Bedrock、依據檔案存取權限（SID）運作的 RAG（Retrieval-Augmented Generation）聊天機器人系統。系統將每位使用者的 NTFS ACL 資訊作為中繼資料管理，並即時過濾檢索結果，藉此實現安全的文件檢索與 AI 回答生成。
 所有基礎設施皆以 AWS CDK（TypeScript）定義，可透過 `npx cdk deploy --all` 一次部署。
 ---
-## 1. Chatbot 應用程式 — Next.js RAG Chatbot on AWS Lambda
+## 1. Chatbot 應用程式: Next.js RAG Chatbot on AWS Lambda
 ### 實作內容
 以 Next.js 15（App Router）實作的 RAG 聊天機器人應用程式，透過 AWS Lambda Web Adapter 以無伺服器方式執行。
 ### 架構
@@ -39,7 +39,7 @@
 - CloudFront Distribution（OAC + 地理限制 + WAF 整合）
 - CloudFront 存取日誌用 S3 儲存貯體
 ---
-## 2. AWS WAF — 以 IP 與地理資訊進行防護
+## 2. AWS WAF: 以 IP 與地理資訊進行防護
 ### 實作內容
 在 `us-east-1` 部署 CloudFront 用的 WAFv2 WebACL，以多條安全規則保護應用程式。
 ### WAF 規則組成（依優先順序）
@@ -66,7 +66,7 @@
 }
 ```
 ---
-## 3. IAM 認證 — Lambda Function URL IAM Auth + CloudFront OAC
+## 3. IAM 認證: Lambda Function URL IAM Auth + CloudFront OAC
 > 認證模式的選擇（電子郵件/密碼 vs AD Federation vs OIDC/LDAP Federation）、使用者 SID/UID/GID 的自動註冊，以及 AD/OIDC/LDAP 整合設定的詳細內容，請參閱[認證與使用者管理指南](auth-and-user-management.md)。
 ### 實作內容
 為 Lambda Function URL 設定 IAM 認證（`AWS_IAM`），並以 CloudFront Origin Access Control（OAC）的 SigV4 簽章實現來源存取控制。
@@ -114,7 +114,7 @@ Cognito JWT Validation (Application-level auth)
 - 將 Lambda Function URL AuthType 改為 `NONE`
 - 解除 CloudFront OAC 的關聯
 ---
-## 4. 向量資料庫 — S3 Vectors / Amazon OpenSearch Serverless
+## 4. 向量資料庫: S3 Vectors / Amazon OpenSearch Serverless
 ### 實作內容
 RAG 檢索使用的向量資料庫，可透過 CDK context 參數 `vectorStoreType` 從下列 2 種擇一。
 - **S3 Vectors**（預設）: 低成本、亞秒級延遲。直接作為 Bedrock KB 的向量儲存區使用
@@ -161,7 +161,7 @@ AOSS 組成（`vectorStoreType=opensearch-serverless`）:
 - 以自訂資源 Lambda 自動建立索引
 - Bedrock Knowledge Base + S3 資料來源
 ---
-## 5. Embedding Server — FSx for ONTAP CIFS 掛載 + 寫入向量資料庫
+## 5. Embedding Server: FSx for ONTAP CIFS 掛載 + 寫入向量資料庫
 ### 實作內容
 在以 CIFS/SMB 掛載 Amazon FSx for NetApp ONTAP 磁碟區的 EC2 執行個體上，由 Docker 容器讀取文件、向量化，並建立索引至 OpenSearch Serverless（AOSS）。S3 Vectors 組成不使用此元件（僅限 AOSS 組成）。
 ### 資料匯入路徑總覽
@@ -232,7 +232,7 @@ docker/embed/
 +-- package.json       # AWS SDK v3, chokidar, dotenv
 ```
 ---
-## 6. Amazon Titan Text Embeddings — 向量化模型
+## 6. Amazon Titan Text Embeddings: 向量化模型
 ### 實作內容
 使用 `amazon.titan-embed-text-v2:0` 將文件向量化。
 ### 模型規格
@@ -381,7 +381,7 @@ User            Next.js API         DynamoDB        Bedrock KB      Converse API
 | `demo-data/scripts/setup-user-access.sh` | 使用者 SID 資料註冊指令碼 |
 | `demo-data/documents/**/*.metadata.json` | 文件 SID 中繼資料 |
 ---
-## 8. Agent 模式 — 基於 Amazon Bedrock AgentCore 的 Permission-aware Agentic AI
+## 8. Agent 模式: 基於 Amazon Bedrock AgentCore 的 Permission-aware Agentic AI
 ### 實作內容
 Agent 模式的 Agent 在 Amazon Bedrock AgentCore Runtime 上執行。Agent 的定義（名稱、指示、模型、工具）儲存於 DynamoDB，由 1 個通用 Runtime 在每次呼叫時接收定義，組裝出 Strands Agents 的 Agent。文件檢索只會經過 AgentCore Gateway 後方的 `permission-search` Lambda，只有通過與 KB 模式相同的 SID 過濾（`docker/nextjs/src/lib/rag-pipeline/sid-filter.ts`）的文件才會傳給模型。
 預設後端為 `agentBackend=agentcore`。先前的 Amazon Bedrock Agents（`CfnAgent` + Action Group）以 `-c agentBackend=bedrock-agents` 僅保留 1 個版本，並於下一版移除。
@@ -450,7 +450,7 @@ AgentModeSidebar 以 CollapsiblePanel 讓 System Settings（區域、模型選�
 | `docker/nextjs/src/app/[locale]/genai/page.tsx` | Agent UI（模式切換、工作流程） |
 | `docker/nextjs/src/components/bedrock/AgentModeSidebar.tsx` | Agent 側邊欄 |
 ---
-## 9. 圖像分析 RAG — Bedrock Vision API 整合
+## 9. 圖像分析 RAG: Bedrock Vision API 整合
 ### 實作內容
 在聊天輸入中新增圖片上傳功能，以 Bedrock Converse API 的多模態功能（Vision API）分析圖片，並將結果整合至 KB 檢索的上下文。
 ### 處理流程
@@ -489,7 +489,7 @@ Browser (FileReader -> Base64 -> useState)
 - Bedrock 端也不會用於訓練
 - 聊天記錄中也不會保存圖片資料（僅有文字訊息）
 - 重新載入頁面後，無法還原「針對哪張圖片提問」
-### 未來的實作構想 — 圖片資料的持久化與 AgentCore Memory 整合
+### 未來的實作構想: 圖片資料的持久化與 AgentCore Memory 整合
 #### 構想背景
 目前的無狀態設計在隱私與成本面上是適當的，但聊天記錄中不會留下圖片，因此無法延續「關於上次上傳的圖片」這類上下文。未來將考慮圖片的持久化，以及整合到對話上下文。
 #### 方式比較
@@ -521,7 +521,7 @@ Context continuation:
 ```
 採用此方式，圖片本身以低成本保管於 S3，Vision 分析結果的文字則可透過 AgentCore Memory 的語意檢索用於還原上下文。
 ---
-## 10. Knowledge Base 連接 UI — Agent × KB 管理
+## 10. Knowledge Base 連接 UI: Agent × KB 管理
 ### 實作內容
 在 Agent Directory（`/genai/agents`）建立、編輯 Agent 時，提供選擇、連接與解除 Bedrock Knowledge Base 的 UI。
 ### 主要元件
@@ -539,7 +539,7 @@ Context continuation:
 | `disassociateKnowledgeBase` | 從 Agent 解除 KB → PrepareAgent |
 | `listAgentKnowledgeBases` | 取得已連接到 Agent 的 KB 清單 |
 ---
-## 11. Smart Routing — 成本最佳化的模型選擇
+## 11. Smart Routing: 成本最佳化的模型選擇
 ### 實作內容
 依查詢的複雜度自動分配模型。簡短的事實確認查詢路由到輕量模型（Haiku），冗長的分析型查詢則路由到高效能模型（Sonnet）。
 ### 分類演算法（ComplexityClassifier）
@@ -563,7 +563,7 @@ Context continuation:
 - 輕量模型: `anthropic.claude-haiku-4-5-20251001-v1:0`
 - 高效能模型: `anthropic.claude-sonnet-4-6`
 ---
-## 12. 監控與告警 — CloudWatch Dashboard + SNS Alerts + EventBridge
+## 12. 監控與告警: CloudWatch Dashboard + SNS Alerts + EventBridge
 ### 實作內容
 作為以 `enableMonitoring=true` 啟用的選用功能，提供 CloudWatch 儀表板、SNS 告警與 EventBridge 整合。可在 1 個儀表板確認整個系統的運作狀況，發生異常時可收到電子郵件通知。
 ### 架構
@@ -627,7 +627,7 @@ npx cdk deploy --all --app "npx ts-node bin/demo-app.ts" \
   -c enableAgentCoreObservability=true
 ```
 ---
-## 13. AgentCore Memory — 維持對話上下文
+## 13. AgentCore Memory: 維持對話上下文
 ### 實作內容
 作為以 `enableAgentCoreMemory=true` 啟用的選用功能，透過 Bedrock AgentCore Memory 提供短期記憶（工作階段內的對話記錄）與長期記憶（跨工作階段的使用者偏好、摘要、語意知識）。
 ### 架構
@@ -692,7 +692,7 @@ Authentication Flow
 #### 錯誤隔離策略
 情節記憶以「盡力而為（best effort）」設計。發生故障時優先保障核心功能（聊天、任務執行、語意記憶），不參照情節即執行任務。
 ---
-## 14. Agent Registry 整合 — 與 AWS Agent Registry 連動
+## 14. Agent Registry 整合: 與 AWS Agent Registry 連動
 ### 實作內容
 在 Agent Directory（`/[locale]/genai/agents`）新增「Registry」分頁，實作與 AWS Agent Registry 連動的功能。該服務於 2026-08-06 從 `bedrock-agentcore` 移至專用的 `agent-registry` 命名空間，舊命名空間已於 2026-10-30 結束（[遷移指南](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry-faq.html)）。本應用程式只使用新的命名空間。可對組織內管理的 Agent、工具、MCP 伺服器等資源進行語意檢索、瀏覽、匯入與發布。
 ### 架構
@@ -725,7 +725,7 @@ Registry 分頁以 React Error Boundary 與獨立的 Zustand store（`useRegistr
 | `ENABLE_AGENT_REGISTRY` | Registry 功能啟用旗標 |
 | `AGENT_REGISTRY_REGION` | Registry API 連線目標區域 |
 ---
-## 15. 多模態 RAG 檢索 — 整合 Amazon Nova Multimodal Embeddings
+## 15. 多模態 RAG 檢索: 整合 Amazon Nova Multimodal Embeddings
 ### 實作內容
 整合 Amazon Bedrock Knowledge Bases 的多模態檢索功能，實現文字、圖片、影片、音訊的跨模態檢索。透過 Embedding Model Registry 模式，新增嵌入模型時只需登錄到目錄即可因應。
 ### 架構
@@ -766,7 +766,7 @@ cdk.context.json                    CDK Deploy Time
 | `BEDROCK_KB_ID_TEXT` | 僅文字 KB ID（Dual 模式時） |
 | `BEDROCK_KB_ID_MULTIMODAL` | 多模態 KB ID（Dual 模式時） |
 ---
-## 16. Guardrails Organizational Safeguards — 擴充 Bedrock Guardrails
+## 16. Guardrails Organizational Safeguards: 擴充 Bedrock Guardrails
 ### 實作內容
 擴充既有的 Bedrock Guardrails 整合（`enableGuardrails` 參數），實作以下項目: 以 `guardrailsConfig` CDK 參數詳細設定內容過濾強度、主題政策與 PII 偵測；偵測並顯示 AWS Organizations 的 Organizational Safeguards；在聊天回應中顯示 GuardrailsStatusBadge；整合介入日誌、指標與 CloudWatch 儀表板；以及提供管理員用的 GuardrailsAdminPanel。
 ### 架構
@@ -815,7 +815,7 @@ Guardrails 服務發生故障時採用 Fail-Open 策略，優先維持聊天功�
 | `GUARDRAIL_ID` | 所建立 Guardrail 的 ID |
 | `GUARDRAIL_VERSION` | Guardrail 的版本 |
 ---
-## 17. 語音聊天（Nova Sonic） — Amazon Nova Sonic 語音對話
+## 17. 語音聊天（Nova Sonic）: Amazon Nova Sonic 語音對話
 ### 實作內容
 實作以 Amazon Nova Sonic 進行的語音對話功能。接收瀏覽器麥克風的語音輸入，以 Bedrock Converse API 進行語音→文字轉換後，輸入既有的 RAG 管線（包含 Permission Filter），並同時輸出文字與語音。
 ### 架構（Phase 1: REST 型）
@@ -842,7 +842,7 @@ Guardrails 服務發生故障時採用 Fail-Open 策略，優先維持聊天功�
 | `VOICE_CHAT_ENABLED` | 語音聊天功能的啟用/停用 |
 | `NOVA_SONIC_MODEL_ID` | Nova Sonic 模型 ID（`amazon.nova-sonic-v1:0`） |
 ---
-## 18. AgentCore Policy — Agent 行為控制
+## 18. AgentCore Policy: Agent 行為控制
 ### 實作內容
 實作以 AgentCore Policy 進行的 Agent 行為控制。以自然語言定義政策，即時限制 Agent 對工具、API、MCP 伺服器的存取。GA 版已改為 Policy Engine + Gateway 架構。
 ### 架構
@@ -871,7 +871,7 @@ Agent アクション実行前 → PolicyEvaluationMiddleware → AgentCore Poli
 | `AGENT_POLICY_ENABLED` | AgentCore Policy 功能的啟用/停用 |
 | `POLICY_FAILURE_MODE` | 政策評估失敗時的行為模式 |
 ---
-## 19. FSx for ONTAP 維運自動化 — 以 Lambda + Step Functions 節省維運人力
+## 19. FSx for ONTAP 維運自動化: 以 Lambda + Step Functions 節省維運人力
 ### 概述
 以 Lambda + Step Functions 自動化 Amazon FSx for NetApp ONTAP 維運的獨立組成。
 不以事件驅動為前提，而是透過 EventBridge Scheduler 定期執行，或由應用程式主導控制。
@@ -1022,7 +1022,7 @@ Agent 端的呼叫範例請見 [`examples/sfn-agentcore-gateway/`](../../example
 | `automation/fsxn-ops/docs/why-this-makes-fsxn-easier.md` | 變得更輕鬆的理由 |
 | `automation/fsxn-ops/docs/aws-verification-report.md` | AWS 驗證報告 |
 ---
-## 20. 工具 — 翻譯、校對、圖表生成、Web 擷取、圖片生成、使用案例
+## 20. 工具: 翻譯、校對、圖表生成、Web 擷取、圖片生成、使用案例
 ### 實作內容
 在 `/genai/tools` 中並列提供不以文件為依據也能進行的作業工具。可從 KB 模式卡片清單的「工具」分類，以及上方導覽開啟。
 | 工具 | 內容 | 輸入 |
@@ -1057,7 +1057,7 @@ Agent 端的呼叫範例請見 [`examples/sfn-agentcore-gateway/`](../../example
 | `docker/nextjs/src/components/tools/` | 畫面（`ToolsWorkspace.tsx`）與 Mermaid 的繪製（`MermaidView.tsx`，securityLevel `strict`） |
 | `lib/stacks/demo/demo-webapp-stack.ts` | 使用案例的資料表與共用索引、環境變數、IAM |
 ---
-## 21. 模型的選擇方式 — 由 Bedrock 的 API 在執行時決定模型
+## 21. 模型的選擇方式: 由 Bedrock 的 API 在執行時決定模型
 **結論**: 應用程式的程式碼不持有模型 ID。有哪些模型、如何呼叫、哪個較新、是否可用，都在執行時從該區域的 Bedrock API 取得。新模型的發布與舊模型的淘汰，不需修改程式碼即可反映。
 | 要決定的事項 | 資訊來源 |
 |---|---|
@@ -1073,7 +1073,7 @@ Agent 端的呼叫範例請見 [`examples/sfn-agentcore-gateway/`](../../example
 - **快取**: 1 小時（`MODEL_CATALOG_TTL_SECONDS`）。更新失敗時使用上次的結果
 - **以手動決定的項目**: 僅有層級的系列，以及部署時需要值的模型（Bedrock Agents (Classic) 的初始模型、AgentCore Optimization 的初始設定、嵌入模型、圖片模型）。若這些以外的位置寫有模型 ID，`make model-ids` 會失敗
 **範圍**: 選擇規則以 2026-11-15 在 ap-northeast-1 記錄的 API 回應（`docker/nextjs/src/__tests__/model-catalog/tokyo-2026-11-15.json`）進行測試。已於 2026-11-15 部署到 ap-northeast-1，並以畫面與 API 確認（[評估 §3.7](evaluation.md)）。
-## 22. PWA — 安裝與離線頁面
+## 22. PWA: 安裝與離線頁面
 Web 應用程式可安裝到主畫面或電腦，網路中斷時會顯示提示確認連線的頁面。不需任何設定（正式版建置一律啟用）。
 | 要素 | 內容 |
 |---|---|
